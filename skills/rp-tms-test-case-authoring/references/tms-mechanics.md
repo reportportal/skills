@@ -96,11 +96,10 @@ that list from a fuzzy name match.
 
 Do not attempt workarounds; tell the user to do these in the ReportPortal UI:
 
-- Renaming, moving, or editing a test folder (create and delete only).
+- Renaming, moving, or editing a test folder (create and delete only available via MCP).
 - Copying or cloning a test case.
 - Bulk creation or bulk update of test cases.
 - Searching by description, steps, or expected result.
-- Linking a TMS test case to an automated test item.
 
 ## Failure handling
 

@@ -95,8 +95,7 @@ you notice that pattern, say so rather than adding to it.
 
 ## Traceability
 
-Put the source of truth into `requirements`: the ticket key, the acceptance
-criterion, the spec section. It is what lets anyone answer "why does this case
+Put the source of truth into `requirements`: the link to external system, the ticket key, the acceptance criterion, the spec section. It is what lets anyone answer "why does this case
 exist" and "what do we re-test when this changes" a year later.
 
 Use `attributes` for how the case is selected into runs — suite membership,
