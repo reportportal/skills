@@ -14,7 +14,8 @@ rules, and the guardrails for using them well.
 
 | Skill | What it does |
 |---|---|
-| [`rp-tms-test-case-authoring`](skills/rp-tms-test-case-authoring) | Writes, reviews, and updates manual test cases in ReportPortal TMS. Derives naming, language, priority, and tagging conventions from the project's own test library rather than imposing its own. |
+| [`rp-tms-test-case-authoring`](skills/rp-tms-test-case-authoring) | Writes and updates manual test cases in the ReportPortal Test Case Library. Derives naming, language, priority, and tagging conventions from the project's own library rather than imposing its own. |
+| [`rp-tms-library-audit`](skills/rp-tms-library-audit) | Read-only audit of an existing Test Case Library: duplicates, folder structure, tag vocabulary, priorities, case quality, and which test plans use which cases. Produces a report; changes nothing. |
 
 ## Requirements
 

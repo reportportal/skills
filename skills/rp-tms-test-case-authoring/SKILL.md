@@ -8,7 +8,8 @@ description: >-
   generate, add, draft, review, refactor, or update test cases in ReportPortal
   or RP TMS, to turn requirements, acceptance criteria, user stories, tickets,
   or specs into ReportPortal test cases, or to place test cases into
-  ReportPortal test folders.
+  ReportPortal test folders. For reviewing or auditing an existing library
+  rather than adding to it, use rp-tms-library-audit.
 compatibility: >-
   Requires the ReportPortal MCP server 2.x connected to ReportPortal 26.1+ with
   the Test Case Management API enabled.
