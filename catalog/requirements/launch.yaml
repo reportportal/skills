@@ -1,0 +1,243 @@
+# LAUNCH requirements. Entry format: catalog/SCHEMA.md. Catalog v0.3 (draft).
+- id: RPI-LAUNCH-001
+  title: "Start a launch with a name and a start time and keep the returned UUID"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    A start-launch request MUST carry a non-blank name and a startTime. A CLI or agent that takes
+    the name from the user or from a setting MUST NOT pass a blank one on: it puts a default name in
+    its place or refuses to start. The reporter MUST use the id of the response (a UUID) as the
+    launch UUID in every later request of the run.
+  rationale: >-
+    Both fields are required by the server model. The UUID of the response may differ from one the
+    client proposed (rerun), and every item, log and finish request is routed by it.
+  how_to_check: >-
+    Find the start-launch call. Pass: name and start time are always set, and the launch UUID used
+    later comes from the response. Partial: a blank name can reach the wire only when it was given
+    empty on purpose (an explicit empty flag, a setting of spaces only) and nothing replaces or
+    refuses it; name the trigger in the note. Fail: a locally generated UUID is used without reading
+    the response, startTime can be absent, or the name is blank in ordinary use.
+  evidence:
+    - ref: "service-api StartRQ.java (name, startTime required; attributes @Size(max=256))"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartRQ.java
+    - ref: "service-api StartLaunchRQ.java (name 1..256, mode, rerun, rerunOf)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartLaunchRQ.java
+    - ref: "docs: Reporting developers guide"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md
+  divergences:
+    - repo: goRP
+      note: "start-launch --name and test2json --launchName / LAUNCH_NAME are not checked for blank: the flag is only Required (internal/commands/report_steps.go:26-28, PR #43 head dbf5974), and an explicitly empty value passes that check (run on a scratch build, which then stopped at 'host is not set'; no request was sent)."
+      confidence: confirmed
+    - repo: agent-go-ginkgo
+      note: "An empty launch name is replaced with a default (rpagent/config.go:143-145), but a value from the environment is taken untrimmed (config.go:182-183), so RP_LAUNCH of spaces only is sent as a blank name (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LAUNCH-002
+  title: "Finish the launch the reporter started, once, after all its items"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [wire, tree]
+  statement: >-
+    A reporter that started a launch MUST finish it with exactly one finish-launch request that has
+    an endTime, sent after the finish requests of all items of the launch.
+  rationale: >-
+    A launch that is not finished stays in progress. Items that are still open when the launch is
+    finished are closed by the server itself and get the launch's finish time instead of their own.
+  how_to_check: >-
+    Trace the end-of-run hook to the finish-launch call. Pass: it is reached on every normal exit
+    path and only after the item finishes were sent. In a recorded run there is exactly one PUT
+    launch/{uuid}/finish and it is the last reporting request.
+  evidence:
+    - ref: "service-api FinishExecutionRQ.java (endTime required, allowed statuses)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/FinishExecutionRQ.java
+    - ref: "docs: Reporting developers guide"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences: []
+  issue: null
+  status: draft
+
+- id: RPI-LAUNCH-003
+  title: "Never start or finish a launch that was given to the reporter"
+  level: MUST
+  class: uniform-convention
+  target_level: null
+  applies_to: [client, cli, agent]
+  capability: append
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    When the user gives the UUID of an existing launch to report into (LAUNCH_UUID, rp.launch.uuid,
+    launch_uuid, launchId), the reporter MUST NOT start a launch and MUST NOT finish or stop that
+    launch, on normal completion or on interrupt. It finishes only the items it started. A client
+    library that only exposes the calls meets this by never starting or finishing a launch on its
+    own.
+  rationale: >-
+    The launch belongs to the job that started it; other jobs may still report into it. Finishing it
+    from one of them closes it for all of them.
+  how_to_check: >-
+    Grep for the option that takes an existing launch UUID, then read the start and the finish path.
+    Pass: both are skipped when the option is set, including the interrupt handler and the give-up
+    path of RPI-FIN-004. Fail: finish or stop is sent anyway. Not applicable to a CLI or agent that
+    has no such option: that absence is judged once, under RPI-LAUNCH-006. A client library is
+    always judged: Pass when none of its calls starts or finishes a launch implicitly.
+  evidence:
+    - ref: "client-Python client.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/client.py
+    - ref: "agent-js-playwright reporter.ts"
+      url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/reporter.ts
+    - ref: "client-java ListenerProperty.java (rp.* option names)"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/properties/ListenerProperty.java
+    - ref: "goRP PR #43 AGENTS.md (append, retries, build failures, LogBatcher notes)"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/AGENTS.md
+  divergences:
+    - repo: client-java
+      note: "rp.launch.uuid alone is enough: rp.launch.uuid.creation.skip defaults to true (ListenerParameters.DEFAULT_LAUNCH_CREATION_SKIP, 1d8ecda). Setting it to false makes the client create a launch with that UUID instead."
+      confidence: read-in-source
+    - repo: option name
+      note: "The option is called rp.launch.uuid (Java), launch_uuid / rp_launch_id (Python, pytest), launchId / RP_LAUNCH_ID (JS), --launch-uuid / LAUNCH_UUID (goRP)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LAUNCH-004
+  title: "Look an existing launch up once and fail fast when it is not there"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [agent, cli]
+  capability: append
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    Before it reports into an existing launch, an agent, or a CLI command that reports a whole run
+    or a stream (many requests in one process), SHOULD read the launch by UUID exactly once. When
+    the server answers 404 it SHOULD fail at once with a message that names the UUID. It SHOULD NOT
+    poll or wait for the launch to appear. A CLI command that sends one request per process (start
+    one item, send one log, finish one item) does not run the lookup itself: the CLI offers the
+    lookup as a command or flag that a script calls once.
+  rationale: >-
+    The asynchronous API answers 2xx to items of an unknown launch and drops them later, so without
+    the lookup a typo in the UUID gives an empty result and no error. Polling hides a wrong UUID
+    behind a long wait.
+  how_to_check: >-
+    Read the append path of every command or hook that reports a run or a stream. Pass: one GET
+    launch/uuid/{uuid} before the first item, an error on 404 that names the UUID, no loop around
+    it; single-request commands are covered when the same CLI has a lookup command or flag. Partial:
+    the run or stream path does the lookup, but the CLI has single-request commands and no lookup to
+    call before them. Fail: no lookup at all on a run or stream path (items sent blindly), or a
+    retry or polling loop on 404. Not applicable when the reporter cannot report into an existing
+    launch (RPI-LAUNCH-006).
+  evidence:
+    - ref: "goRP PR #43 AGENTS.md (append, retries, build failures, LogBatcher notes)"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/AGENTS.md
+    - ref: "goRP PR #43 internal/commands/report.go (report append, lookUpLaunch)"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/internal/commands/report.go
+    - ref: "docs: Asynchronous reporting"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/AsynchronousReporting.mdx
+  divergences:
+    - repo: client-Python
+      note: "Sets use_own_launch = False and reports; no lookup was found in the client."
+      confidence: read-in-source
+    - repo: agent-js-playwright
+      note: "Uses config.launchId without a lookup."
+      confidence: read-in-source
+    - repo: goRP
+      note: "report append reads the launch once and fails on 404 with the UUID; the single-request commands (report start-test, log, finish-test) send without a lookup (internal/commands/report.go:232-262, PR #43 head dbf5974)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LAUNCH-005
+  title: "Give scripts the launch UUID in a form they can rely on"
+  level: SHOULD
+  class: uniform-convention
+  target_level: null
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [static, manual]
+  statement: >-
+    A CLI or agent SHOULD make the UUID of the launch it started available to the next pipeline step
+    in a form a script can rely on: a documented line of its own (on stdout by default) or a file,
+    written on request (an option) or always. The value is the UUID the server returned.
+  rationale: >-
+    It is the only handle the next pipeline step has. Without it users scrape logs or search the
+    launch by name.
+  how_to_check: >-
+    Grep for uuid.print, launch_uuid_print, launchUuidPrint, print-launch-uuid and for where the
+    UUID is written. Pass: an option, or an always-written line or file, whose format is documented,
+    carrying the UUID of the server's response. Partial: the UUID is printed, but only inside other
+    output (a banner, a log message) whose format is not documented. Fail: it is not printed
+    anywhere.
+  evidence:
+    - ref: "client-java ListenerProperty.java (rp.* option names)"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/properties/ListenerProperty.java
+    - ref: "client-Python client.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/client.py
+    - ref: "client-javascript commons/config.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/commons/config.ts
+    - ref: "goRP PR #43 internal/commands/report.go (report append, lookUpLaunch)"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/internal/commands/report.go
+  divergences:
+    - repo: output format
+      note: "The text around the UUID differs per reporter, so parsing it is reporter-specific; the formats of the Java, Python and JavaScript clients were not compared."
+      confidence: unverified
+    - repo: agent-go-ginkgo
+      note: "ginkgo-rp always prints '  Launch ID: <uuid>' inside its banner and again in the final summary line; there is no option and no documented format (41651e9)."
+      confidence: read-in-source
+    - repo: goRP
+      note: "Two documented forms: report start-launch prints the bare UUID as the only line on stdout (internal/commands/util.go:39, master 071f451); report test2json --print-launch-uuid prints 'ReportPortal Launch UUID: <uuid>' and 'ReportPortal Launch: <url>' (internal/commands/report.go:172, PR #43 head dbf5974)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LAUNCH-006
+  title: "Offer a setting to report into an existing launch"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [static]
+  statement: >-
+    A CLI or agent SHOULD have a setting that takes the UUID of an existing launch and reports the
+    run into it (the capability append). How it then behaves is RPI-LAUNCH-003 and RPI-LAUNCH-004.
+  rationale: >-
+    Shards on different machines, and pipelines that report several tools into one launch, can join
+    only by UUID (RPI-PAR-002). Without the setting every job makes its own launch and the user has
+    to merge them. The Java, Python and JavaScript reporters and goRP have it; it is proposed, not a
+    convention, because not every agent does.
+  how_to_check: >-
+    Grep for the option (rp.launch.uuid, launch_uuid, rp_launch_id, launchId, RP_LAUNCH_ID,
+    LAUNCH_UUID, --launch-uuid). Pass: it exists and is documented. Fail: the reporter cannot report
+    into an existing launch. This is the only entry that counts the absence: RPI-LAUNCH-003 and
+    RPI-LAUNCH-004 are then not applicable, not failed.
+  evidence:
+    - ref: "client-java ListenerProperty.java (rp.* option names)"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/properties/ListenerProperty.java
+    - ref: "client-Python client.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/client.py
+    - ref: "agent-js-playwright reporter.ts"
+      url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/reporter.ts
+    - ref: "goRP PR #43 internal/commands/report.go (report append, lookUpLaunch)"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/internal/commands/report.go
+  divergences:
+    - repo: agent-go-ginkgo
+      note: "No such setting: ginkgo-rp always starts its own launch. Its workers do get the launch from the wrapper through a state file, which is RPI-PAR-001, not this (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft

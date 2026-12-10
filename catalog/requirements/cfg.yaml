@@ -1,0 +1,248 @@
+# CFG requirements. Entry format: catalog/SCHEMA.md. Catalog v0.3 (draft).
+- id: RPI-CFG-001
+  title: "Refuse to report when endpoint, project or credentials are missing"
+  level: MUST
+  class: uniform-convention
+  target_level: null
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [static]
+  statement: >-
+    A reporter MUST have three connection settings before it sends anything: the server endpoint,
+    the project and a credential (API key, or the reporter's OAuth settings). When one of them is
+    missing it MUST send no request and MUST tell the user which setting is missing.
+  rationale: >-
+    A request without a project or a key can only fail with 401/404, once per test item. One message
+    that names the missing setting is what lets a user fix the configuration.
+  how_to_check: >-
+    Find the configuration loader (grep: endpoint, project, api_key, apiKey, api.key). Pass: a code
+    path that checks all three before the first HTTP call and raises, exits or disables reporting
+    with a message that names the missing option. Partial: nothing is sent, but on some path the
+    message lists all the settings without saying which one is missing. Fail: the values are used
+    unchecked.
+  evidence:
+    - ref: "client-javascript commons/config.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/commons/config.ts
+    - ref: "agent-python-pytest plugin.py (rp_* options)"
+      url: https://github.com/reportportal/agent-python-pytest/blob/6b32f1e79e5c317373375c4e6ed6f90fd1dbcb2c/pytest_reportportal/plugin.py
+    - ref: "client-java ListenerProperty.java (rp.* option names)"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/properties/ListenerProperty.java
+    - ref: "goRP AGENTS.md (configuration precedence, design decisions)"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/AGENTS.md
+  divergences:
+    - repo: agent-python-pytest
+      note: "A missing rp_project or rp_endpoint disables the plugin with a warning; the test run goes on without reporting. A library client or a CLI raises or exits instead. Both satisfy the rule."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "With a properties file the message names the missing setting; on the environment-only path it lists all three variables without saying which one is missing (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-CFG-002
+  title: "Explicit arguments override environment variables, which override the config file"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [static]
+  statement: >-
+    When a setting can come from several sources, the precedence SHOULD be: explicit argument (CLI
+    flag, framework option, constructor argument) over environment variable over configuration file.
+    A reporter need not have all three kinds of source; the order applies to the ones it has. A
+    reporter that reads a configuration file SHOULD let every connection setting be given by an
+    environment variable as well, so that CI needs no file.
+  rationale: >-
+    CI passes secrets as environment variables and overrides a checked-in file with them. A reporter
+    where the file wins, or which has no environment source, forces users to generate files in the
+    pipeline.
+  how_to_check: >-
+    Read the config loader and its documentation. Pass: the sources that exist are merged in this
+    order, every connection setting has an environment source, and the order is documented; a
+    missing kind of source (no flags, for example) is recorded in the note and is not a finding.
+    Partial: only some settings have an environment source, or the order is right but not
+    documented. Fail: the file overrides the environment, the order is undefined, or a reporter that
+    reads a file has no environment source at all.
+  evidence:
+    - ref: "client-java PropertiesLoader.java (file, then environment, then system properties)"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/properties/PropertiesLoader.java
+    - ref: "goRP AGENTS.md (configuration precedence, design decisions)"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/AGENTS.md
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences:
+    - repo: client-javascript
+      note: "The client takes a config object only; it reads no environment variable for connection settings. Each JS agent decides for itself (agent-js-playwright reads RP_LAUNCH_ID only)."
+      confidence: read-in-source
+    - repo: client-java
+      note: "Environment names are the property names in upper case with underscores (RP_API_KEY for rp.api.key); system properties override both."
+      confidence: read-in-source
+    - repo: goRP
+      note: "Environment names use a GORP_ prefix (GORP_API_KEY, GORP_HOST, GORP_PROJECT), agent-go-ginkgo uses RP_ (RP_API_KEY, RP_ENDPOINT). Names are not unified across reporters."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "Two kinds of source only: environment over properties file. ginkgo-rp has no flag for any rp.* setting (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-CFG-003
+  title: "The endpoint setting is the server base URL, without the API path"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [static, wire]
+  statement: >-
+    The endpoint setting SHOULD be the base URL of the ReportPortal server (https://rp.example.com).
+    The reporter appends the API path and version (/api/v1, /api/v2) itself and SHOULD accept a
+    trailing slash.
+  rationale: >-
+    A user copies the endpoint from the browser. When one reporter needs /api/v1 in the value and
+    another must not have it, the same configuration cannot be shared between a Java and a JS job,
+    and the reporter cannot choose between the v1 and v2 API.
+  how_to_check: >-
+    Grep for where request URLs are built (api/v1, api/v2). Pass: the path is added by the reporter
+    and the documented example endpoint has no /api part. Fail: the documentation or the code
+    requires the user to put /api/v1 or /api/v2 into the endpoint.
+  evidence:
+    - ref: "client-java ListenerProperty.java (rp.* option names)"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/properties/ListenerProperty.java
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+    - ref: "client-javascript report-portal-client.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/report-portal-client.ts
+  divergences:
+    - repo: client-javascript
+      note: "baseURL is endpoint + '/' + project, so the endpoint must already contain /api/v1 or /api/v2; other URLs are derived by replacing '/v1' or '/v2' in the string."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "Strips a trailing slash and a trailing /api from rp.endpoint."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-CFG-004
+  title: "Keep a deprecated option working, with a warning, for at least one major version"
+  level: SHOULD
+  class: uniform-convention
+  target_level: null
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [static]
+  statement: >-
+    A renamed or replaced option, flag or environment variable SHOULD stay accepted as an alias that
+    logs a deprecation warning naming the replacement, for at least one major version before it is
+    removed. It MAY be removed in the next major version.
+  rationale: >-
+    Pipelines are configured once and run for years. A silent removal breaks reporting on upgrade; a
+    silent alias never gets cleaned up.
+  how_to_check: >-
+    Grep for 'deprecat' in the config code and the changelog. Pass: every alias found logs a warning
+    when it is used, in every spelling the option parser accepts, and names the new option; removals
+    happen only in a major release. Partial: an alias warns in one spelling and is accepted silently
+    in another (a single-dash form of a flag, for example). Fail: an option disappeared in a minor
+    release, or an alias is accepted without any warning. Not applicable when no option was ever
+    renamed or removed. Without a changelog, read the release notes; when there are none either,
+    judge the aliases and write 'removals not checked' in the note.
+  evidence:
+    - ref: "goRP main.go (global flags, deprecated GORP_UUID/--uuid)"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/main.go
+    - ref: "client-javascript commons/config.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/commons/config.ts
+    - ref: "client-Python client.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/client.py
+  divergences:
+    - repo: goRP
+      note: "GORP_UUID and --uuid are deprecated aliases on v5 that warn and name the replacement, saying 'will be removed in a future release' (main.go:44-53, master 071f451). The --uuid check looks for the two-dash spelling in os.Args only (main.go:50); the parser also accepts '-uuid k', which sets the key without a warning (run on a scratch build). --legacy-test-items warns and names v6. The repository has no changelog."
+      confidence: confirmed
+    - repo: client-java
+      note: "rp.uuid is still listed next to rp.api.key; whether its use is warned about was not checked."
+      confidence: unverified
+    - repo: agent-go-ginkgo
+      note: "No option has been renamed or removed and there is no release yet: not applicable (41651e9)."
+      confidence: read-in-source
+    - repo: goRP (removal)
+      note: "The removal of GORP_UUID and --uuid in v6 is PR reportportal/goRP#57, an open draft: a plan, not released behaviour (stated by the maintainers; the calibration audits did not open the PR)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-CFG-005
+  title: "Send the project setting unchanged"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    The project setting MUST go into the request path exactly as the user gave it (URL-encoded, not
+    renamed, not lower-cased, not turned into a slug). From ReportPortal 26.1 the value is the
+    project key, not the project name; how the setting is documented is RPI-CFG-006.
+  rationale: >-
+    Since 26.1 the reporting endpoints are addressed by project key
+    (/api/{version}/{projectKey}/...); before that by project name. A reporter that normalises the
+    value gives 404 on every request on one of the two.
+  how_to_check: >-
+    Find where the project is put into the URL. Pass: the configured value is used as it is,
+    URL-encoded. Fail: the value is lower-cased, trimmed to a slug or rewritten in any other way.
+    The wording of the documentation is not judged here (RPI-CFG-006).
+  evidence:
+    - ref: "docs: Reporting developers guide"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md
+    - ref: "docs: Asynchronous reporting"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/AsynchronousReporting.mdx
+    - ref: "goRP reportportal-api-docs.json (upstream OpenAPI snapshot, service-api 6.0.0)"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/reportportal-api-docs.json
+  divergences: []
+  issue: null
+  status: draft
+
+- id: RPI-CFG-006
+  title: "Document the project setting as the project key"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [client, cli, agent]
+  capability: null
+  server: ">=26.1"
+  verify: [static]
+  statement: >-
+    The documentation and the help text of the project setting SHOULD say that from ReportPortal
+    26.1 the value is the project key (the identifier in the project's URL), not the project's
+    display name.
+  rationale: >-
+    A user who reads 'project name' types the display name and gets 404 on every request on 26.1 and
+    later. Split from RPI-CFG-005 in catalog v0.2, so that the wire rule and the documentation rule
+    each have one level.
+  how_to_check: >-
+    Read the README and the help text of the project option. Pass: it names the project key and says
+    from which release. Fail: it says only project name (or slug) with no word about the key. A
+    static audit judges this whatever server versions the reporter says it supports.
+  evidence:
+    - ref: "docs: Reporting developers guide"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md
+    - ref: "docs: Asynchronous reporting"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/AsynchronousReporting.mdx
+    - ref: "goRP reportportal-api-docs.json (upstream OpenAPI snapshot, service-api 6.0.0)"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/reportportal-api-docs.json
+  divergences:
+    - repo: other reporters
+      note: "Option documentation still says project name in other reporters as well (for example agent-python-pytest: 'Project name'); none was tested against 26.1 here."
+      confidence: unverified
+    - repo: goRP
+      note: "The help text of --project says 'ReportPortal Project Name' (main.go:75, master 071f451) and the README says 'project name' three times; 'project key' has no hit (goRP master 071f451 with PRs #43 and #48-#50 applied)."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "README.md:52 says 'Project slug in ReportPortal', rpagent/config.go:42 'project name'; nothing mentions the project key or release 26.1 (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft

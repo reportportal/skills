@@ -1,0 +1,298 @@
+# LIMIT requirements. Entry format: catalog/SCHEMA.md. Catalog v0.3 (draft).
+- id: RPI-LIMIT-001
+  title: "Cut launch and item names to the server limit before sending"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    A launch name MUST be at most 256 characters and an item name at most 1024. A longer name MUST
+    be shortened before the request is sent: a CLI or agent applies the cut, a client library
+    applies it or offers it as a function the caller uses. Marking the cut with a trailing '...'
+    inside the limit is recommended; it is recorded, not judged.
+  rationale: >-
+    A longer name fails the request with 400. On the asynchronous API the item is then never created
+    and its whole subtree is lost without an error the user sees.
+  how_to_check: >-
+    Grep for 1024, 256, truncate. Pass: both names go through a truncation with these limits on
+    every path (in a library: the client does it, or exports the function and the limits). Report an
+    item with a 2000-character name: the item exists and its name has 1024 characters. Partial: one
+    of the two names is cut and the other is not, or the cut is missing on some paths. Fail: names
+    are sent as given. In a repository with a library and a CLI each is an entry point: a library
+    that offers the function passes its side, a CLI that does not call it fails its side, and the
+    two combine to Partial. Record whether the cut is marked.
+  evidence:
+    - ref: "service-api ValidationConstraints.java"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/ValidationConstraints.java
+    - ref: "service-api StartTestItemRQ.java (type, launchUuid, retry, retryOf, uniqueId, hasStats)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java
+    - ref: "service-api StartLaunchRQ.java (name 1..256, mode, rerun, rerunOf)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartLaunchRQ.java
+    - ref: "client-java LaunchImpl.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
+    - ref: "goRP PR #49 pkg/gorp/limits.go"
+      url: https://github.com/reportportal/goRP/blob/d8054dcb0d66f5d88a08470a972d74923bfeb5ae/pkg/gorp/limits.go
+  divergences:
+    - repo: client-java
+      note: "Limit and replacement are options (rp.truncation.item.name.limit, rp.truncation.replacement) and truncation can be turned off (rp.truncation.field)."
+      confidence: read-in-source
+    - repo: client-Python
+      note: "truncate_fields option, on by default."
+      confidence: read-in-source
+    - repo: client-javascript
+      note: "No truncation in the client sources read (report-portal-client.ts, helpers.ts, rest.ts); whether the JS agents cut names was not checked."
+      confidence: read-in-source
+    - repo: goRP
+      note: "pkg/gorp has the limits and Truncate / TruncateAttributes as functions the caller applies (pkg/gorp/limits.go:17, 59, PR #49 head d8054dc; the v5.3.0 release has none). The gorp CLI calls none of them: item and launch names go out as given (internal/commands/reporter.go:524, 732, PR #43 head dbf5974)."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "Items started through TestListener.Start (containers, specs, By() steps, fixtures) are cut to 1024 UTF-16 units with '...' (rpagent/test_listener.go:182, rpagent/limits.go:14-26). The launch name is sent as configured (cmd/ginkgo-rp/main.go:828), and the suite items, which the wrapper starts directly, bypass the cut (main.go:884-891) (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LIMIT-002
+  title: "Count lengths in UTF-16 code units and never split a character"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [client]
+  capability: null
+  server: "all"
+  verify: [static, wire]
+  statement: >-
+    Limits SHOULD be measured the way the server measures them, in UTF-16 code units (a character
+    outside the Basic Multilingual Plane counts as two), and a cut SHOULD never leave half of a
+    surrogate pair.
+  rationale: >-
+    A name of 1024 emoji is 2048 units and is rejected, although a count of code points says it
+    fits. Half a surrogate pair is invalid text.
+  how_to_check: >-
+    Read the length function used for truncation. Pass: it counts UTF-16 units, or the language's
+    strings are UTF-16 and the cut checks for surrogates. Fail: bytes or code points are counted in
+    a language where they differ (Go, Python, Rust). An agent or CLI that implements this mechanism
+    itself, because its client library has none, is judged here on its own code; one that relies on
+    its library inherits the library's verdict. When both layers have code for it, the code that
+    runs on the reporting path is judged.
+  evidence:
+    - ref: "goRP PR #49 pkg/gorp/limits.go"
+      url: https://github.com/reportportal/goRP/blob/d8054dcb0d66f5d88a08470a972d74923bfeb5ae/pkg/gorp/limits.go
+  divergences:
+    - repo: goRP
+      note: "Truncate and BoundedID count UTF-16 units and cut at a character boundary (PR #49)."
+      confidence: read-in-source
+    - repo: client-Python
+      note: "Python len() counts code points, so a string with astral characters can pass the client check and fail on the server."
+      confidence: unverified
+    - repo: client-java
+      note: "String.length() counts UTF-16 units; substring can split a surrogate pair."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LIMIT-003
+  title: "Send at most 256 attributes per launch or item"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    A start or finish request MUST NOT carry more than 256 attributes. A CLI or agent keeps the
+    first 256 and drops the rest; a client library does the same or offers it as a function.
+  rationale: >-
+    The attribute set has a maximum size of 256 (the constant is called MAX_PARAMETERS_LENGTH, but
+    it limits the number of attributes, not a length). More fail the request with 400.
+  how_to_check: >-
+    Grep for the attribute count limit (256, AttributeNumberLimit, MaxAttributes). Pass: a cap is
+    applied where requests are built. Fail: no cap. In a repository with a library and a CLI each is
+    an entry point: a library that offers the function passes its side, a CLI that does not call it
+    fails its side, and the two combine to Partial.
+  evidence:
+    - ref: "service-api StartRQ.java (name, startTime required; attributes @Size(max=256))"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartRQ.java
+    - ref: "service-api FinishExecutionRQ.java (endTime required, allowed statuses)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/FinishExecutionRQ.java
+    - ref: "service-api ValidationConstraints.java"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/ValidationConstraints.java
+    - ref: "goRP PR #49 pkg/gorp/limits.go"
+      url: https://github.com/reportportal/goRP/blob/d8054dcb0d66f5d88a08470a972d74923bfeb5ae/pkg/gorp/limits.go
+    - ref: "client-java LaunchImpl.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
+  divergences:
+    - repo: goRP
+      note: "TruncateAttributes keeps the first 256 in the library; the gorp CLI does not call it and sends every --attr plus its system attributes (pkg/gorp/limits.go:102-117, PR #49 head d8054dc; internal/commands/util.go:46-63, master 071f451)."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "No cap: every entry of rp.attributes and every label of a spec and its containers is sent (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LIMIT-004
+  title: "Cut attribute keys and values to 128 characters"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    Attribute keys and values SHOULD be shortened to 128 characters by the reporter, with the cut
+    marked by '...'.
+  rationale: >-
+    It is the limit the Java and Python clients apply by default. The request model has no maximum,
+    and the server was seen to cut longer values itself without an error, so a client-side cut is
+    what keeps the stored value predictable.
+  how_to_check: >-
+    Grep for 128, ATTRIBUTE_LENGTH_LIMIT, truncate_attributes, AttributeLengthLimit. Pass: keys and
+    values are cut to 128 by default. In a repository with a library and a CLI each is an entry
+    point: a library that offers the function passes its side, a CLI that does not call it fails its
+    side, and the two combine to Partial.
+  evidence:
+    - ref: "client-java LaunchImpl.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
+    - ref: "client-Python helpers/common_helpers.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/helpers/common_helpers.py
+    - ref: "goRP PR #49 pkg/gorp/limits.go"
+      url: https://github.com/reportportal/goRP/blob/d8054dcb0d66f5d88a08470a972d74923bfeb5ae/pkg/gorp/limits.go
+    - ref: "service-api AttributeResource.java (value @NotBlank, no maximum length)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/AttributeResource.java
+  divergences:
+    - repo: server
+      note: "goRP PR #49 records that service-api 6.0.0 (product release 26.1) cuts keys and values at 512 UTF-16 units silently and may split a surrogate pair there. The request model itself has no maximum."
+      confidence: confirmed
+    - repo: client-javascript
+      note: "No attribute truncation in the client sources read."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LIMIT-005
+  title: "Cut descriptions to what the server keeps"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [client, cli, agent]
+  capability: null
+  server: ">=26.1"
+  verify: [wire, static]
+  statement: >-
+    A reporter SHOULD shorten launch and item descriptions to 2048 characters itself, marking the
+    cut, instead of leaving it to the server.
+  rationale: >-
+    A longer description is not an error: the server keeps the beginning and drops the rest without
+    a sign. Text added at finish is appended to the text from the start and falls under the same
+    limit, so it can disappear completely.
+  how_to_check: >-
+    Grep for description truncation and its limit. Pass: both launch and item descriptions are cut,
+    at start and at finish. Record the limit used. A static audit judges this whatever server
+    versions the reporter says it supports. In a repository with a library and a CLI each is an
+    entry point: a library that offers the function passes its side, a CLI that does not call it
+    fails its side, and the two combine to Partial.
+  evidence:
+    - ref: "goRP PR #49 pkg/gorp/limits.go"
+      url: https://github.com/reportportal/goRP/blob/d8054dcb0d66f5d88a08470a972d74923bfeb5ae/pkg/gorp/limits.go
+    - ref: "service-api ValidationConstraints.java"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/ValidationConstraints.java
+    - ref: "client-java LaunchImpl.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
+  divergences:
+    - repo: server
+      note: "ValidationConstraints has MAX_LAUNCH_DESCRIPTION_LENGTH 2048 and MAX_DESCRIPTION_LENGTH 65536, but neither is a @Size on the start requests. goRP observed on service-api 6.0.0 (the API of product release 26.1) that item descriptions are also kept to 2048; older servers may keep more."
+      confidence: confirmed
+    - repo: client-java
+      note: "Cuts launch descriptions to 2048 and lets item descriptions of up to 65536 through."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-LIMIT-006
+  title: "Shorten identifiers with a hash, never by plain truncation"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [static, tree]
+  statement: >-
+    A testCaseId or uniqueId that is longer than 1024 characters SHOULD be shortened to a prefix
+    plus a hash of the whole value, so that two IDs that differ only after the cut stay different
+    and the result is the same in every run.
+  rationale: >-
+    A uniqueId over the limit fails the request (RPI-LIMIT-007). A longer testCaseId is accepted and
+    shortened by the server; shortening an ID by a plain cut makes long IDs with a common beginning
+    equal and merges the history of different tests.
+  how_to_check: >-
+    Grep for how testCaseId and uniqueId are limited. Pass: a deterministic prefix plus hash is used
+    for each of the two that the reporter sends. Fail: the same truncate function as for names, or
+    an ID over 1024 is sent as it is (the server then shortens a testCaseId in its own format, and a
+    uniqueId also fails RPI-LIMIT-007). In a repository with a library and a CLI each is an entry
+    point: a library that offers the function passes its side, a CLI that does not call it fails its
+    side, and the two combine to Partial. An entry point that sends neither ID is out of scope.
+  evidence:
+    - ref: "service-api StartTestItemRQ.java (type, launchUuid, retry, retryOf, uniqueId, hasStats)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java
+    - ref: "service-api ValidationConstraints.java"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/ValidationConstraints.java
+    - ref: "goRP PR #49 pkg/gorp/limits.go"
+      url: https://github.com/reportportal/goRP/blob/d8054dcb0d66f5d88a08470a972d74923bfeb5ae/pkg/gorp/limits.go
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences:
+    - repo: goRP / agent-go-ginkgo
+      note: "Prefix + '~' + 16 hex digits of SHA-256 (BoundedID in pkg/gorp since PR #49; agent-go-ginkgo has its own copy and measures testCaseId in bytes). The format is not shared with other clients. The gorp CLI does not call BoundedID (goRP master 071f451 with PRs #43 and #48-#50 applied)."
+      confidence: read-in-source
+    - repo: server
+      note: "goRP PR #49 records that the server stores the first 1011 characters of a long testCaseId plus a hash in brackets."
+      confidence: confirmed
+    - repo: client-java / client-Python / client-javascript
+      note: "Not checked."
+      confidence: unverified
+  issue: null
+  status: draft
+
+- id: RPI-LIMIT-007
+  title: "Never send a uniqueId longer than 1024 characters"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    A uniqueId in a start-item request MUST NOT be longer than 1024 characters: a CLI or agent that
+    builds the value from test names bounds it before sending. How to shorten it, and what a client
+    library offers for that, is RPI-LIMIT-006.
+  rationale: >-
+    A uniqueId over 1024 characters fails the request; on the asynchronous API the item and
+    everything under it is then lost without an error the user sees. Paths of nested subtests and
+    parametrized names get that long. Split from RPI-ID-003 in catalog v0.2, so that a stable but
+    unbounded uniqueId fails here and not there.
+  how_to_check: >-
+    Grep for uniqueId / unique_id and follow the value to the request. Pass: every entry point that
+    sends a uniqueId bounds it to 1024 on every path. Fail: it is built from names of any length and
+    sent as it is. An entry point that sends no uniqueId is out of scope, not a passing side, and
+    the entry is not applicable when none sends one. A function of the client library that the CLI
+    or agent does not call does not count.
+  evidence:
+    - ref: "service-api StartTestItemRQ.java (type, launchUuid, retry, retryOf, uniqueId, hasStats)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java
+    - ref: "service-api ValidationConstraints.java"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/ValidationConstraints.java
+    - ref: "goRP PR #49 pkg/gorp/limits.go"
+      url: https://github.com/reportportal/goRP/blob/d8054dcb0d66f5d88a08470a972d74923bfeb5ae/pkg/gorp/limits.go
+  divergences:
+    - repo: goRP
+      note: "report test2json and report append send uniqueId = <package>/<test path> at whatever length (internal/commands/reporter.go:528, PR #43 head dbf5974); BoundedID exists in pkg/gorp and the CLI does not call it. report start-test sends no uniqueId."
+      confidence: read-in-source
+  issue: null
+  status: draft

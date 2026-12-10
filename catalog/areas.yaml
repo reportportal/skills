@@ -1,0 +1,16 @@
+# Area codes, in reading order.
+CFG: Configuration and parameters
+LAUNCH: Launch lifecycle
+ITEM: Test item tree and types
+ID: Test identity (codeRef, testCaseId, uniqueId, parameters)
+STATUS: Statuses and issues
+RETRY: Retries of a test inside one run
+RERUN: Rerun of a launch
+ATTR: Attributes and system attributes
+LOG: Logs and attachments
+LIMIT: Server limits and sanitization
+ASYNC: Asynchronous (v2) API semantics and ordering
+HTTP: HTTP transport, auth, timeouts, retries, errors
+FIN: Finalization, interrupts and signals
+STAT: Anonymous usage statistics
+PAR: Parallel workers and shards

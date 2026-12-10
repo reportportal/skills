@@ -1,0 +1,126 @@
+# STAT requirements. Entry format: catalog/SCHEMA.md. Catalog v0.3 (draft).
+- id: RPI-STAT-001
+  title: "Send one anonymous start_launch event when a launch is started"
+  level: SHOULD
+  class: uniform-convention
+  target_level: null
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    A reporter that starts a launch SHOULD send one Google Analytics 4 Measurement Protocol event
+    named start_launch, with the parameters client_name, client_version, interpreter, and agent_name
+    and agent_version when known, and a random client ID kept in ~/.rp/rp.properties (client.id). It
+    sends none when it reports into an existing launch. Whether the client library sends the event
+    itself or gives the CLI or agent a call for it is not judged.
+  rationale: >-
+    It is how the maintainers know which reporters and versions are in use. A shared client ID file
+    and parameter set make the numbers comparable across languages.
+  how_to_check: >-
+    Grep for google-analytics, mp/collect, start_launch. Pass: one event per started launch with
+    these parameters and the shared client ID file. Fail: no event, another event name, or an event
+    per item.
+  evidence:
+    - ref: "client-java StatisticsService.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/statistics/StatisticsService.java
+    - ref: "client-Python _internal/services/statistics.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/_internal/services/statistics.py
+    - ref: "client-javascript statistics/statistics.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/statistics/statistics.ts
+    - ref: "goRP pkg/gorp/analytics.go"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/pkg/gorp/analytics.go
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences:
+    - repo: goRP
+      note: "The library never sends the event on its own; the CLI and agents call SendLaunchStartEvent."
+      confidence: read-in-source
+    - repo: client-Python / client-java / client-javascript
+      note: "The client sends the event itself inside start launch."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-STAT-002
+  title: "Turn usage statistics off with AGENT_NO_ANALYTICS"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    When the environment variable AGENT_NO_ANALYTICS is set, to any value, a reporter SHOULD send no
+    usage event.
+  rationale: >-
+    One documented switch has to work for every reporter in a pipeline; companies that forbid
+    outbound analytics set it once in the runner image.
+  how_to_check: >-
+    Grep for AGENT_NO_ANALYTICS. Pass: it is checked before the event is built. Fail: only another
+    variable turns the event off.
+  evidence:
+    - ref: "client-java LaunchImpl.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
+    - ref: "client-Python client.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/client.py
+    - ref: "goRP pkg/gorp/analytics.go"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/pkg/gorp/analytics.go
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences:
+    - repo: client-javascript
+      note: "Checks REPORTPORTAL_CLIENT_JS_NO_ANALYTICS only."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-STAT-003
+  title: "The usage event never holds up or fails reporting and carries no user data"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [static, wire]
+  statement: >-
+    Sending the usage event SHOULD NOT hold up a reporting request or the output of a command,
+    SHOULD be limited by a short timeout (a few seconds), which is then the most it can add to the
+    run, and its errors SHOULD be ignored (debug log at most). The event SHOULD contain nothing
+    about the server, the project, the launch or the tests.
+  rationale: >-
+    Runners without internet access must not fail on an analytics request or wait for it longer than
+    its short timeout, and an anonymous event must stay anonymous.
+  how_to_check: >-
+    Read the statistics sender. Pass: it runs in the background with a timeout and is joined at the
+    end at most for that timeout, or, in a command that sends a single request, it is awaited after
+    the command's own request and output, with the same short timeout; it catches every error and
+    its payload is limited to the parameters of RPI-STAT-001. Partial: it has a timeout, but a
+    reporting request or the command's output waits for it. Fail: it is awaited without a timeout,
+    raises, or sends a host name, project or launch name. Record the timeout.
+  evidence:
+    - ref: "goRP pkg/gorp/analytics.go"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/pkg/gorp/analytics.go
+    - ref: "client-Python _internal/services/statistics.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/_internal/services/statistics.py
+    - ref: "client-javascript statistics/statistics.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/statistics/statistics.ts
+    - ref: "client-javascript report-portal-client.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/report-portal-client.ts
+  divergences:
+    - repo: client-javascript
+      note: "Reads the server info first and adds the server's instance ID (server.details.instance) to the event as instanceID."
+      confidence: read-in-source
+    - repo: client-java
+      note: "Payload not compared."
+      confidence: unverified
+    - repo: goRP
+      note: "report test2json sends the event in the background and joins it at the end; report start-launch awaits it in the foreground after the UUID was printed (internal/commands/report_steps.go:281, PR #43 head dbf5974). Both are bounded by 3 s (pkg/gorp/analytics.go:39, master 071f451); errors are a debug log only."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "The wrapper waits for the event's goroutine when it exits, with no deadline of its own: it relies on goRP's 3 s (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft

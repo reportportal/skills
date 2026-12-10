@@ -1,0 +1,136 @@
+# RETRY requirements. Entry format: catalog/SCHEMA.md. Catalog v0.3 (draft).
+- id: RPI-RETRY-001
+  title: "Report each re-execution of a failed test as a retry of the same item"
+  level: MUST
+  class: uniform-convention
+  target_level: null
+  applies_to: [agent, cli]
+  capability: retries
+  server: "all"
+  verify: [tree, wire]
+  statement: >-
+    When the framework runs a test again because it failed, each attempt MUST be reported as its own
+    item, and every attempt after the first MUST be started with retry true, under the same parent
+    and with the same name as the first.
+  rationale: >-
+    The server folds retries under the last attempt and counts the test once. Without the flag every
+    attempt is a separate test: totals are inflated and a test that passed on retry shows as failed.
+  how_to_check: >-
+    Grep for retry / retryOf in the start-item code. Pass: attempts after the first set retry true.
+    Run a test that fails once and passes on retry: the launch has one item with one retry, and the
+    total is 1.
+  evidence:
+    - ref: "docs: Retries reporting"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/RetriesReporting.mdx
+    - ref: "service-api StartTestItemRQ.java (type, launchUuid, retry, retryOf, uniqueId, hasStats)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java
+    - ref: "agent-js-playwright reporter.ts"
+      url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/reporter.ts
+    - ref: "client-java LaunchImpl.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
+    - ref: "goRP PR #43 AGENTS.md (append, retries, build failures, LogBatcher notes)"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/AGENTS.md
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences:
+    - repo: goRP
+      note: "Any repeated run of a test in one stream is a retry, including go test -count=N where nothing failed."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "MustPassRepeatedly is deliberately not a retry: the repetitions share one item."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-RETRY-002
+  title: "Spell the link retryOf and point it at the latest attempt"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [client, cli, agent]
+  capability: retries
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    A reporter that links a retry explicitly MUST send the field as retryOf, and its value MUST be
+    the UUID of the most recent attempt of that test, not of the first one.
+  rationale: >-
+    retryOf is the only name in the server model. A retryOf that names an item which already is a
+    retry is skipped by the server: the new attempt is then stored as one more counted item.
+  how_to_check: >-
+    Grep the request model for retryOf, retry_of. Pass: the JSON key is retryOf and the value is
+    updated after each attempt. Fail: another key, or the UUID of the first attempt is reused for
+    the third.
+  evidence:
+    - ref: "service-api StartTestItemRQ.java (type, launchUuid, retry, retryOf, uniqueId, hasStats)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java
+    - ref: "docs: Retries reporting"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/RetriesReporting.mdx
+    - ref: "goRP PR #43 AGENTS.md (append, retries, build failures, LogBatcher notes)"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/AGENTS.md
+  divergences:
+    - repo: client-javascript
+      note: "Sends retry_of. The server model declares retryOf with no alias; whether the unknown field is ignored (falling back to implicit grouping) or rejected was not tested."
+      confidence: read-in-source
+    - repo: goRP
+      note: "The 'latest attempt' rule was observed live: pointing at an attempt that is already a retry leaves an extra counted item."
+      confidence: confirmed
+  issue: null
+  status: draft
+
+- id: RPI-RETRY-003
+  title: "Start a retry after the attempt it repeats, never with an earlier start time"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [agent, cli]
+  capability: retries
+  server: "all"
+  verify: [wire, tree]
+  statement: >-
+    The start request of a retry MUST be sent after the start of the previous attempt was answered,
+    and its startTime MUST NOT be earlier than the previous attempt's.
+  rationale: >-
+    Retry handling is triggered only by the request that has the flag, so the reverse order gives
+    two separate items. With implicit grouping (no retryOf) the server also keeps the item with the
+    latest start time as the main one.
+  how_to_check: >-
+    Read how the retry start is sequenced. Pass: it waits for the previous attempt's start response
+    (it needs its UUID for retryOf anyway) and takes its time from the new attempt.
+  evidence:
+    - ref: "docs: Retries reporting"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/RetriesReporting.mdx
+    - ref: "client-java LaunchImpl.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
+    - ref: "client-javascript report-portal-client.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/report-portal-client.ts
+  divergences: []
+  issue: null
+  status: draft
+
+- id: RPI-RETRY-004
+  title: "Never mark a root item as a retry"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [agent, cli]
+  capability: retries
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    retry and retryOf MUST NOT be set on an item started without a parent. A container that runs
+    again is reused or reported again as a container; only test items are retries.
+  rationale: >-
+    The API rejects a retry flag on a root item.
+  how_to_check: >-
+    Check the start-root-item path. Pass: the retry fields are only set by the code that starts
+    child test items.
+  evidence:
+    - ref: "docs: Retries reporting"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/RetriesReporting.mdx
+  divergences:
+    - repo: goRP
+      note: "A test with subtests that runs again is not retried: its item is finished again."
+      confidence: read-in-source
+  issue: null
+  status: draft

@@ -1,0 +1,11 @@
+# Default owners
+*                                   @AmsterGet @DzmitryHumianiuk
+
+# Reporter skills and the requirement catalog
+/catalog/                           @DzmitryHumianiuk
+/skills/rp-reporter-*/              @DzmitryHumianiuk
+/evals/rp-reporter-*                @DzmitryHumianiuk
+
+# Test management skills
+/skills/rp-tms-*/                   @AmsterGet
+/evals/rp-tms-*                     @AmsterGet
