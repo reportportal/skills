@@ -1,0 +1,85 @@
+# PAR requirements. Entry format: catalog/SCHEMA.md. Catalog v0.3 (draft).
+- id: RPI-PAR-001
+  title: "Workers of one run report into one launch"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [agent]
+  capability: parallel
+  server: "all"
+  verify: [tree, manual]
+  statement: >-
+    When the framework runs tests in several worker processes on one machine, the agent SHOULD
+    produce one launch for the run, without a merge step the user has to run.
+  rationale: >-
+    One launch per worker multiplies the launch list and splits statistics, history and quality
+    gates of a single run.
+  how_to_check: >-
+    Run the showcase with two or more workers and count the launches. In code: find how the launch
+    UUID reaches the workers (environment, file, socket, the framework's controller). Pass: one
+    launch. Fail: one launch per worker, or one launch only after a manual merge.
+  evidence:
+    - ref: "client-java ListenerProperty.java (rp.* option names)"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/properties/ListenerProperty.java
+    - ref: "client-java ReportPortal.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/ReportPortal.java
+    - ref: "client-javascript report-portal-client.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/report-portal-client.ts
+    - ref: "agent-python-pytest plugin.py (rp_* options)"
+      url: https://github.com/reportportal/agent-python-pytest/blob/6b32f1e79e5c317373375c4e6ed6f90fd1dbcb2c/pytest_reportportal/plugin.py
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences:
+    - repo: client-java
+      note: "rp.client.join: the first process starts the launch, the others find it through a lock file or socket."
+      confidence: read-in-source
+    - repo: client-javascript
+      note: "isLaunchMergeRequired: every worker starts its own launch, the UUIDs are saved to temp files and merged at the end."
+      confidence: read-in-source
+    - repo: agent-python-pytest
+      note: "The launch UUID is shared with the workers through rp_launch_id."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "A wrapper starts the launch and passes it to the workers through a state file."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-PAR-002
+  title: "Only the process that started the launch finishes it, after all workers"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [agent]
+  capability: parallel
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    In a parallel run only the process that started the launch SHOULD finish it, and only after
+    every worker has finished its items. A worker finishes its own items and nothing else. Shards on
+    different machines join a launch by its UUID under RPI-LAUNCH-003.
+  rationale: >-
+    A worker that finishes the launch closes it under the others; their remaining items are then
+    rejected or closed by the server.
+  how_to_check: >-
+    Find which process sends finish launch and what it waits for. Pass: the coordinator, after the
+    workers exited or signalled completion. Fail: every worker calls finish launch.
+  evidence:
+    - ref: "client-java ReportPortal.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/ReportPortal.java
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+    - ref: "agent-js-playwright reporter.ts"
+      url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/reporter.ts
+  divergences:
+    - repo: client-java
+      note: "The primary process waits for the secondaries, with a timeout (rp.client.join.timeout.*)."
+      confidence: read-in-source
+    - repo: others
+      note: "The Python and JavaScript agents were not compared."
+      confidence: unverified
+    - repo: agent-go-ginkgo
+      note: "The wrapper is the only process that finishes the launch (rpagent/launch_coordinator.go:246, called only from cmd/ginkgo-rp/main.go:1144), after cmd.Wait returned for ginkgo, so after every worker exited (main.go:226), and after at most 5 s of waiting for the workers' done-flag files. The wait for ginkgo itself has no timeout other than the user's signal (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft

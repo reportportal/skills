@@ -1,0 +1,21 @@
+{
+  "name": "reportportal",
+  "version": "0.1.0",
+  "description": "Skills for ReportPortal: build and audit reporters (agents and clients), and manage test cases, plans and manual runs in ReportPortal TMS.",
+  "author": {
+    "name": "ReportPortal",
+    "url": "https://reportportal.io/"
+  },
+  "homepage": "https://reportportal.io/docs/",
+  "repository": "https://github.com/reportportal/skills",
+  "license": "Apache-2.0",
+  "keywords": ["reportportal", "testing", "test-reporting", "test-management", "agents", "conformance"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "ReportPortal",
+    "shortDescription": "Build, audit and use ReportPortal reporters and TMS",
+    "developerName": "ReportPortal",
+    "category": "Developer Tools",
+    "websiteURL": "https://reportportal.io/"
+  }
+}

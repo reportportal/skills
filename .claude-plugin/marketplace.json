@@ -1,0 +1,20 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "reportportal",
+  "description": "Skills for ReportPortal: build and audit reporters (agents and clients), and manage test cases, plans and manual runs in ReportPortal TMS.",
+  "owner": {
+    "name": "ReportPortal",
+    "url": "https://reportportal.io/"
+  },
+  "plugins": [
+    {
+      "name": "reportportal",
+      "source": "./",
+      "description": "Skills for ReportPortal: build and audit reporters (agents and clients), and manage test cases, plans and manual runs in ReportPortal TMS.",
+      "homepage": "https://reportportal.io/docs/",
+      "repository": "https://github.com/reportportal/skills",
+      "license": "Apache-2.0",
+      "keywords": ["reportportal", "testing", "test-reporting", "test-management", "agents", "conformance"]
+    }
+  ]
+}

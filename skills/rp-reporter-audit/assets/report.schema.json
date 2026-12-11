@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReportPortal reporter conformance report",
+  "type": "object",
+  "required": [
+    "subject",
+    "environment",
+    "results",
+    "summary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "subject": {
+      "type": "object",
+      "required": [
+        "repo",
+        "commit",
+        "kind",
+        "language"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "owner/name",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "version": {
+          "type": "string",
+          "description": "tag or release; for an untagged commit use '<last tag>+<short sha>' or 'untagged'"
+        },
+        "kind": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "client",
+              "cli",
+              "agent"
+            ]
+          },
+          "minItems": 1
+        },
+        "language": {
+          "type": "string"
+        },
+        "framework": {
+          "type": "string"
+        },
+        "built_on": {
+          "type": "string",
+          "description": "client and version an agent uses, e.g. client-java 5.4.3"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "retries",
+              "parameters",
+              "nested-steps",
+              "hooks",
+              "parallel",
+              "timeouts",
+              "append",
+              "rerun"
+            ]
+          }
+        },
+        "commit_published": {
+          "type": "boolean",
+          "description": "false when the commit exists only in a local checkout (then evidence locations are paths, not GitHub links)"
+        },
+        "entry_points": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "every command, hook or API surface that sends reporting requests, each judged"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "catalog_version",
+        "method",
+        "date"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "catalog_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "catalog version, from the 'Catalog version' line of references/requirements.md"
+        },
+        "method": {
+          "enum": [
+            "static",
+            "static+probe",
+            "dynamic",
+            "static+dynamic"
+          ],
+          "description": "static = code reading; probe = offline runs of the framework or of the repository's own mock-server tests on a scratch copy; dynamic = conformance run against a server"
+        },
+        "server_version": {
+          "type": "string"
+        },
+        "auditor": {
+          "type": "string",
+          "description": "agent/model that produced the report"
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "req_id",
+          "level",
+          "class",
+          "verdict",
+          "confidence",
+          "evidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "req_id": {
+            "type": "string",
+            "pattern": "^RPI-[A-Z]+-\\d{3}$"
+          },
+          "level": {
+            "enum": [
+              "MUST",
+              "SHOULD",
+              "MAY"
+            ]
+          },
+          "class": {
+            "enum": [
+              "server-enforced",
+              "uniform-convention",
+              "proposed"
+            ]
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "fail",
+              "partial",
+              "not_applicable",
+              "unknown",
+              "inherited"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "claimed",
+              "verified"
+            ],
+            "description": "claimed for static and probe evidence (also for not_applicable); verified only from a conformance run against a server"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "detail"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "code",
+                    "search",
+                    "doc",
+                    "inherited",
+                    "dependency",
+                    "probe",
+                    "wire",
+                    "tree"
+                  ]
+                },
+                "location": {
+                  "type": "string",
+                  "description": "code/doc: path:line[-line] in the audited checkout; dependency: '<module>@<version> <path>:<line>'; omit for search and probe"
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "for code: what the quote shows; for search: the exact command, directory and hit count; for probe: the command and the observed output"
+                },
+                "role": {
+                  "enum": [
+                    "supports",
+                    "gap"
+                  ],
+                  "description": "supports = shows compliance; gap = shows the problem"
+                },
+                "quote": {
+                  "type": "string",
+                  "maxLength": 1000,
+                  "description": "verbatim text at location, at most five lines"
+                }
+              }
+            }
+          },
+          "consequence": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "issue_url": {
+            "type": "string"
+          },
+          "waiver_id": {
+            "type": "string"
+          },
+          "recorded": {
+            "type": "object",
+            "description": "values the requirement asks the auditor to record (defaults, limits, keys)",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "catalog_feedback": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "req_id",
+          "feedback"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "req_id": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string"
+          },
+          "suggestion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "counts",
+        "must_score"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "counts": {
+          "type": "object",
+          "description": "verdict counts per level, e.g. {\"MUST\": {\"pass\": 20, \"fail\": 2}}",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "must_score": {
+          "type": "string",
+          "pattern": "^\\d+/\\d+$",
+          "description": "MUST pass / MUST (pass + partial + fail + unknown); not_applicable and inherited are excluded"
+        },
+        "headline": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -17,5 +17,14 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install PyYAML and jsonschema
+        run: python3 -m pip install pyyaml jsonschema
+
       - name: Validate skills
         run: python3 scripts/validate_skills.py
+
+      - name: Validate the requirement catalog and its rendered copies
+        run: python3 scripts/render_catalog.py --check
+
+      - name: Test the conformance report checker
+        run: python3 -m unittest discover -s tests -v

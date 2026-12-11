@@ -1,0 +1,323 @@
+# STATUS requirements. Entry format: catalog/SCHEMA.md. Catalog v0.3 (draft).
+- id: RPI-STATUS-001
+  title: "Finish items and launches only with statuses the server knows"
+  level: MUST
+  class: server-enforced
+  target_level: null
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [wire, static]
+  statement: >-
+    A status in a finish request MUST be one of PASSED, FAILED, STOPPED, SKIPPED, INTERRUPTED,
+    CANCELLED, INFO, WARN. Checking a status that the user gave as text is RPI-STATUS-006.
+  rationale: >-
+    The server validates the value; an item finished with an unknown status is rejected and stays in
+    progress. Note the spelling CANCELLED.
+  how_to_check: >-
+    Find the status enum or constants and every place a status is put into a finish request. Pass:
+    exactly these values (case aside) and no path that sends a framework status string unmapped.
+    Partial: the reporter's own mapping is clean, but a status the user gives as text (a CLI flag)
+    is sent unchecked, so other values can reach the wire. Fail: the reporter itself produces values
+    such as ERROR, BROKEN, PENDING, TIMEOUT or CANCELED.
+  evidence:
+    - ref: "service-api FinishExecutionRQ.java (endTime required, allowed statuses)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/FinishExecutionRQ.java
+    - ref: "docs: Reporting developers guide"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md
+    - ref: "goRP PR #48 pkg/gorp/model_parse.go (ParseStatus, ParseItemType, ParseLaunchMode)"
+      url: https://github.com/reportportal/goRP/blob/92573a192e4fb7773e19e188d65404c89dbead66/pkg/gorp/model_parse.go
+  divergences:
+    - repo: goRP
+      note: "The library enum and the stream commands send only these values; report finish-test and finish-launch send --status as typed, so 'CANCELED' reaches the wire (internal/commands/report_steps.go:415-417, 444-446, PR #43 head dbf5974)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-STATUS-002
+  title: "Map passed, failed and skipped results the same way everywhere"
+  level: MUST
+  class: uniform-convention
+  target_level: null
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [tree, static]
+  statement: >-
+    A test that passed is finished PASSED. A test that failed, raised an error or panicked is
+    finished FAILED. A test that was skipped, disabled or is pending is finished SKIPPED. A test
+    that was never started (filtered out, deselected) is either not reported or reported SKIPPED,
+    never PASSED. A test that was cut off by a timeout or by an interrupt of the run is outside this
+    table: RPI-STATUS-005 and RPI-FIN-003 say when it is INTERRUPTED. An outcome the reporter does
+    not know MUST NOT become PASSED, neither on the test item nor in a container, suite or launch
+    status that the reporter computes from its children. A reporter that replays a stream cannot
+    tell whether an event action it has no branch for was a result: it reports such an action (a
+    warning at least) and does not drop it without a word.
+  rationale: >-
+    These three statuses drive the launch result, the statistics and quality gates. A skip reported
+    as PASSED, or an error reported as SKIPPED, makes launches of different frameworks incomparable.
+  how_to_check: >-
+    Find the status mapping function, and any code that computes the status of a container, suite or
+    launch from the results below it. Pass: every framework outcome has an explicit branch that
+    follows this table, and an unknown outcome becomes FAILED or an error (a stream reporter: an
+    action it has no branch for is reported, as a warning at least). Partial: an unknown outcome
+    becomes another status that is not PASSED (SKIPPED, INTERRUPTED) on the test item; or it is
+    counted as passed only in a computed container, suite or launch status; or a stream reporter
+    drops an action it has no branch for without a word. Fail: a known outcome is mapped against the
+    table, or an unknown outcome falls through to PASSED on the test item. The item such an event
+    leaves open is RPI-ITEM-002.
+  evidence:
+    - ref: "agent-js-playwright utils.ts (calculateRpStatus)"
+      url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/utils.ts
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+    - ref: "goRP PR #43 internal/commands/reporter.go"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/internal/commands/reporter.go
+  divergences:
+    - repo: agent-js-playwright
+      note: "A flaky test (passed on retry) ends PASSED; a test annotated as expected-to-fail that fails ends PASSED."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "Every Ginkgo state except 'invalid' has a branch. The default branch for an unknown state is SKIPPED (rpagent/test_listener.go:467-478), and the container and suite roll-up counts such a state as passed (rpagent/containers.go:72-78); the wrapper's summary warns about it (41651e9)."
+      confidence: read-in-source
+    - repo: goRP
+      note: "pass, fail and skip are mapped explicitly (internal/commands/reporter.go:246-251, PR #43 head dbf5974). The action switch has no default (reporter.go:254-256): an action it does not know is dropped silently, and 'bench', which is in the reporter's own list of actions (reporter.go:62), has no branch. The launch status it computes is PASSED unless a known failure was seen (reporter.go:314-315)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-STATUS-003
+  title: "Mark skipped tests as not an issue when the user asks for it"
+  level: MUST
+  class: uniform-convention
+  target_level: null
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [tree, wire]
+  statement: >-
+    A reporter MUST have a setting that says whether a skipped test is an issue. It governs at least
+    the tests that were skipped at run time (a skip call, a skip condition, a failed precondition);
+    for those the default is that the skip is an issue (the server files it under To Investigate).
+    When the setting says a skip is not an issue, every item finished SKIPPED without an explicit
+    issue MUST carry issue.issueType NOT_ISSUE, whatever the reason for the skip. What the default
+    is for tests that never ran (pending, disabled, deselected) is RPI-STATUS-007.
+  rationale: >-
+    Teams with many routine skips otherwise get every skip in To Investigate and cannot see the real
+    failures. The default must stay what the server does without any issue.
+  how_to_check: >-
+    Grep for skipped, NOT_ISSUE, is_skipped_an_issue, skippedIssue. Check both positions of the
+    setting. Pass: the setting exists; with the default a test skipped at run time is finished
+    without an issue; with the setting off the finish request of every SKIPPED item has issueType
+    NOT_ISSUE. Partial: test items follow the setting, but containers or nested steps finished
+    SKIPPED carry no issue when it is off; or only some commands of a CLI have the setting; or with
+    the default some kinds of run-time skip (a skip without a message, a skip raised in a setup
+    hook) are already NOT_ISSUE while others are not. Fail: there is no setting, or the default for
+    every test skipped at run time is NOT_ISSUE.
+  evidence:
+    - ref: "docs: Reporting developers guide"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md
+    - ref: "client-java LaunchImpl.java"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
+    - ref: "client-Python client.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/client.py
+    - ref: "client-javascript report-portal-client.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/report-portal-client.ts
+    - ref: "goRP PR #43 internal/commands/reporter.go"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/internal/commands/reporter.go
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences:
+    - repo: client-javascript
+      note: "Sets NOT_ISSUE on skipped items and also adds the launch system attribute skippedIssue=false."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "rp.skipped.issue / RP_SKIPPED_ISSUE, default true (rpagent/config.go:61, 98-99). Skip(\"reason\") follows it (rpagent/reporting_node.go:451); a run-time skip without a message, or one caused by another spec or a BeforeAll, is NOT_ISSUE whatever the setting says (reporting_node.go:448-449). A By() step that gets the spec's SKIPPED status is finished without an issue also when the setting is false (reporting_node.go:590-595), and so are containers and suites finished SKIPPED by the wrapper (cmd/ginkgo-rp/main.go:1276-1278, 1646-1648). Pending and filtered-out specs: RPI-STATUS-007 (41651e9)."
+      confidence: read-in-source
+    - repo: goRP
+      note: "Test items follow --skipped-issue, default true (internal/commands/report.go:124-130, reporter.go:807-809, PR #43 head dbf5974); a package suite finished SKIPPED (no test files, with --reportEmptyPkg) goes through finishItem without an issue (reporter.go:887). report finish-test has no setting: the user passes --issue-type NOT_ISSUE."
+      confidence: read-in-source
+    - repo: server
+      note: "Whether the server files a container (an item without statistics of its own) that was finished SKIPPED under To Investigate was not checked."
+      confidence: unverified
+  issue: null
+  status: draft
+
+- id: RPI-STATUS-004
+  title: "Name the skipped-issue setting the same way, with true meaning an issue"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [static]
+  statement: >-
+    The setting of RPI-STATUS-003 SHOULD be called skipped issue in the reporter's naming style
+    (rp.skipped.issue, RP_SKIPPED_ISSUE, skippedIssue, --skipped-issue), with true meaning that a
+    skip is an issue, default true. A reporter that sets it to false SHOULD also add the launch
+    system attribute skippedIssue=false.
+  rationale: >-
+    Today the same switch has four names and two polarities. A user moving a setting from one job to
+    another silently gets the opposite behaviour.
+  how_to_check: >-
+    List the option names for skipped handling. Pass: one name of this family, true = issue, default
+    true. Fail: an inverted option (skippedIsNotIssue) is the public name, or the default is false.
+  evidence:
+    - ref: "client-java ListenerProperty.java (rp.* option names)"
+      url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/properties/ListenerProperty.java
+    - ref: "client-Python client.py"
+      url: https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/client.py
+    - ref: "agent-python-pytest plugin.py (rp_* options)"
+      url: https://github.com/reportportal/agent-python-pytest/blob/6b32f1e79e5c317373375c4e6ed6f90fd1dbcb2c/pytest_reportportal/plugin.py
+    - ref: "client-javascript report-portal-client.ts"
+      url: https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/report-portal-client.ts
+    - ref: "agent-js-playwright reporter.ts"
+      url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/reporter.ts
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+    - ref: "goRP pkg/gorp/attributes.go (SystemAttributes, SkippedIssueAttribute)"
+      url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/pkg/gorp/attributes.go
+  divergences:
+    - repo: client-java
+      note: "rp.skipped.issue"
+      confidence: read-in-source
+    - repo: client-Python / agent-python-pytest
+      note: "is_skipped_an_issue / rp_is_skipped_an_issue"
+      confidence: read-in-source
+    - repo: agent-js-playwright
+      note: "Public option skippedIssue, passed to the client as the inverted skippedIsNotIssue."
+      confidence: read-in-source
+    - repo: client-javascript
+      note: "Client option skippedIsNotIssue (inverted polarity)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-STATUS-005
+  title: "Finish a test that timed out as INTERRUPTED"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [agent, cli]
+  capability: timeouts
+  server: "all"
+  verify: [tree, static]
+  statement: >-
+    A test the framework stopped because it ran longer than its timeout SHOULD be finished
+    INTERRUPTED. A test that failed an assertion is FAILED, whatever happened later. When the
+    framework gives no outcome for a test because it stopped the whole unit (go test prints only the
+    package result when -timeout hits), the reporter SHOULD finish the tests still open in that unit
+    as INTERRUPTED when the unit ends. Tests cut off by an interrupt of the whole run are covered by
+    RPI-FIN-003.
+  rationale: >-
+    INTERRUPTED tells 'we do not know the result' from 'the product is broken'. Reporters disagree
+    today, so the same hang is FAILED in one framework and INTERRUPTED in another.
+  how_to_check: >-
+    Find the mapping of the framework's timeout outcome. Pass: it maps to INTERRUPTED. A reporter
+    that replays a stream is fed the stream of a run that hit the timeout, where only the unit's
+    fail event arrives: Pass when the tests left open are finished INTERRUPTED before their parent
+    is finished. Fail: the timeout maps to FAILED, or the test is left without a finish of its own.
+    A CLI that replays the stream of a framework has the capability timeouts when that framework has
+    it (go test can end a package while tests are open); single-request commands are out of scope.
+    Not applicable only when the framework can neither time a test out nor end a unit while tests
+    are open.
+  evidence:
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+    - ref: "agent-js-playwright utils.ts (calculateRpStatus)"
+      url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/utils.ts
+    - ref: "agent-js-playwright reporter.ts"
+      url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/reporter.ts
+    - ref: "goRP PR #43 internal/commands/reporter.go"
+      url: https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/internal/commands/reporter.go
+  divergences:
+    - repo: agent-js-playwright
+      note: "A timed-out test (outcome 'unexpected') is finished FAILED. INTERRUPTED is used for a skipped test whose status is interrupted, and for nested steps left open by a timed-out test."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "interrupted, aborted and timedout all map to INTERRUPTED (rpagent/test_listener.go:472-473). Ginkgo reports an outcome per spec for a spec, node or suite timeout, so no unit ends with specs still open; of the By() steps only the one that was running gets INTERRUPTED (41651e9)."
+      confidence: read-in-source
+    - repo: goRP
+      note: "go test -json has no per-test event for a -timeout: the hung test gets 'run' only, then the package 'fail' arrives (probe, go1.27.4). On that event report test2json finishes the suite FAILED and leaves the open tests alone (internal/commands/reporter.go:887, PR #43 head dbf5974); INTERRUPTED is used only on a signal or a failed request (reporter.go:355, 363)."
+      confidence: confirmed
+  issue: null
+  status: draft
+
+- id: RPI-STATUS-006
+  title: "Refuse an unknown status given as text before sending it"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [client, cli]
+  capability: null
+  server: "all"
+  verify: [static]
+  statement: >-
+    A CLI that takes a status as text SHOULD refuse a value outside the list of RPI-STATUS-001, with
+    a message that lists the valid ones, and send nothing. A client library whose calls take the
+    status as a string SHOULD offer a function that parses and validates it.
+  rationale: >-
+    The server rejects the request and the item stays in progress; on the asynchronous API the user
+    sees no error at all. A typo such as CANCELED is caught for free on the client side. Split from
+    RPI-STATUS-001 in catalog v0.2.
+  how_to_check: >-
+    Find where a status argument or flag is read. Pass: it is parsed against the list before any
+    request (a library: a parse function exists). Fail: the text goes into the request as typed. In
+    an agent repository only its wrapper binary is judged for the CLI clause. Not applicable when
+    the status is a closed type everywhere and no text input exists.
+  evidence:
+    - ref: "goRP PR #48 pkg/gorp/model_parse.go (ParseStatus, ParseItemType, ParseLaunchMode)"
+      url: https://github.com/reportportal/goRP/blob/92573a192e4fb7773e19e188d65404c89dbead66/pkg/gorp/model_parse.go
+    - ref: "service-api FinishExecutionRQ.java (endTime required, allowed statuses)"
+      url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/FinishExecutionRQ.java
+  divergences:
+    - repo: goRP
+      note: "The library has ParseStatus; report finish-test and finish-launch do not call it and send --status as typed. --type and --mode are validated by the CLI's own parseEnumFlag (internal/commands/report_steps.go, PR #43 head dbf5974)."
+      confidence: read-in-source
+    - repo: agent-go-ginkgo
+      note: "ginkgo-rp has no status argument or flag: not applicable (41651e9)."
+      confidence: read-in-source
+  issue: null
+  status: draft
+
+- id: RPI-STATUS-007
+  title: "By default treat tests that never ran like any other skip"
+  level: SHOULD
+  class: proposed
+  target_level: SHOULD
+  applies_to: [agent, cli]
+  capability: null
+  server: "all"
+  verify: [tree, static]
+  statement: >-
+    A test that is reported SKIPPED because it never ran (pending, disabled, filtered out or
+    deselected) SHOULD follow the setting of RPI-STATUS-003 like a test skipped at run time, so that
+    with the default it is an issue. A reporter MAY offer a separate, documented setting that marks
+    never-run tests NOT_ISSUE whatever the main setting says.
+  rationale: >-
+    The same suite should give the same To Investigate count whichever reporter sent it, and one
+    switch should mean one thing. The opposite view has a point too (a pending test needs nobody's
+    attention), which is why this is proposed and not settled. Split from RPI-STATUS-003 in catalog
+    v0.2.
+  how_to_check: >-
+    Find how pending, disabled and deselected tests are finished. Pass: they are not reported at
+    all, or they are finished SKIPPED under the same setting and default as tests skipped at run
+    time, or under a documented setting of their own. Fail: they always get NOT_ISSUE (or always an
+    issue) whatever any setting says; a fixed behaviour is a Fail also when it is documented,
+    because the statement asks for a setting. Put the maintainers' documented reason into the note.
+    Not applicable when the framework has no such outcome.
+  evidence:
+    - ref: "docs: Reporting developers guide"
+      url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md
+    - ref: "agent-go-ginkgo README.md"
+      url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
+  divergences:
+    - repo: agent-go-ginkgo
+      note: "A pending spec, and a spec skipped without a message (filtered out, --fail-fast, interrupt), is always NOT_ISSUE (rpagent/reporting_node.go:444-449); rp.skipped.issue governs only Skip(\"reason\"). Fixed behaviour with no setting of its own, deliberate and documented (README.md:359-363): 'Most skips need nobody's attention' (41651e9). The maintainers' view is the open question this proposed entry has to settle."
+      confidence: read-in-source
+    - repo: other reporters
+      note: "The Java, Python and JavaScript clients apply their switch where an item is finished SKIPPED; whether their agents report never-run tests at all was not compared."
+      confidence: unverified
+  issue: null
+  status: draft

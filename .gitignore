@@ -1,2 +1,7 @@
 .idea
 *.code-workspace
+__pycache__/
+*.pyc
+.venv/
+conformance/*.json
+conformance/*.md
