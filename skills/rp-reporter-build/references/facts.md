@@ -79,7 +79,7 @@ A finish-launch request needs endTime (400 otherwise). Finishing a launch that i
 
 ### RPF-LAUNCH-004: Finishing a launch closes its open items with the launch's end time
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 When a launch is finished while items are still IN_PROGRESS, the server finishes them itself: open leaf items get the status of the finish request (INTERRUPTED when it has none), the launch's endTime and a status:interrupted attribute; open containers get PASSED or FAILED from their descendants. If any item was closed this way, the launch status is computed from the root items and the status in the request is not used.
 
@@ -97,7 +97,7 @@ A start-item request is rejected with 400 (errorCode 4001, INCORRECT_REQUEST) wh
 
 ### RPF-ITEM-002: Finishing a parent closes its open descendants with the parent's status and end time
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, both)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, both) · live on 5.15.7 (2026-12-13, both) · live on 5.14.0 (2026-12-13, both)
 
 When an item is finished while descendants are still IN_PROGRESS, the server finishes them: open leaf descendants get the status of the parent's finish request (INTERRUPTED when it has none), the parent's endTime and a status:interrupted attribute; open containers below get PASSED or FAILED from their own descendants. The request is not refused.
 
@@ -105,7 +105,7 @@ When an item is finished while descendants are still IN_PROGRESS, the server fin
 
 ### RPF-ITEM-003: A finish for an item that is already finished is applied, not refused (v1)
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 A finish-item request for an item that is no longer IN_PROGRESS (for example one the server closed when its parent was finished) is accepted: the status of the request replaces the stored one (through the status-change logic, which also adjusts the issue), the endTime is overwritten and the status:interrupted attribute is removed. There is no "already finished" error on this path.
 
@@ -115,7 +115,7 @@ A finish-item request for an item that is no longer IN_PROGRESS (for example one
 
 ### RPF-ITEM-004: On /api/v2, a child finish that arrives after its parent was finished
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v2)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v2) · live on 5.15.7 (2026-12-13, v2) · live on 5.14.0 (2026-12-13, v2)
 
 On /api/v2, as on /api/v1, a finish-item request for a child that arrives after its parent's finish (which already closed the child) is applied: the child gets the status and endTime of its own late request. The parent's status and a launch status computed from it are not recomputed, so the tree can show a PASSED parent over a FAILED child.
 
@@ -211,7 +211,7 @@ The server reads the system attribute skippedIssue of the launch in two places: 
 
 ### RPF-RETRY-001: Retry handling is triggered by retry or retryOf on a child start or finish; retry true on a root item is 400
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 The server runs its retry handling for a start-item request under a parent that has retry true or a non-blank retryOf, and again for a finish-item request that has either of them (for a leaf that is not already part of a retry chain). A root start-item request with retry true is rejected with 400 (errorCode 40016, BAD_REQUEST_ERROR); a root request with only retryOf is not refused and the field is not used. The field name is retryOf; there is no other name for it in the request models.
 
@@ -245,7 +245,7 @@ Without retryOf, the server groups the active items that have the same uniqueId 
 
 ### RPF-RETRY-005: 5.14: a retry start needs a previous attempt; the later start time wins
 
-server <5.15.2 · read-in-source · read at 5.14.0
+server <5.15.2 · verified-live · read at 5.14.0 · live on 5.14.0 (2026-12-13, v1)
 
 On the 5.14 line a child start with retry true and no retryOf looks up the previous attempt by uniqueId under the same parent and launch; when there is none the request fails with 404 (errorCode 4043, TEST_ITEM_NOT_FOUND). With retryOf (or once a previous attempt is found) the database function follows retry_of to the main item, and the new attempt becomes the main item only when its startTime is later than the main item's; otherwise it is stored as an earlier attempt of the existing main item.
 
@@ -255,7 +255,7 @@ On the 5.14 line a child start with retry true and no retryOf looks up the previ
 
 ### RPF-RETRY-006: A stale retryOf leaves two counted items unless the finish carries retry without retryOf (from 5.15.2)
 
-server >=5.15.2 · verified-live · read at 5.15.2, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server >=5.15.2 · verified-live · read at 5.15.2, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1)
 
 When the retryOf of a start-item request names an item that is already an earlier attempt, the start skips the retry handling (RPF-RETRY-003): the launch has two active items for the test, the old main attempt and the new one. They stay that way, both counted in the launch statistics, when the finish of the new attempt has neither retry nor retryOf, or has a retryOf naming the same earlier attempt again (with or without retry true). A finish with retry true and no retryOf runs implicit grouping (RPF-RETRY-004): with the same uniqueId under the same parent, the new attempt becomes the main item, the old main attempt is folded under it and the test is counted once.
 
@@ -277,7 +277,7 @@ A start-launch request with rerun true reopens an existing launch instead of cre
 
 ### RPF-RERUN-002: Rerun response id: the reopened launch's UUID, except that /api/v1 re-keys the launch to a client-sent uuid
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, both)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, both) · live on 5.15.7 (2026-12-13, both) · live on 5.14.0 (2026-12-13, both)
 
 On /api/v2 the start-launch response of a rerun always carries the UUID of the reopened launch; a uuid in the request is overwritten and the launch keeps its UUID. On /api/v1 the response carries the reopened launch's UUID only when the request has no uuid; when it has one, the stored launch is re-keyed to that uuid and the response returns it: the launch is then found by the sent uuid, and its original UUID gives 404.
 
@@ -307,7 +307,7 @@ In a reopened launch a root item is matched to an existing root item with the sa
 
 ### RPF-ATTR-001: An attribute value must not be blank; one bad attribute fails the whole request
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 6.0.0 (2026-12-13, v2)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 6.0.0 (2026-12-13, v2) · live on 5.15.7 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v2) · live on 5.14.0 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v2)
 
 Every attribute in a start or finish request (launch or item) needs a value that is not blank; the key may be left out. A blank or missing value rejects the whole request with 400 (errorCode 4001), on /api/v2 as well, because the body is validated before it is queued.
 
@@ -327,7 +327,7 @@ A log entry without time is rejected (400, errorCode 4001). On /api/v1 an entry 
 
 ### RPF-LOG-002: Log level (5.15.7, 6.0.0): a name of 3 to 16 letters, digits or spaces; unknown names become UNKNOWN (60000)
 
-server >=5.15.0 · verified-live · read at 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server >=5.15.0 · verified-live · read at 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1)
 
 The level of a log entry must be 3 to 16 characters of letters, digits and spaces, else the entry is rejected (400, errorCode 4001). A valid value is resolved by name without regard to case: first the built-in levels TRACE 5000, DEBUG 10000, INFO 20000, WARN 30000, ERROR 40000, FATAL 50000, then the project's own log types; anything else, numbers such as "40000" included, and a missing level are stored as UNKNOWN, 60000.
 
@@ -337,17 +337,17 @@ The level of a log entry must be 3 to 16 characters of letters, digits and space
 
 ### RPF-LOG-003: Log level (5.14 line): any value accepted; numbers are taken as numeric levels
 
-server <5.15.0 · read-in-source · read at 5.14.0
+server <5.15.0 · verified-live · read at 5.14.0 · live on 5.14.0 (2026-12-13, v1)
 
 On the 5.14 line the level has no length or character rule. A built-in level name (any case) gives its number; a numeric string is stored as that number (values below 5000 as 5000); anything else, and a missing level, is stored as UNKNOWN, 60000.
 
-*Note:* Only 5.14.0 was read in full; the end of the range is where git history shows the switch (RPF-LOG-002).
+*Note:* Only 5.14.0 was read in full; the end of the range is where git history shows the switch (RPF-LOG-002). On this line the API returns level names upper-case (TRACE, WARN); from 5.15.0 they come back lower-case.
 
 *Evidence:* [commons-reporting 5.14.0 SaveLogRQ (level without size or pattern; used by service-api 5.14.0)](https://github.com/reportportal/commons-reporting/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/reporting/SaveLogRQ.java#L65); [service-api 5.14.0 LogFullBuilder (LogLevel.toCustomLogLevel)](https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/converter/builders/LogFullBuilder.java#L41); [commons-dao 5.14.2 LogLevel.toCustomLogLevel (name, else Integer.parseInt, else UNKNOWN)](https://github.com/reportportal/commons-dao/blob/5.14.2/src/main/java/com/epam/ta/reportportal/entity/enums/LogLevel.java#L61)
 
 ### RPF-LOG-004: How logs stored as UNKNOWN (60000) behave in level filters (from 5.15.0)
 
-server >=5.15.0 · verified-live · read at 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server >=5.15.0 · verified-live · read at 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1)
 
 A log stored with level UNKNOWN (60000) is ranked above FATAL. A level filter that the client sends as "greater or equal" to a built-in level therefore includes it; a filter "equal" to a built-in level excludes it.
 
@@ -367,7 +367,7 @@ A multipart log request needs a part named json_request_part whose body is a JSO
 
 ### RPF-LOG-006: The attachment part name is not checked
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 An attachment sent in a part with any name (not only "file") is stored with its log entry, as long as the part's file name equals the entry's file.name.
 
@@ -385,7 +385,7 @@ When an entry names a file.name for which the request has no file part of that f
 
 ### RPF-LIMIT-001: Launch name: 1 to 256 characters, else 400
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 A start-launch request whose name is longer than 256 characters is rejected with 400 (errorCode 4001, INCORRECT_REQUEST), on /api/v1 and /api/v2 alike; the name is not shortened by the server.
 
@@ -393,7 +393,7 @@ A start-launch request whose name is longer than 256 characters is rejected with
 
 ### RPF-LIMIT-002: Item name: 1 to 1024 characters, else 400
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 6.0.0 (2026-12-13, v2)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 6.0.0 (2026-12-13, v2) · live on 5.15.7 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v2) · live on 5.14.0 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v2)
 
 A start-item request whose name is longer than 1024 characters is rejected with 400 (errorCode 4001), on /api/v1 and /api/v2 alike (the /api/v2 body is validated before it is queued, so the client gets the error); the name is not shortened by the server.
 
@@ -409,7 +409,7 @@ All length limits of the request models and the server-side cuts use Java String
 
 ### RPF-LIMIT-004: At most 256 attributes per start or finish request, else 400
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 A start or finish request (launch or item) with more than 256 attributes is rejected with 400 (errorCode 4001). The constant is named MAX_PARAMETERS_LENGTH, but it bounds the number of attributes.
 
@@ -417,7 +417,7 @@ A start or finish request (launch or item) with more than 256 attributes is reje
 
 ### RPF-LIMIT-005: Attribute keys and values are cut to 512 characters without an error
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 An attribute key or value longer than 512 characters is accepted and stored cut to its first 512 characters, with no mark and no error. The request models set no maximum.
 
@@ -433,7 +433,7 @@ A launch or item description longer than 2048 characters (after trimming white s
 
 ### RPF-LIMIT-007: uniqueId: at most 1024 characters, else 400
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 A start-item request whose uniqueId is longer than 1024 characters is rejected with 400 (errorCode 4001), on /api/v2 too (validated before the request is queued).
 
@@ -469,7 +469,7 @@ The uuid of launches, items and logs is stored in a 36-character column; a longe
 
 ### RPF-ASYNC-001: /api/v2 answers after queueing: validated body, a UUID, nothing stored yet
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v2)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v2) · live on 5.15.7 (2026-12-13, v2) · live on 5.14.0 (2026-12-13, v2)
 
 On /api/v2 the server checks the project access and validates the request body, then publishes the request to its message queue and answers: a start request with the UUID (the client's uuid, or one it generates), before the launch or item exists in the database. On /api/v1 the start response also carries the UUID, after the entity was saved.
 
@@ -497,7 +497,7 @@ On /api/v2 a finish-item request without launchUuid is rejected with 400 (errorC
 
 ### RPF-ASYNC-004: Child start earlier than its parent: 406 on v1, parked on v2
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 6.0.0 (2026-12-13, v2)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 6.0.0 (2026-12-13, v2) · live on 5.15.7 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v2) · live on 5.14.0 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v2)
 
 A child item whose startTime is earlier than its parent's startTime, or a root item whose startTime is earlier than the launch's, is refused with 406 (errorCode 40025, CHILD_START_TIME_EARLIER_THAN_PARENT) on /api/v1. On /api/v2 the request is answered 2xx and the message is parked (RPF-ASYNC-002): the item is not created, and everything later reported under it fails as well.
 
@@ -507,7 +507,7 @@ A child item whose startTime is earlier than its parent's startTime, or a root i
 
 ### RPF-ASYNC-005: Launch finish earlier than launch start: 406 on v1, parked on v2
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 A finish-launch request whose endTime is earlier than the launch's startTime is refused with 406 (errorCode 40021, FINISH_TIME_EARLIER_THAN_START_TIME) on /api/v1; on /api/v2 it is answered 2xx and parked, so the launch stays IN_PROGRESS.
 
@@ -517,7 +517,7 @@ A finish-launch request whose endTime is earlier than the launch's startTime is 
 
 ### RPF-ASYNC-006: Item endTime is not compared with startTime; the stored duration can be negative
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, both)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, both) · live on 5.15.7 (2026-12-13, both) · live on 5.14.0 (2026-12-13, both)
 
 A finish-item request whose endTime is earlier than the item's startTime is accepted on /api/v1 and /api/v2. The server stores the endTime as given and computes the duration as (endTime - startTime) in seconds, which is then negative; the database column has no check against it.
 
@@ -585,7 +585,7 @@ The uuid columns of launches and test items carry a unique constraint, so a star
 
 ### RPF-PAR-001: A finished launch still accepts new items and logs
 
-server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1)
+server all · verified-live · read at 5.14.0, 5.15.7, 6.0.0 · live on 6.0.0 (2026-12-13, v1) · live on 5.15.7 (2026-12-13, v1) · live on 5.14.0 (2026-12-13, v1)
 
 Starting an item in a launch that is already finished is not refused: neither the root-item nor the child-item path checks the launch status, and logs are not checked either. Only items that were still open when the launch was finished are closed by the server (RPF-LAUNCH-004); a second finish of the launch is refused (RPF-LAUNCH-003).
 

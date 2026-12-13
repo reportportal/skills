@@ -72,6 +72,16 @@
       api: v1
       probe: items_after_launch_finish
       how: 'launch finished while an item was open: the item was stored INTERRUPTED'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: items_after_launch_finish
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): launch finished while an item was open: the item was stored INTERRUPTED'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: items_after_launch_finish
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): launch finished while an item was open: the item was stored INTERRUPTED'
   evidence:
     - ref: "service-api 6.0.0 FinishLaunchHandlerImpl (finishDescendants with the request status or INTERRUPTED)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/impl/FinishLaunchHandlerImpl.java#L95

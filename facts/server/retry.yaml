@@ -16,6 +16,16 @@
       api: v1
       probe: root_retry
       how: 'a root start-item with retry true and retryOf -> 400 (40016, "Root test item can''t be a retry"); a root start-item with only retryOf -> 201, stored as its own root item (retryOf not used)'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: root_retry
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): a root start-item with retry true and retryOf -> 400 (40016, "Root test item can''t be a retry"); a root start-item with only retryOf -> 201, stored as its own root item (retryOf not used)'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: root_retry
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): a root start-item with retry true and retryOf -> 400 (40016, "Root test item can''t be a retry"); a root start-item with only retryOf -> 201, stored as its own root item (retryOf not used)'
   evidence:
     - ref: "service-api 6.0.0 StartTestItemHandlerImpl (isRetry; root: Root test item can't be a retry)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/StartTestItemHandlerImpl.java#L202
@@ -85,8 +95,14 @@
     retry_of to the main item, and the new attempt becomes the main item only when its startTime is later than
     the main item's; otherwise it is stored as an earlier attempt of the existing main item.
   server: "<5.15.2"
-  status: read-in-source
+  status: verified-live
   read_at: [5.14.0]
+  verified_live:
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: retry_chain
+      how: 'attempts 1, 2 (retryOf = 1) and 3 (retryOf = 1) under one suite: launch executions total 1 in every variant, also when the finish repeats the stale retryOf (5.15.7 and 6.0.0 count 2)'
   evidence:
     - ref: "service-api 5.14.0 StartTestItemHandlerImpl.processRetry (orElseThrow TEST_ITEM_NOT_FOUND)"
       url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/item/impl/StartTestItemHandlerImpl.java#L180
@@ -115,6 +131,11 @@
       api: v1
       probe: retry_chain
       how: 'attempts 1, 2 and 3 of one test (same uniqueId) under one suite; 2 and 3 started with retry true and retryOf = attempt 1. Finish without retry fields (start_only): launch executions total 2; finish with retryOf = attempt 1 again (finish_repeats_stale_retryOf): 2; finish with retry true (finish_repeats_retry): 1. Attempts 2 and 3 started without retry fields and finished with retry true (finish_only_retry): 1'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: retry_chain
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): attempts 1, 2 and 3 of one test (same uniqueId) under one suite; 2 and 3 started with retry true and retryOf = attempt 1. Finish without retry fields (start_only): launch executions total 2; finish with retryOf = attempt 1 again (finish_repeats_stale_retryOf): 2; finish with retry true (finish_repeats_retry): 1. Attempts 2 and 3 started without retry fields and finished with retry true (finish_only_retry): 1'
   evidence:
     - ref: "service-api 6.0.0 RetryHandlerImpl (skip branch)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/retry/RetryHandlerImpl.java#L77

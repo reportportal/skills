@@ -15,6 +15,16 @@
       api: v1
       probe: items_after_launch_finish
       how: a new item started in a finished launch -> 201, stored IN_PROGRESS
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: items_after_launch_finish
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): a new item started in a finished launch -> 201, stored IN_PROGRESS'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: items_after_launch_finish
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): a new item started in a finished launch -> 201, stored IN_PROGRESS'
   evidence:
     - ref: "service-api 6.0.0 StartTestItemHandlerImpl (validate: project, start time, root retry only)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/StartTestItemHandlerImpl.java#L91

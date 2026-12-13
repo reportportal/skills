@@ -36,6 +36,16 @@
       api: both
       probe: rerun_uuid
       how: 'rerun of a finished launch with a client-sent uuid: v1 answered with the sent uuid, the launch was readable by it (rerun true, IN_PROGRESS) and the original UUID gave 404; v2 answered with the original UUID, the launch was readable by it and the sent uuid gave 404'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: both
+      probe: rerun_uuid
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): rerun of a finished launch with a client-sent uuid: v1 answered with the sent uuid, the launch was readable by it (rerun true, IN_PROGRESS) and the original UUID gave 404; v2 answered with the original UUID, the launch was readable by it and the sent uuid gave 404'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: both
+      probe: rerun_uuid
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): rerun of a finished launch with a client-sent uuid: v1 answered with the sent uuid, the launch was readable by it (rerun true, IN_PROGRESS) and the original UUID gave 404; v2 answered with the original UUID, the launch was readable by it and the sent uuid gave 404'
   evidence:
     - ref: "service-api 6.0.0 RerunHandlerImpl.handleLaunch (request uuid replaces the launch uuid)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/rerun/RerunHandlerImpl.java#L107
