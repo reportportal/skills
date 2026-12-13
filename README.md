@@ -27,6 +27,12 @@ level (MUST / SHOULD / MAY), a class that says how settled it is
 applies to, how to check it, and evidence from the ReportPortal sources. See
 [`catalog/SCHEMA.md`](catalog/SCHEMA.md).
 
+What the server itself does (limits, error codes, what each version stores
+or drops) lives in [`facts/`](facts): facts read in the service-api source at
+each supported release and, where marked, observed on a running server with
+[`scripts/probe_server.py`](scripts/probe_server.py). Requirements cite them
+by ID (`RPF-...`).
+
 ### Test management (TMS)
 
 These sit on top of the

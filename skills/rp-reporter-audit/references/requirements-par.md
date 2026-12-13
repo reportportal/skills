@@ -33,7 +33,7 @@ When the framework runs tests in several worker processes on one machine, the ag
 
 In a parallel run only the process that started the launch SHOULD finish it, and only after every worker has finished its items. A worker finishes its own items and nothing else. Shards on different machines join a launch by its UUID under RPI-LAUNCH-003.
 
-*Why:* A worker that finishes the launch closes it under the others; their remaining items are then rejected or closed by the server.
+*Why:* A worker that finishes the launch closes it under the others. The server does not reject what they report afterwards, which makes the damage quiet: the items they still have open are closed by the server with the status of that finish request (INTERRUPTED when it has none) and the launch's end time; new items they start in the finished launch are accepted (201) and stored IN_PROGRESS, and the server will not close them, because it closes open items only when the launch is finished and a second finish-launch from another worker is refused (406, errorCode 40023). The launch status is computed when it is finished; what the late items do to it and to the statistics was not traced.
 
 *How to check:* Find which process sends finish launch and what it waits for. Pass: the coordinator, after the workers exited or signalled completion. Fail: every worker calls finish launch.
 
@@ -44,3 +44,5 @@ In a parallel run only the process that started the launch SHOULD finish it, and
 - `client-java` (read-in-source): The primary process waits for the secondaries, with a timeout (rp.client.join.timeout.*).
 - `others` (unverified): The Python and JavaScript agents were not compared.
 - `agent-go-ginkgo` (read-in-source): The wrapper is the only process that finishes the launch (rpagent/launch_coordinator.go:246, called only from cmd/ginkgo-rp/main.go:1144), after cmd.Wait returned for ginkgo, so after every worker exited (main.go:226), and after at most 5 s of waiting for the workers' done-flag files. The wait for ginkgo itself has no timeout other than the user's signal (41651e9).
+
+*Server facts* (facts.md): RPF-PAR-001 A finished launch still accepts new items and logs; RPF-LAUNCH-004 Finishing a launch closes its open items with the launch's end time; RPF-LAUNCH-003 Finish launch: endTime required; a launch can be finished only once

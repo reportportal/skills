@@ -1,0 +1,28 @@
+# ATTR facts. Entry format: facts/SCHEMA.md.
+- id: RPF-ATTR-001
+  title: "An attribute value must not be blank; one bad attribute fails the whole request"
+  statement: >-
+    Every attribute in a start or finish request (launch or item) needs a value that is not blank; the key
+    may be left out. A blank or missing value rejects the whole request with 400 (errorCode 4001), on /api/v2
+    as well, because the body is validated before it is queued.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: an attribute with an empty value on a start-item request -> 400
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: an attribute with an empty value on a start-item request -> 400
+  evidence:
+    - ref: "service-api 6.0.0 AttributeResource (value @NotBlank, key without constraint)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/AttributeResource.java#L42
+    - ref: "commons-reporting 5.14.0 ItemAttributeResource (same rule; used by service-api 5.14.0)"
+      url: https://github.com/reportportal/commons-reporting/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/reporting/ItemAttributeResource.java
+    - ref: "service-api 6.0.0 StartRQ (attributes @Valid)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartRQ.java#L54

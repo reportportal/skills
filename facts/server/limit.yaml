@@ -1,0 +1,201 @@
+# LIMIT facts. Entry format: facts/SCHEMA.md.
+- id: RPF-LIMIT-001
+  title: "Launch name: 1 to 256 characters, else 400"
+  statement: >-
+    A start-launch request whose name is longer than 256 characters is rejected with 400 (errorCode 4001,
+    INCORRECT_REQUEST), on /api/v1 and /api/v2 alike; the name is not shortened by the server.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: launch name of 257 characters -> 400
+  evidence:
+    - ref: "service-api 6.0.0 StartLaunchRQ (@NotBlankWithSize(min = 1, max = MAX_NAME_LENGTH))"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartLaunchRQ.java#L43
+    - ref: "service-api 6.0.0 ValidationConstraints (MAX_NAME_LENGTH = 256)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/ValidationConstraints.java#L33
+    - ref: "commons-reporting 5.14.0 ValidationConstraints (used by service-api 5.14.0)"
+      url: https://github.com/reportportal/commons-reporting/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/reporting/ValidationConstraints.java
+    - ref: "service-api 6.0.0 LaunchAsyncController (@RequestBody @Validated)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/controller/LaunchAsyncController.java#L98
+
+- id: RPF-LIMIT-002
+  title: "Item name: 1 to 1024 characters, else 400"
+  statement: >-
+    A start-item request whose name is longer than 1024 characters is rejected with 400 (errorCode 4001), on
+    /api/v1 and /api/v2 alike (the /api/v2 body is validated before it is queued, so the client gets the
+    error); the name is not shortened by the server.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: item name of 1025 characters -> 400
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: item name of 1025 characters -> 400
+  evidence:
+    - ref: "service-api 6.0.0 StartTestItemRQ (@NotBlankWithSize(max = MAX_TEST_ITEM_NAME_LENGTH))"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java#L95
+    - ref: "service-api 6.0.0 ValidationConstraints (MAX_TEST_ITEM_NAME_LENGTH = 1024)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/ValidationConstraints.java#L29
+    - ref: "commons-reporting 5.15.3 StartTestItemRQ (used by service-api 5.15.7)"
+      url: https://github.com/reportportal/commons-reporting/blob/5.15.3/src/main/java/com/epam/ta/reportportal/ws/reporting/StartTestItemRQ.java
+    - ref: "service-api 6.0.0 TestItemAsyncController (@RequestBody @Validated)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/controller/TestItemAsyncController.java#L77
+
+- id: RPF-LIMIT-003
+  title: "Lengths are counted in UTF-16 code units"
+  statement: >-
+    All length limits of the request models and the server-side cuts use Java String.length(), which counts
+    UTF-16 code units: a character outside the Basic Multilingual Plane counts as two. The server's own cuts
+    (descriptions, attributes, testCaseId) use substring on the same count and can split such a character.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "commons-reporting 5.14.0 NotBlankWithSizeValidator (value.length())"
+      url: https://github.com/reportportal/commons-reporting/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/annotations/NotBlankWithSizeValidator.java
+    - ref: "service-api 6.0.0 NotBlankWithSizeValidator"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/infrastructure/annotations/NotBlankWithSizeValidator.java
+    - ref: "service-api 6.0.0 AttributeConverter (substring)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/converters/AttributeConverter.java#L32
+
+- id: RPF-LIMIT-004
+  title: "At most 256 attributes per start or finish request, else 400"
+  statement: >-
+    A start or finish request (launch or item) with more than 256 attributes is rejected with 400 (errorCode
+    4001). The constant is named MAX_PARAMETERS_LENGTH, but it bounds the number of attributes.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 257 attributes on a start-item request -> 400
+  evidence:
+    - ref: "service-api 6.0.0 StartRQ (attributes @Size(max = MAX_PARAMETERS_LENGTH))"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartRQ.java#L53
+    - ref: "service-api 6.0.0 FinishExecutionRQ (attributes @Size(max = MAX_PARAMETERS_LENGTH))"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/FinishExecutionRQ.java#L66
+    - ref: "commons-reporting 5.14.0 StartRQ (used by service-api 5.14.0)"
+      url: https://github.com/reportportal/commons-reporting/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/reporting/StartRQ.java
+
+- id: RPF-LIMIT-005
+  title: "Attribute keys and values are cut to 512 characters without an error"
+  statement: >-
+    An attribute key or value longer than 512 characters is accepted and stored cut to its first 512
+    characters, with no mark and no error. The request models set no maximum.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'attribute key and value of 600 characters: item started, both stored with 512 characters'
+  evidence:
+    - ref: "service-api 6.0.0 AttributeConverter (MAX_ATTRIBUTE_LENGTH = 512, item and launch attributes)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/converters/AttributeConverter.java#L32
+    - ref: "service-api 5.14.0 ItemAttributeConverter (MAX_ATTRIBUTE_LENGTH = 512)"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/converter/converters/ItemAttributeConverter.java#L32
+
+- id: RPF-LIMIT-006
+  title: "Descriptions are cut to 2048 characters; a launch finish appends, an item finish replaces"
+  statement: >-
+    A launch or item description longer than 2048 characters (after trimming white space) is stored cut to
+    its first 2048 characters, with no mark and no error. A description in finish-launch is appended to the
+    stored one with a space and the result is cut again, so the appended text can be lost completely. A
+    description in finish-item replaces the stored one.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 LaunchBuilder (LAUNCH_DESCRIPTION_LENGTH_LIMIT = 2048)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/builders/LaunchBuilder.java#L43
+    - ref: "service-api 6.0.0 TestItemBuilder (TEST_ITEM_DESCRIPTION_LENGTH_LIMIT = 2048)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/builders/TestItemBuilder.java#L50
+    - ref: "service-api 6.0.0 FinishLaunchHandlerImpl.buildDescription (existing + ' ' + new)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/impl/FinishLaunchHandlerImpl.java#L131
+    - ref: "service-api 5.14.0 LaunchBuilder (same 2048 limit)"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/converter/builders/LaunchBuilder.java#L44
+    - ref: "service-api 5.14.0 TestItemBuilder (same 2048 limit)"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/converter/builders/TestItemBuilder.java#L50
+
+- id: RPF-LIMIT-007
+  title: "uniqueId: at most 1024 characters, else 400"
+  statement: >-
+    A start-item request whose uniqueId is longer than 1024 characters is rejected with 400 (errorCode 4001),
+    on /api/v2 too (validated before the request is queued).
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: uniqueId of 1025 characters -> 400
+  evidence:
+    - ref: "service-api 6.0.0 StartTestItemRQ (uniqueId @Size(max = MAX_TEST_ITEM_UNIQUE_ID_LENGTH))"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java#L61
+    - ref: "commons-reporting 5.14.0 StartTestItemRQ (used by service-api 5.14.0)"
+      url: https://github.com/reportportal/commons-reporting/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/reporting/StartTestItemRQ.java
+
+- id: RPF-LIMIT-008
+  title: "testCaseId over 1024 characters is shortened by the server with a hash of the rest"
+  statement: >-
+    A testCaseId longer than 1024 characters is accepted. The server stores its first 1011 characters
+    followed by "[", the Java hashCode of the remaining characters and "]"; the test case hash is computed
+    from the full value.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 TestCaseIdEntry.cropTestCaseId"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/builders/TestCaseIdEntry.java#L49
+    - ref: "service-api 5.14.0 TestCaseIdEntry"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/converter/builders/TestCaseIdEntry.java#L56
+
+- id: RPF-LIMIT-009
+  title: "Item tree depth: at most 64 levels"
+  statement: >-
+    Starting a child under a parent whose path already has 64 levels is refused with 400 (errorCode 40016,
+    BAD_REQUEST_ERROR, "Exceeded nesting limit for test item").
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 PathLengthValidator (MAX_PATH_LENGTH = 64)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/validator/parent/PathLengthValidator.java#L36
+    - ref: "service-api 5.14.0 PathLengthValidator"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/item/validator/parent/PathLengthValidator.java#L34
+
+- id: RPF-LIMIT-010
+  title: "Client-sent uuid: at most 36 characters"
+  statement: >-
+    The uuid of launches, items and logs is stored in a 36-character column; a longer client-sent uuid
+    cannot be stored. The request models do not check the length, so the request fails in the database.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "migrations 6.0.0 1_initialize_schema (launch, test_item, log: uuid VARCHAR(36))"
+      url: https://github.com/reportportal/migrations/blob/6.0.0/migrations/1_initialize_schema.up.sql
+    - ref: "service-api 6.0.0 StartRQ (uuid without size constraint)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartRQ.java#L67
+  note: >-
+    The HTTP status of the database error was not traced (an unmapped exception gives 500 on /api/v1; on
+    /api/v2 the message would fail in the consumer). No later migration up to tag 6.0.0 changes these columns.

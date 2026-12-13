@@ -22,6 +22,8 @@ A status in a finish request MUST be one of PASSED, FAILED, STOPPED, SKIPPED, IN
 
 - `goRP` (read-in-source): The library enum and the stream commands send only these values; report finish-test and finish-launch send --status as typed, so 'CANCELED' reaches the wire (internal/commands/report_steps.go:415-417, 444-446, PR #43 head dbf5974).
 
+*Server facts* (facts.md): RPF-STATUS-001 Finish status: one of eight values, any case; anything else is 400; RPF-STATUS-002 A STEP-level item finished without status is refused
+
 ## RPI-STATUS-002
 
 **Map passed, failed and skipped results the same way everywhere**
@@ -63,6 +65,8 @@ A reporter MUST have a setting that says whether a skipped test is an issue. It 
 - `goRP` (read-in-source): Test items follow --skipped-issue, default true (internal/commands/report.go:124-130, reporter.go:807-809, PR #43 head dbf5974); a package suite finished SKIPPED (no test files, with --reportEmptyPkg) goes through finishItem without an issue (reporter.go:887). report finish-test has no setting: the user passes --issue-type NOT_ISSUE.
 - `server` (unverified): Whether the server files a container (an item without statistics of its own) that was finished SKIPPED under To Investigate was not checked.
 
+*Server facts* (facts.md): RPF-STATUS-003 FAILED or SKIPPED without an issue gets To Investigate; NOT_ISSUE gets no issue; RPF-STATUS-004 The launch system attribute skippedIssue steers server-made SKIPPED statuses
+
 ## RPI-STATUS-004
 
 **Name the skipped-issue setting the same way, with true meaning an issue**
@@ -83,6 +87,8 @@ The setting of RPI-STATUS-003 SHOULD be called skipped issue in the reporter's n
 - `client-Python / agent-python-pytest` (read-in-source): is_skipped_an_issue / rp_is_skipped_an_issue
 - `agent-js-playwright` (read-in-source): Public option skippedIssue, passed to the client as the inverted skippedIsNotIssue.
 - `client-javascript` (read-in-source): Client option skippedIsNotIssue (inverted polarity).
+
+*Server facts* (facts.md): RPF-STATUS-004 The launch system attribute skippedIssue steers server-made SKIPPED statuses
 
 ## RPI-STATUS-005
 
@@ -112,7 +118,7 @@ A test the framework stopped because it ran longer than its timeout SHOULD be fi
 
 A CLI that takes a status as text SHOULD refuse a value outside the list of RPI-STATUS-001, with a message that lists the valid ones, and send nothing. A client library whose calls take the status as a string SHOULD offer a function that parses and validates it.
 
-*Why:* The server rejects the request and the item stays in progress; on the asynchronous API the user sees no error at all. A typo such as CANCELED is caught for free on the client side. Split from RPI-STATUS-001 in catalog v0.2.
+*Why:* The server rejects the request with 400, on /api/v2 too (the body is validated before it is queued), and the item stays in progress. A typo such as CANCELED is caught for free on the client side. Split from RPI-STATUS-001 in catalog v0.2.
 
 *How to check:* Find where a status argument or flag is read. Pass: it is parsed against the list before any request (a library: a parse function exists). Fail: the text goes into the request as typed. In an agent repository only its wrapper binary is judged for the CLI clause. Not applicable when the status is a closed type everywhere and no text input exists.
 
@@ -122,6 +128,8 @@ A CLI that takes a status as text SHOULD refuse a value outside the list of RPI-
 
 - `goRP` (read-in-source): The library has ParseStatus; report finish-test and finish-launch do not call it and send --status as typed. --type and --mode are validated by the CLI's own parseEnumFlag (internal/commands/report_steps.go, PR #43 head dbf5974).
 - `agent-go-ginkgo` (read-in-source): ginkgo-rp has no status argument or flag: not applicable (41651e9).
+
+*Server facts* (facts.md): RPF-STATUS-001 Finish status: one of eight values, any case; anything else is 400; RPF-ASYNC-001 /api/v2 answers after queueing: validated body, a UUID, nothing stored yet
 
 ## RPI-STATUS-007
 
@@ -141,3 +149,5 @@ A test that is reported SKIPPED because it never ran (pending, disabled, filtere
 
 - `agent-go-ginkgo` (read-in-source): A pending spec, and a spec skipped without a message (filtered out, --fail-fast, interrupt), is always NOT_ISSUE (rpagent/reporting_node.go:444-449); rp.skipped.issue governs only Skip("reason"). Fixed behaviour with no setting of its own, deliberate and documented (README.md:359-363): 'Most skips need nobody's attention' (41651e9). The maintainers' view is the open question this proposed entry has to settle.
 - `other reporters` (unverified): The Java, Python and JavaScript clients apply their switch where an item is finished SKIPPED; whether their agents report never-run tests at all was not compared.
+
+*Server facts* (facts.md): RPF-STATUS-003 FAILED or SKIPPED without an issue gets To Investigate; NOT_ISSUE gets no issue

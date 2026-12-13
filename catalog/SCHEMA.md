@@ -1,6 +1,6 @@
 # Requirement catalog schema
 
-Catalog version: see `VERSION` (0.4.0, draft); bump it with every change to the requirements. v0.2 and v0.3 apply the feedback of two rounds of calibration
+Catalog version: see `VERSION` (0.6.0, draft); bump it with every change to the requirements. v0.2 and v0.3 apply the feedback of two rounds of calibration
 audits (goRP as client + CLI, agent-go-ginkgo as agent + wrapper CLI).
 
 The catalog is the single source of truth for what a ReportPortal reporter
@@ -34,6 +34,7 @@ One YAML file per area in `catalog/requirements/<area>.yaml`, each a list of ent
     - repo: client-javascript
       note: ...
       confidence: confirmed | read-in-source | unverified
+  facts: [RPF-LIMIT-002, RPF-ASYNC-001]   # optional: server facts the entry relies on (see "Server facts")
   issue: null                  # upstream issue URL when one exists
   status: draft                # draft | reviewed | retired
 ```
@@ -135,7 +136,7 @@ capability the subject lacks is `not_applicable`, not failed.
 | `rerun` | the reporter has rerun / rerunOf settings. Optional (RPI-RERUN-003); a client library has it when its start-launch request carries both fields | RPI-RERUN-001, RPI-RERUN-002 |
 
 Removed in v0.2, because no requirement used them: `bdd` (the BDD mapping is not compared yet,
-see the divergence of RPI-ITEM-003), `attachments` (RPI-LOG-004 applies to every client),
+see the divergence of RPI-ITEM-003), `attachments` (RPI-LOG-004 and RPI-LOG-008 apply to every client),
 `data-driven` (the same thing as `parameters`) and `skip` (the skip requirements apply to every
 reporter; `how_to_check` says when an outcome does not exist). A value comes back together with
 the first requirement that needs it.
@@ -146,11 +147,27 @@ the first requirement that needs it.
   version of the service-api image. Known pairs, from `docker-compose.yml` of
   reportportal/reportportal at the release tags: 25.1 ships service-api 5.14.0, 26.0.9 ships
   5.15.7, 26.1 ships 6.0.0.
-- The field is coarse: `all`, or one bound such as `">=26.1"` or `"<26.1"`. Finer facts ("seen
-  on service-api 6.0.0") belong in a divergence note.
+- The field is coarse: `all`, or one bound such as `">=26.1"` or `"<26.1"`. Server behaviour that
+  differs by version ("from service-api 5.15.2") goes into a cited fact and the text (see "Server
+  facts"); what a reporter was seen doing goes into a divergence note.
 - A static audit judges a requirement whatever its range: reporters seldom state which servers
   they support and have no version switch. A wire or tree audit against a server outside the
   range records `not_applicable`.
+
+## Server facts (`facts`)
+
+- Optional: a list of fact IDs (`RPF-<AREA>-NNN`) from `facts/server/*.yaml` (format:
+  `facts/SCHEMA.md`). Every cited ID must exist and not be retired; `render_catalog.py` checks it.
+- The facts are the source of truth for what the server does. A `statement`, `rationale` or
+  `how_to_check` that says what the server does (a limit, an error code, what is stored or
+  dropped) cites the fact it relies on here, and when a fact changes the requirements that cite it
+  are re-read.
+- A `server-enforced` MUST may not rest on `unverified` facts only.
+- Facts give their range in service-api versions, requirements in product releases: translate
+  with `facts/versions.yaml` (5.14.x is the 25.1 line, 5.15.x the 25.2 and 26.0 lines, 6.0.0 is
+  26.1), or keep `server: all` and say in the text where the behaviour differs by version.
+- The rendered entry lists the cited facts with their titles; the facts themselves are rendered
+  into `references/facts.md` of the reporter skills.
 
 ## Divergences and confidence
 

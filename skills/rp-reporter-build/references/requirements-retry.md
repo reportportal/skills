@@ -12,7 +12,7 @@ Part of the ReportPortal reporter requirements; the index is requirements.md.
 
 When the framework runs a test again because it failed, each attempt MUST be reported as its own item, and every attempt after the first MUST be started with retry true, under the same parent and with the same name as the first.
 
-*Why:* The server folds retries under the last attempt and counts the test once. Without the flag every attempt is a separate test: totals are inflated and a test that passed on retry shows as failed.
+*Why:* The server folds retries under the last attempt and counts the test once. Without the flag every attempt is a separate test: totals are inflated and a test that passed on retry shows as failed. From service-api 5.15.2 (product release 26.0.3 onward, 26.1 included) an attempt with retry true and no earlier attempt to group with stays a normal item. On the 25.1 line (service-api 5.14.x) such a start fails with 404 instead, and the new attempt becomes the main item only when it starts later than the current one (read at 5.14.0). 25.2 and 26.0.1 to 26.0.2 (service-api 5.15.0 to 5.15.1) were not read.
 
 *How to check:* Grep for retry / retryOf in the start-item code. Pass: attempts after the first set retry true. Run a test that fails once and passes on retry: the launch has one item with one retry, and the total is 1.
 
@@ -23,6 +23,8 @@ When the framework runs a test again because it failed, each attempt MUST be rep
 - `goRP` (read-in-source): Any repeated run of a test in one stream is a retry, including go test -count=N where nothing failed.
 - `agent-go-ginkgo` (read-in-source): MustPassRepeatedly is deliberately not a retry: the repetitions share one item.
 
+*Server facts* (facts.md): RPF-RETRY-001 Retry handling is triggered by retry or retryOf on a child start or finish; retry true on a root item is 400; RPF-RETRY-002 Earlier attempts are folded under the main attempt and leave the statistics; RPF-RETRY-004 From 5.15.2: implicit grouping keeps the attempt with the latest start time; RPF-RETRY-005 5.14: a retry start needs a previous attempt; the later start time wins
+
 ## RPI-RETRY-002
 
 **Spell the link retryOf and point it at the latest attempt**
@@ -31,7 +33,7 @@ When the framework runs a test again because it failed, each attempt MUST be rep
 
 A reporter that links a retry explicitly MUST send the field as retryOf, and its value MUST be the UUID of the most recent attempt of that test, not of the first one.
 
-*Why:* retryOf is the only name in the server model. A retryOf that names an item which already is a retry is skipped by the server: the new attempt is then stored as one more counted item.
+*Why:* retryOf is the only name in the server model. From service-api 5.15.2 (product release 26.0.3 onward, 26.1 included) a start whose retryOf names an item which already is an earlier attempt skips the retry handling: the new attempt stays in the tree next to the main one and both are counted. The finish of the new attempt decides whether that lasts. It stays when the finish has neither retry nor retryOf, or repeats the stale retryOf; a finish with retry true and no retryOf regroups the attempts by uniqueId under the parent and the test is counted once. On 6.0.0 a third attempt started with retryOf set to the first gave 2 executions with a plain finish or one that repeated that retryOf, and 1 with retry true on the finish. A reporter cannot count on that repair, which depends on the finish fields and a stable uniqueId; a retryOf that names the latest attempt is handled on the start. On the 25.1 line (service-api 5.14.x) the database follows retry_of from an earlier attempt to the main item, so the UUID of the first attempt still worked there (read at 5.14.0 only); 25.2 and 26.0.1 to 26.0.2 (service-api 5.15.0 to 5.15.1) were not read. The most recent attempt is right on every version that was read.
 
 *How to check:* Grep the request model for retryOf, retry_of. Pass: the JSON key is retryOf and the value is updated after each attempt. Fail: another key, or the UUID of the first attempt is reused for the third.
 
@@ -40,7 +42,9 @@ A reporter that links a retry explicitly MUST send the field as retryOf, and its
 *Known divergences:*
 
 - `client-javascript` (read-in-source): Sends retry_of. The server model declares retryOf with no alias; whether the unknown field is ignored (falling back to implicit grouping) or rejected was not tested.
-- `goRP` (confirmed): The 'latest attempt' rule was observed live: pointing at an attempt that is already a retry leaves an extra counted item.
+- `goRP` (confirmed): The 'latest attempt' rule was observed live: pointing at an attempt that is already a retry leaves an extra counted item, unless the finish of the new attempt carries retry true without retryOf.
+
+*Server facts* (facts.md): RPF-RETRY-001 Retry handling is triggered by retry or retryOf on a child start or finish; retry true on a root item is 400; RPF-RETRY-003 From 5.15.2: retryOf makes the new attempt the main one; a retryOf that names an earlier attempt is ignored; RPF-RETRY-005 5.14: a retry start needs a previous attempt; the later start time wins; RPF-RETRY-006 A stale retryOf leaves two counted items unless the finish carries retry without retryOf (from 5.15.2)
 
 ## RPI-RETRY-003
 
@@ -56,20 +60,24 @@ The start request of a retry MUST be sent after the start of the previous attemp
 
 *Evidence:* [docs: Retries reporting](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/RetriesReporting.mdx); [client-java LaunchImpl.java](https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java); [client-javascript report-portal-client.ts](https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/report-portal-client.ts)
 
+*Server facts* (facts.md): RPF-RETRY-001 Retry handling is triggered by retry or retryOf on a child start or finish; retry true on a root item is 400; RPF-RETRY-004 From 5.15.2: implicit grouping keeps the attempt with the latest start time; RPF-RETRY-005 5.14: a retry start needs a previous attempt; the later start time wins
+
 ## RPI-RETRY-004
 
 **Never mark a root item as a retry**
 
 **MUST** · server-enforced · applies to agent, cli · capability `retries` · server all · verify wire, static
 
-retry and retryOf MUST NOT be set on an item started without a parent. A container that runs again is reused or reported again as a container; only test items are retries.
+retry MUST NOT be true on an item started without a parent. A container that runs again is reused or reported again as a container; only test items are retries. A retryOf on a root item is ignored by the server; leaving it out is recommended (recorded, not judged).
 
-*Why:* The API rejects a retry flag on a root item.
+*Why:* A root start-item request with retry true is rejected with 400 (errorCode 40016, "Root test item can't be a retry"), read in source on every supported line (no recorded live run sends it). The check runs in the handler, so on /api/v2 the request is answered 2xx and then parked: the root item is never created and everything reported under it fails as well. A root request with retryOf alone is not refused; the field is not used.
 
-*How to check:* Check the start-root-item path. Pass: the retry fields are only set by the code that starts child test items.
+*How to check:* Check the start-root-item path. Pass: retry true is only set by the code that starts child test items. Fail: a root item can be started with retry true. Record whether retryOf can reach a root item; it does not change the verdict.
 
 *Evidence:* [docs: Retries reporting](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/RetriesReporting.mdx)
 
 *Known divergences:*
 
 - `goRP` (read-in-source): A test with subtests that runs again is not retried: its item is finished again.
+
+*Server facts* (facts.md): RPF-RETRY-001 Retry handling is triggered by retry or retryOf on a child start or finish; retry true on a root item is 400; RPF-ASYNC-001 /api/v2 answers after queueing: validated body, a UUID, nothing stored yet; RPF-ASYNC-002 /api/v2 consumer failures: not-found errors are retried for about 18 minutes, all others are parked

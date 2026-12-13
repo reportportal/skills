@@ -31,6 +31,7 @@
     - repo: goRP
       note: "The library enum and the stream commands send only these values; report finish-test and finish-launch send --status as typed, so 'CANCELED' reaches the wire (internal/commands/report_steps.go:415-417, 444-446, PR #43 head dbf5974)."
       confidence: read-in-source
+  facts: [RPF-STATUS-001, RPF-STATUS-002]
   issue: null
   status: draft
 
@@ -140,6 +141,7 @@
     - repo: server
       note: "Whether the server files a container (an item without statistics of its own) that was finished SKIPPED under To Investigate was not checked."
       confidence: unverified
+  facts: [RPF-STATUS-003, RPF-STATUS-004]
   issue: null
   status: draft
 
@@ -191,6 +193,7 @@
     - repo: client-javascript
       note: "Client option skippedIsNotIssue (inverted polarity)."
       confidence: read-in-source
+  facts: [RPF-STATUS-004]
   issue: null
   status: draft
 
@@ -258,8 +261,8 @@
     a message that lists the valid ones, and send nothing. A client library whose calls take the
     status as a string SHOULD offer a function that parses and validates it.
   rationale: >-
-    The server rejects the request and the item stays in progress; on the asynchronous API the user
-    sees no error at all. A typo such as CANCELED is caught for free on the client side. Split from
+    The server rejects the request with 400, on /api/v2 too (the body is validated before it is
+    queued), and the item stays in progress. A typo such as CANCELED is caught for free on the client side. Split from
     RPI-STATUS-001 in catalog v0.2.
   how_to_check: >-
     Find where a status argument or flag is read. Pass: it is parsed against the list before any
@@ -278,6 +281,7 @@
     - repo: agent-go-ginkgo
       note: "ginkgo-rp has no status argument or flag: not applicable (41651e9)."
       confidence: read-in-source
+  facts: [RPF-STATUS-001, RPF-ASYNC-001]
   issue: null
   status: draft
 
@@ -319,5 +323,6 @@
     - repo: other reporters
       note: "The Java, Python and JavaScript clients apply their switch where an item is finished SKIPPED; whether their agents report never-run tests at all was not compared."
       confidence: unverified
+  facts: [RPF-STATUS-003]
   issue: null
   status: draft

@@ -13,8 +13,10 @@
     the project and a credential (API key, or the reporter's OAuth settings). When one of them is
     missing it MUST send no request and MUST tell the user which setting is missing.
   rationale: >-
-    A request without a project or a key can only fail with 401/404, once per test item. One message
-    that names the missing setting is what lets a user fix the configuration.
+    A request without a valid key is refused with 401 (an {error: invalid_token} body, not the usual
+    error JSON); one with a wrong or unknown project is refused
+    with 403 (errorCode 4003) for a normal user and with 404 only for an administrator, once per
+    test item. One message that names the missing setting is what lets a user fix the configuration.
   how_to_check: >-
     Find the configuration loader (grep: endpoint, project, api_key, apiKey, api.key). Pass: a code
     path that checks all three before the first HTTP call and raises, exits or disables reporting
@@ -37,6 +39,7 @@
     - repo: agent-go-ginkgo
       note: "With a properties file the message names the missing setting; on the environment-only path it lists all three variables without saying which one is missing (41651e9)."
       confidence: read-in-source
+  facts: [RPF-CFG-003, RPF-HTTP-001]
   issue: null
   status: draft
 
@@ -184,17 +187,21 @@
   server: "all"
   verify: [wire, static]
   statement: >-
-    The project setting MUST go into the request path exactly as the user gave it (URL-encoded, not
-    renamed, not lower-cased, not turned into a slug). From ReportPortal 26.1 the value is the
-    project key, not the project name; how the setting is documented is RPI-CFG-006.
+    The project setting MUST go into the request path as the user gave it, URL-encoded: not
+    renamed, not turned into a slug, no characters replaced or removed. Its case makes no
+    difference, because the server lower-cases the value itself. From ReportPortal 26.1 the value
+    is the project key, not the project name; how the setting is documented is RPI-CFG-006.
   rationale: >-
-    Since 26.1 the reporting endpoints are addressed by project key
-    (/api/{version}/{projectKey}/...); before that by project name. A reporter that normalises the
-    value gives 404 on every request on one of the two.
+    The server lower-cases the project segment of the path and looks it up by project name up to
+    service-api 5.15.7 (product releases before 26.1) and by project key from 6.0.0 (26.1); on 26.1
+    neither the display name nor the project slug addresses the project, only the key. A reporter that rewrites the
+    value addresses another project or none, and every request is refused: with 403 (errorCode
+    4003) for a normal user, with 404 only for an administrator.
   how_to_check: >-
     Find where the project is put into the URL. Pass: the configured value is used as it is,
-    URL-encoded. Fail: the value is lower-cased, trimmed to a slug or rewritten in any other way.
-    The wording of the documentation is not judged here (RPI-CFG-006).
+    URL-encoded; a reporter that only lower-cases it passes too (record it). Fail: the value is
+    turned into a slug, has characters replaced or removed, or is rewritten in any other way than
+    its case. The wording of the documentation is not judged here (RPI-CFG-006).
   evidence:
     - ref: "docs: Reporting developers guide"
       url: https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md
@@ -203,6 +210,7 @@
     - ref: "goRP reportportal-api-docs.json (upstream OpenAPI snapshot, service-api 6.0.0)"
       url: https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/reportportal-api-docs.json
   divergences: []
+  facts: [RPF-CFG-001, RPF-CFG-002, RPF-CFG-003]
   issue: null
   status: draft
 
@@ -217,15 +225,22 @@
   verify: [static]
   statement: >-
     The documentation and the help text of the project setting SHOULD say that from ReportPortal
-    26.1 the value is the project key (the identifier in the project's URL), not the project's
-    display name.
+    26.1 the value is the project key, not the project's display name or slug, and where the user
+    finds it: for a project created on 26.1 the key is <organization slug>.<project slug>, and the
+    API returns it as projectKey (for example in
+    the project list of the current user, GET /api/v1/users).
   rationale: >-
-    A user who reads 'project name' types the display name and gets 404 on every request on 26.1 and
-    later. Split from RPI-CFG-005 in catalog v0.2, so that the wire rule and the documentation rule
+    A user who reads 'project name' types the display name, and on 26.1 and later every request is
+    refused when the display name differs from the key: 403 (errorCode 4003) for a normal user, 404
+    for an administrator. Pointing at the URL does not help: the UI URL carries the organization slug
+    and the project slug as separate path segments, and the project slug alone is refused as well.
+    Renaming a project does not change its key. Where the UI shows the key itself was not checked. Split from RPI-CFG-005 in catalog v0.2, so that the wire rule and the documentation rule
     each have one level.
   how_to_check: >-
     Read the README and the help text of the project option. Pass: it names the project key and says
-    from which release. Fail: it says only project name (or slug) with no word about the key. A
+    from which release, and says where to find the key. Partial: it names the key and the release
+    but not where to find the key. Fail: it says only project name (or slug) with no word about the
+    key. A
     static audit judges this whatever server versions the reporter says it supports.
   evidence:
     - ref: "docs: Reporting developers guide"
@@ -244,5 +259,6 @@
     - repo: agent-go-ginkgo
       note: "README.md:52 says 'Project slug in ReportPortal', rpagent/config.go:42 'project name'; nothing mentions the project key or release 26.1 (41651e9)."
       confidence: read-in-source
+  facts: [RPF-CFG-001, RPF-CFG-002, RPF-CFG-003]
   issue: null
   status: draft

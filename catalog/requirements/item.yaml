@@ -16,8 +16,11 @@
     the user MUST NOT pass a blank one on: it puts a fallback name in its place, or refuses the
     item.
   rationale: >-
-    All four are validated by the server. On the asynchronous API a rejected item is not created and
-    everything reported under it is lost.
+    All four are validated by the server, and a request that misses one is answered 400 on /api/v1
+    and on /api/v2 alike: the /api/v2 body is validated before the request is queued. The item is
+    not created. A reporter that ignores the 400 and goes on under a UUID it generated itself sends
+    children, logs and finishes for an item that does not exist; on /api/v2 those are answered 2xx
+    and then dropped without an error.
   how_to_check: >-
     Find the item type enum and the start-item builder. Pass: only these type values can reach the
     wire and none of the four fields can be empty on any path (a client library: it offers the type
@@ -41,6 +44,7 @@
     - repo: goRP
       note: "report start-test: an explicitly empty --name or --launch-uuid passes the Required check and is sent (probe on a scratch build). Stream commands: the suite name is the Package of the event with no fallback (internal/commands/reporter.go:447-449, PR #43 head dbf5974), so a stream made by 'go tool test2json' without -p gives a suite with a blank name; 'go test -json' always sets it. In the library the type is a free string of the generated model, with TestItemTypes and ParseItemType offered."
       confidence: confirmed
+  facts: [RPF-ITEM-001, RPF-ASYNC-001, RPF-ASYNC-007]
   issue: null
   status: draft
 
@@ -61,12 +65,14 @@
     for this kind of item): the reporter finishes it itself before it finishes the parent, or it
     does not start an item for it. A reporter process that is killed is RPI-FIN-003.
   rationale: >-
-    The server does not refuse finishing a parent whose children are in progress: it closes the
-    open descendants itself, with the parent's status (or INTERRUPTED) and the parent's end time
-    (FinishTestItemHandlerImpl, finishDescendants). So the child's own outcome, end time and logs
-    tied to its finish are lost, and on /api/v2 a child finish that arrives later is dropped. An
-    item that is never finished stays in progress until the launch is closed and then gets the
-    launch's finish time.
+    The server does not refuse finishing a parent whose children are in progress: it closes the open
+    descendants itself, with the status of the parent's finish request (INTERRUPTED when it has
+    none) and the parent's end time. A child finish that arrives later is not dropped: on /api/v1
+    and /api/v2 it is applied, so the child gets its own status and end time. But the parent's
+    status, and a launch status computed from it, are not recomputed: a parent finished PASSED stays
+    PASSED over a FAILED child, and the launch is PASSED while its statistics count a failure. The
+    tree is inconsistent. An item that is never finished stays in progress until the launch is
+    finished and is then closed with the launch's end time.
   how_to_check: >-
     Read how item starts and finishes are ordered (promise chains, a stack of open items, a queue).
     Pass: a child start waits for its parent's start, finishes go innermost first, and every start
@@ -101,6 +107,7 @@
     - repo: agent-go-ginkgo
       note: "Every outcome Ginkgo reports ends in a finish. A worker that is killed (second signal, crash) leaves its open spec item to the server, and a container is finished only when a spec under it wrote its result record (41651e9)."
       confidence: read-in-source
+  facts: [RPF-ITEM-002, RPF-ITEM-003, RPF-ITEM-004, RPF-LAUNCH-004]
   issue: null
   status: draft
 
@@ -117,12 +124,16 @@
     The unit the framework counts as one test (a test method, a spec, a scenario step in step-level
     BDD reporting) SHOULD be reported as an item of type STEP with hasStats true. Its containers
     (file, class, suite, describe block) are SUITE or TEST items above it. A test that itself
-    contains tests (a Go test with subtests) is a counted test and a container at once and may be a
-    STEP that holds STEPs. A CLI command that starts one item of any type SHOULD use STEP as its
+    contains tests (a Go test with subtests) is a container: it may be a STEP that holds STEPs, but
+    only its leaf subtests are counted as executions, not the test itself. A CLI command that starts one item of any type SHOULD use STEP as its
     default type and in its documented example of a test case.
   rationale: >-
-    Launch statistics, the step view, history and retries all work on STEP items. Tests reported as
-    TEST or SUITE show up as containers with no executions counted.
+    Launch statistics, the step view, history and retries all work on STEP items. From service-api
+    5.15.2 (product release 26.0.3) only a leaf STEP with hasStats true is counted as an execution:
+    tests reported as TEST, SCENARIO or SUITE show up with no executions counted. Before that (the
+    25.1 line, 25.2 and 26.0 up to 26.0.2) TEST and SCENARIO leaves were counted too, so a reporter
+    that relies on it loses its counts on an upgrade. On every line only leaves are counted: an item
+    with children that have statistics is a container, also when it is a STEP.
   how_to_check: >-
     Run one passing test and read the launch back, or read the start-item call for tests. Pass: the
     test is a STEP with hasStats true (or absent), its ancestors are SUITE/TEST or, for nested
@@ -144,6 +155,7 @@
     - repo: BDD agents
       note: "Whether a scenario or its steps are the STEP level differs between Cucumber-style agents; not compared yet."
       confidence: unverified
+  facts: [RPF-ITEM-005, RPF-ITEM-006]
   issue: null
   status: draft
 
@@ -175,6 +187,7 @@
     - ref: "agent-js-playwright reporter.ts"
       url: https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/reporter.ts
   divergences: []
+  facts: [RPF-ITEM-005, RPF-ITEM-006, RPF-ITEM-007]
   issue: null
   status: draft
 
@@ -211,6 +224,7 @@
     - repo: other agents
       note: "Whether passing hooks are reported at all, and under which option, differs per agent; the Java, Python and JavaScript agents were not compared."
       confidence: unverified
+  facts: [RPF-ITEM-005, RPF-ITEM-006]
   issue: null
   status: draft
 

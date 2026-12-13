@@ -33,6 +33,12 @@ text of each area. Read the index first, then the area files one at a time as
 you judge them. Do not judge against your own taste or against how another
 reporter does it: a finding without a requirement ID is not a finding.
 
+[references/facts.md](references/facts.md) holds the server facts the
+requirements cite (`RPF-...`): limits, error codes and what the server does,
+per service-api version, with the product releases that ship each version. Use
+them to write the consequence of a gap and to judge server ranges; never cite
+a fact instead of a requirement.
+
 ## Ground rules
 
 **No evidence, no pass.** Every `pass`, `fail` and `partial` cites evidence.

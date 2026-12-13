@@ -18,6 +18,8 @@ Parents, launches and items MUST be referenced by UUID in reporting requests: th
 
 *Evidence:* [docs: Asynchronous reporting](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/AsynchronousReporting.mdx); [docs: Reporting developers guide](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md)
 
+*Server facts* (facts.md): RPF-ASYNC-001 /api/v2 answers after queueing: validated body, a UUID, nothing stored yet; RPF-LAUNCH-002 Start launch answers with the launch UUID; a client-sent uuid is used as given
+
 ## RPI-ASYNC-002
 
 **No hidden polling or waiting in clients and CLIs**
@@ -37,6 +39,8 @@ A client library or CLI SHOULD treat a 2xx answer of a reporting request as acce
 - `client-java` (read-in-source): Reads /api/info once at start to decide on microsecond timestamps; retries a finish 10 times, 10 s apart, on FINISH_ITEM_NOT_ALLOWED.
 - `client-javascript` (read-in-source): Reads the server info at launch start to add the instance ID to the usage event.
 
+*Server facts* (facts.md): RPF-ASYNC-001 /api/v2 answers after queueing: validated body, a UUID, nothing stored yet
+
 ## RPI-ASYNC-003
 
 **Send launchUuid in every finish-item request**
@@ -51,6 +55,8 @@ A finish-item request MUST carry the launchUuid of the item's launch.
 
 *Evidence:* [docs: Reporting developers guide](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md); [service-api FinishTestItemRQ.java (launchUuid, issue, retryOf)](https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/FinishTestItemRQ.java)
 
+*Server facts* (facts.md): RPF-ASYNC-003 /api/v2 needs launchUuid on finish-item (and start-item, log); /api/v1 finish-item ignores it
+
 ## RPI-ASYNC-004
 
 **Keep times ordered: child not before parent, end not before start**
@@ -59,7 +65,7 @@ A finish-item request MUST carry the launchUuid of the item's launch.
 
 The startTime of an item MUST NOT be earlier than the startTime of its parent or of its launch, and an endTime MUST NOT be earlier than the startTime of the same entity. A reporter that takes times from different clocks or events MUST clamp them into the parent's window. For a reporter that replays recorded event times this means: the launch start is not later than the earliest item time it sends (it knows the earliest time before it starts the launch, or it raises earlier item times to the launch start); an item does not start before its parent; an end is never before the entity's own start; and the launch ends at the latest time seen in the whole input, not at the time of the last event.
 
-*Why:* A child start earlier than its parent's start is refused with 406 (CHILD_START_TIME_EARLIER_THAN_PARENT), and a launch finish earlier than the launch start with 406 (FINISH_TIME_EARLIER_THAN_START_TIME), on /api/v1; on /api/v2 the request is accepted and the message is dropped later, so the item silently disappears. An item end earlier than its start is not checked by the server (service-api ed0129c): it is stored with a negative duration, which breaks duration widgets and history.
+*Why:* On /api/v1 a child start earlier than its parent's start, or a root item start earlier than the launch start, is refused with 406 (errorCode 40025, CHILD_START_TIME_EARLIER_THAN_PARENT), and a launch finish earlier than the launch start with 406 (errorCode 40021, FINISH_TIME_EARLIER_THAN_START_TIME). On /api/v2 these checks run after the request was queued: the request is answered 2xx and the message is parked, not applied. The item is never created and everything reported under it fails as well (seen on 6.0.0: an item start 60 s before the launch start was answered 201 and never stored); a launch finish is not applied and the launch stays IN_PROGRESS. An item end earlier than its start is not checked at all: it is accepted on both APIs and stored with a negative duration. Equal times are allowed.
 
 *How to check:* Find where timestamps are taken. Pass (a reporter inside the test run): all times come from one clock and a child's time is always taken after its parent's, or times taken from framework events are clamped to the parent's start. Pass (a reporter that replays recorded times): the rules of the statement are in the code, so that events whose times are out of order (go test -json interleaves packages that run in parallel) still give a valid tree. Partial (replaying reporters only): no clamp, so the order holds only while the input is ordered. Fail: a child time is computed from a duration, or rounded down (seconds) while the parent uses milliseconds.
 
@@ -69,6 +75,8 @@ The startTime of an item MUST NOT be earlier than the startTime of its parent or
 
 - `goRP` (read-in-source): On append the reporter refuses input older than the existing launch for this reason. report test2json takes every time from the stream and has no clamp: the launch starts at the first event and ends at the last one, while go test -json prints the events of parallel packages out of time order across packages (internal/commands/reporter.go, PR #43 head dbf5974).
 - `precision` (read-in-source): client-java sends microseconds when /api/info reports service-api 5.13.2 or newer, client-Python has the same switch, client-javascript sends milliseconds only.
+
+*Server facts* (facts.md): RPF-ASYNC-004 Child start earlier than its parent: 406 on v1, parked on v2; RPF-ASYNC-005 Launch finish earlier than launch start: 406 on v1, parked on v2; RPF-ASYNC-006 Item endTime is not compared with startTime; the stored duration can be negative; RPF-ASYNC-002 /api/v2 consumer failures: not-found errors are retried for about 18 minutes, all others are parked
 
 ## RPI-ASYNC-005
 

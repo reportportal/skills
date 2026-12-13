@@ -12,11 +12,13 @@ Part of the ReportPortal reporter requirements; the index is requirements.md.
 
 Every log entry MUST have a time and the launchUuid. A log of a test item also has its itemUuid; a log of the launch itself has no itemUuid.
 
-*Why:* time is required by the model; launchUuid is required and routes the message on the asynchronous API.
+*Why:* time is required by the model on both APIs (400 without it). launchUuid is required on /api/v2 (400, errorCode 40016, when missing), where it routes the message; /api/v1 can do without it (from 6.0.0 a given launchUuid must be the item's launch, 403 otherwise), so sending the right one always is safe.
 
 *How to check:* Read the log request builder. Pass: time and launchUuid are always set; the time is when the message was produced, not when the batch is sent.
 
 *Evidence:* [service-api SaveLogRQ.java (time required, level @Size(3..16), file.name)](https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/SaveLogRQ.java); [docs: Reporting developers guide](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md)
+
+*Server facts* (facts.md): RPF-LOG-001 Log entry: time is required; how itemUuid and launchUuid are used on v1 and v2
 
 ## RPI-LOG-002
 
@@ -26,7 +28,7 @@ Every log entry MUST have a time and the launchUuid. A log of a test item also h
 
 The level of a log MUST be a level name the server knows, not a number. Framework and logger levels are mapped to the built-in ones: trace, debug, info, warn, error, fatal (a project may define further log types, which are resolved by name too). Which levels a client library offers is RPI-LOG-007.
 
-*Why:* The server takes a name of 3 to 16 characters and resolves it by name (LogTypeResolver); a value it does not know, numbers included, is not rejected but stored as UNKNOWN (60000), so the log falls out of every level filter. A mapping that has no branch for a level sends warnings and fatal errors as something else, and filters by level stop working.
+*Why:* From service-api 5.15.0 (product release 25.2) the level is resolved by name, without regard to case; any other name, WARNING and numeric strings such as "40000" included, is not rejected but stored as unknown (60000), seen on 6.0.0. The level must also be 3 to 16 letters, digits or spaces (400 otherwise) on 26.0.9 and 26.1; that rule was read in commons-reporting 5.15.1 to 5.15.3 and is not confirmed for 25.2 itself. On the 5.14 line (product release 25.1) there is no such rule and a numeric string is stored as that numeric level, so numbers worked there and stop working on an upgrade; unknown names are stored as unknown there too. The harm is mis-classification: unknown ranks above FATAL, so from 25.2 (service-api 5.15.0; the level filter of the 25.1 line was not read) a 'greater or equal' level filter includes the log and an 'equal' filter excludes it, and a WARNING message is shown as worse than a fatal error. A mapping that has no branch for a level sends warnings and fatal errors as something else.
 
 *How to check:* Find what is put into the level field and the mapping from the framework's or logger's levels. Pass: names only; every level of the framework has an explicit branch (a WARNING or CRITICAL style level goes to warn or fatal) and unknown levels have a stated default. Partial: names only, but a framework level that has a built-in counterpart is silently sent as another level. Fail: numeric levels on the wire. A level the user types (a CLI flag) is sent as typed: record whether it is validated. The number of levels a library offers is not judged here.
 
@@ -36,6 +38,8 @@ The level of a log MUST be a level name the server knows, not a number. Framewor
 
 - `goRP` (read-in-source): report log --level is sent as typed, without validation, and its help text lists only DEBUG, INFO and ERROR (internal/commands/report_steps.go:122, 359, PR #43 head dbf5974).
 - `agent-go-ginkgo` (read-in-source): Names only; WARNING maps to WARN. TRACE and any unknown level silently become INFO (41651e9).
+
+*Server facts* (facts.md): RPF-LOG-002 Log level (5.15.7, 6.0.0): a name of 3 to 16 letters, digits or spaces; unknown names become UNKNOWN (60000); RPF-LOG-003 Log level (5.14 line): any value accepted; numbers are taken as numeric levels; RPF-LOG-004 How logs stored as UNKNOWN (60000) behave in level filters (from 5.15.0)
 
 ## RPI-LOG-003
 
@@ -62,19 +66,21 @@ A client library SHOULD send logs in multipart batch requests, not one request p
 
 **Build the multipart log request the way the server reads it**
 
-**MUST** · server-enforced · applies to client · server all · verify wire
+**MUST** · server-enforced · applies to client · server all · verify wire, static
 
-A multipart log request MUST have one part named json_request_part with content type application/json whose body is a JSON array of log entries, also when there is only one. Each attachment is a part named file whose filename equals the file.name of the entry it belongs to. A library whose caller passes the entry and the attachment as two arguments meets the last point by documenting that the two names must be equal and by returning the server's error for an entry whose file was not found.
+A multipart log request MUST have one part named json_request_part whose body is a JSON array of log entries, also when there is only one. The file name of each attachment part MUST equal the file.name of the entry it belongs to. A library whose caller passes the entry and the attachment as two arguments meets the file-name point by documenting that the two names must be equal. Sending the json part with content type application/json and each attachment in a part named file, as all clients do, is recommended; it is recorded, not judged. How the per-entry results of the response are handled is RPI-LOG-008.
 
-*Why:* The server finds the binary of an entry by that name. When they differ the log is saved without its attachment and the response entry has an error instead of an id.
+*Why:* The server collects every file part of the request whatever its part name (an attachment in a part named attachment was stored on 6.0.0 as well) and gives an entry the part whose file name equals its file.name. When no part has that file name the entry is not saved at all, while the batch is still answered 201: the result of that entry has no id but an error (BINARY_DATA_CANNOT_BE_SAVED), and the other entries are saved (RPI-LOG-008). A missing json_request_part is answered 400. The per-entry check of the response was part of this entry up to catalog 0.5.0; it moved to RPI-LOG-008 because it is client behaviour, not a rule the server enforces.
 
-*How to check:* Read the multipart builder (grep json_request_part). Pass: an array body, part name 'file', filename taken from the same variable as file.name. A library whose caller passes the log entry and the attachment separately cannot take both from one variable: it passes when it documents that the two names must be equal and gives the caller the error the server answers for an entry whose file it did not find. Record what happens when two attachments of one batch have the same name.
+*How to check:* Read the multipart builder (grep json_request_part). Pass: an array body in json_request_part and the attachment's file name taken from the same variable as file.name. A library whose caller passes the log entry and the attachment separately cannot take both from one variable: it passes that point when it documents that the two names must be equal. Fail: a single object instead of an array, or a file name that can differ from file.name. The handling of the response is judged in RPI-LOG-008, not here. Record the part name and the content type of the json part, and what happens when two attachments of one batch have the same name.
 
 *Evidence:* [docs: Reporting developers guide](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md); [service-api SaveLogRQ.java (time required, level @Size(3..16), file.name)](https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/SaveLogRQ.java); [client-javascript report-portal-client.ts](https://github.com/reportportal/client-javascript/blob/3615be246447ba64d3337d4db61083e5efdab2c0/src/report-portal-client.ts); [goRP PR #43 pkg/gorp/reporting_client.go](https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/pkg/gorp/reporting_client.go)
 
 *Known divergences:*
 
-- `goRP` (read-in-source): The caller builds the entry (SaveLogRQ.File.Name) and passes the attachment separately (Multipart.Load()); the doc comment of SaveLogMultipart says the two names must match, and an entry the server answers without an id is reported to the caller (LogBatchEntry.Failed, LogBatchError). Two attachments with the same name in one batch are both sent under that name (goRP master 071f451 with PRs #43 and #48-#50 applied).
+- `goRP` (read-in-source): The caller builds the entry (SaveLogRQ.File.Name) and passes the attachment separately (Multipart.Load()); the doc comment of SaveLogMultipart says the two names must match. Two attachments with the same name in one batch are both sent under that name (goRP master 071f451 with PRs #43 and #48-#50 applied).
+
+*Server facts* (facts.md): RPF-LOG-005 Multipart log batch: json_request_part holds a JSON array; files are matched by file name; RPF-LOG-006 The attachment part name is not checked; RPF-LOG-007 An entry whose file is missing is not saved; the batch still answers 201
 
 ## RPI-LOG-005
 
@@ -126,3 +132,26 @@ A client library SHOULD offer constants or an enum for all six built-in levels: 
 *Known divergences:*
 
 - `goRP` (read-in-source): The v5.3.0 release has DEBUG, INFO and ERROR only; WARN, TRACE and FATAL come with PR #48 and are present once PR #48 is merged. agent-go-ginkgo, built on v5.3.0, defines WARN and FATAL itself.
+
+*Server facts* (facts.md): RPF-LOG-002 Log level (5.15.7, 6.0.0): a name of 3 to 16 letters, digits or spaces; unknown names become UNKNOWN (60000)
+
+## RPI-LOG-008
+
+**Check the per-entry results of a multipart log response**
+
+**SHOULD** (target MUST) · proposed · applies to client · server all · verify wire, static
+
+A reporter that sends multipart log requests SHOULD read the per-entry results of the 201 response and treat an entry without an id as a failed log: report it to its caller or the user (a returned error, a callback, a warning that names the entry), not drop it silently.
+
+*Why:* The server validates and saves each entry of a multipart batch on its own and answers 201 with one result per entry. An entry whose file part is missing, or that fails validation, has no id but a message (BINARY_DATA_CANNOT_BE_SAVED and others), while the other entries are saved. A reporter that looks only at the status code loses such logs without noticing. The check catches the failures the server reports, not all: on /api/v1 the log is written after the answer, so an id in the 201 does not prove that the log was stored. Split from RPI-LOG-004 in catalog 0.6.0, where it was a MUST under server-enforced although it is client behaviour. Proposed, not uniform-convention, because only goRP was read for it.
+
+*How to check:* Read the handling of the multipart log response. Pass: the per-entry results are parsed and an entry without an id is surfaced (an error returned to the caller, a callback, a logged warning that names the entry). Fail: only the HTTP status is checked, or the response body is not read. An agent or CLI that builds multipart log requests itself, because its client library has none, is judged here on its own code; one that relies on its library inherits the library's verdict. Record whether a request with a single entry is checked the same way.
+
+*Evidence:* [service-api 6.0.0 LogController.createLog (per-entry try/catch, one result per entry)](https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/controller/LogController.java#L156); [goRP PR #43 pkg/gorp/reporting_client.go](https://github.com/reportportal/goRP/blob/dbf59744682cd301710a67a15dcadbd9d43b3edd/pkg/gorp/reporting_client.go)
+
+*Known divergences:*
+
+- `goRP` (read-in-source): An entry the server answers without an id is reported to the caller (LogBatchEntry.Failed, LogBatchError) (goRP master 071f451 with PRs #43 and #48-#50 applied).
+- `other reporters` (unverified): Whether client-java, client-Python, client-javascript and agent-go-ginkgo (which sends its own multipart requests) read the per-entry results was not checked.
+
+*Server facts* (facts.md): RPF-LOG-005 Multipart log batch: json_request_part holds a JSON array; files are matched by file name; RPF-LOG-007 An entry whose file is missing is not saved; the batch still answers 201; RPF-ASYNC-008 /api/v1 saves a log after answering

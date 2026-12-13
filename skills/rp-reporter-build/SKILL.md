@@ -21,6 +21,8 @@ The contract is [references/requirements.md](references/requirements.md).
 Implement every MUST that applies to the kind of reporter you are building
 (`client`, `cli` or `agent`) and to the capabilities of the framework. Treat
 `proposed` requirements as the intended convention and mention to the user
-where you deviate.
+where you deviate. The server behaviour behind the requirements (limits,
+error codes, what each version stores or drops) is in
+[references/facts.md](references/facts.md).
 
 Before finishing, audit the result with `rp-reporter-audit`.
