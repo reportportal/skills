@@ -1,0 +1,89 @@
+name: Facts watch
+
+# Weekly: look for new ReportPortal releases, refresh facts/versions.yaml,
+# list the facts a new service-api release may affect, and open (or update)
+# one pull request with the report. It never changes a fact and never merges:
+# a maintainer re-reads the listed facts and merges by hand.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" in the
+# repository's Actions settings. Pull requests opened with GITHUB_TOKEN do
+# not start other workflows: run "Validate skills" on the branch by hand
+# (Actions > Validate skills > Run workflow) before merging.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: facts-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Check upstream releases
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BRANCH: bot/facts-watch
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install PyYAML
+        run: python3 -m pip install pyyaml
+
+      - name: Refresh the product release table
+        run: python3 scripts/update_versions.py
+
+      - name: List new releases and the facts they may affect
+        run: python3 scripts/watch_facts.py --report "$RUNNER_TEMP/report.md"
+
+      - name: Re-render the skills and collect catalog warnings
+        run: |
+          python3 scripts/render_catalog.py > "$RUNNER_TEMP/render.txt" 2>&1 || true
+          {
+            echo
+            echo "## Catalog check"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/render.txt"
+            echo '```'
+          } >> "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the pull request
+        run: |
+          if git diff --quiet; then
+            echo "Nothing changed upstream."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add -A
+          git commit -m "Facts watch: upstream releases of $(date -u +%F)"
+          git push --force origin "$BRANCH"
+          {
+            cat "$RUNNER_TEMP/report.md"
+            echo
+            echo "---"
+            echo "Opened by the facts-watch workflow. It records the new releases as seen and refreshes"
+            echo "facts/versions.yaml; it does not change any fact. Re-read the listed facts, push the"
+            echo "updates to this branch, run Validate skills on it, then merge."
+          } > "$RUNNER_TEMP/body.md"
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base "${{ github.event.repository.default_branch }}" --head "$BRANCH" \
+              --title "Facts watch: new upstream releases" --body-file "$RUNNER_TEMP/body.md"
+          fi

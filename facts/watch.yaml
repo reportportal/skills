@@ -1,0 +1,9 @@
+# Last release seen per watched repository; updated by scripts/watch_facts.py
+# in the weekly facts-watch pull request. Set a value back to an older tag to
+# get a report for everything since then.
+repos:
+  reportportal/service-api: 6.0.0
+  reportportal/reportportal: "26.1"
+  reportportal/client-java: 5.4.15
+  reportportal/client-javascript: v5.6.1
+  reportportal/client-Python: 5.8.0
