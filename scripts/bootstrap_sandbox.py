@@ -70,14 +70,26 @@ def wait_ready(base: str, timeout: float) -> None:
     sys.exit(f"error: {base}/api/health was not UP within {timeout:.0f} s")
 
 
-def login(base: str, password: str) -> str:
-    for path in ("/api/sso/oauth/token", "/uat/sso/oauth/token"):
-        for user in ADMIN_LOGINS:
-            status, body = call(base, "POST", path, basic=UI_CLIENT,
-                                form={"grant_type": "password", "username": user, "password": password})
-            if status == 200 and isinstance(body, dict) and body.get("access_token"):
-                print(f"logged in as the initial administrator through {path}")
-                return body["access_token"]
+def login(base: str, password: str, timeout: float = 180) -> str:
+    """Log in as the initial administrator; the auth service may set the password after it reports UP."""
+    deadline = time.time() + timeout
+    attempts: list[str] = []
+    while True:
+        attempts = []
+        for path in ("/api/sso/oauth/token", "/uat/sso/oauth/token"):
+            for user in ADMIN_LOGINS:
+                status, body = call(base, "POST", path, basic=UI_CLIENT,
+                                    form={"grant_type": "password", "username": user, "password": password})
+                if status == 200 and isinstance(body, dict) and body.get("access_token"):
+                    print(f"logged in as the initial administrator ({user}) through {path}")
+                    return body["access_token"]
+                detail = ({k: body.get(k) for k in ("error", "error_description", "errorCode", "message")}
+                          if isinstance(body, dict) else str(body)[:80])
+                attempts.append(f"{path} {user}: {status} {detail}")
+        if time.time() >= deadline:
+            break
+        time.sleep(10)
+    print("\n".join(attempts))
     sys.exit("error: could not log in as the initial administrator (check RP_INITIAL_ADMIN_PASSWORD)")
 
 
