@@ -12,7 +12,7 @@ Part of the ReportPortal reporter requirements; the index is requirements.md.
 
 A reporter MUST have three connection settings before it sends anything: the server endpoint, the project and a credential (API key, or the reporter's OAuth settings). When one of them is missing it MUST send no request and MUST tell the user which setting is missing.
 
-*Why:* A request without a project or a key can only fail with 401/404, once per test item. One message that names the missing setting is what lets a user fix the configuration.
+*Why:* A request without a valid key is refused with 401 (an {error: invalid_token} body, not the usual error JSON); one with a wrong or unknown project is refused with 403 (errorCode 4003) for a normal user and with 404 only for an administrator, once per test item. One message that names the missing setting is what lets a user fix the configuration.
 
 *How to check:* Find the configuration loader (grep: endpoint, project, api_key, apiKey, api.key). Pass: a code path that checks all three before the first HTTP call and raises, exits or disables reporting with a message that names the missing option. Partial: nothing is sent, but on some path the message lists all the settings without saying which one is missing. Fail: the values are used unchecked.
 
@@ -22,6 +22,8 @@ A reporter MUST have three connection settings before it sends anything: the ser
 
 - `agent-python-pytest` (read-in-source): A missing rp_project or rp_endpoint disables the plugin with a warning; the test run goes on without reporting. A library client or a CLI raises or exits instead. Both satisfy the rule.
 - `agent-go-ginkgo` (read-in-source): With a properties file the message names the missing setting; on the environment-only path it lists all three variables without saying which one is missing (41651e9).
+
+*Server facts* (facts.md): RPF-CFG-003 Unknown or foreign project: 403 for a normal user, 404 only for an administrator; RPF-HTTP-001 Authentication: Authorization: Bearer with an API key or an access token
 
 ## RPI-CFG-002
 
@@ -90,13 +92,15 @@ A renamed or replaced option, flag or environment variable SHOULD stay accepted 
 
 **MUST** · server-enforced · applies to client, cli, agent · server all · verify wire, static
 
-The project setting MUST go into the request path exactly as the user gave it (URL-encoded, not renamed, not lower-cased, not turned into a slug). From ReportPortal 26.1 the value is the project key, not the project name; how the setting is documented is RPI-CFG-006.
+The project setting MUST go into the request path as the user gave it, URL-encoded: not renamed, not turned into a slug, no characters replaced or removed. Its case makes no difference, because the server lower-cases the value itself. From ReportPortal 26.1 the value is the project key, not the project name; how the setting is documented is RPI-CFG-006.
 
-*Why:* Since 26.1 the reporting endpoints are addressed by project key (/api/{version}/{projectKey}/...); before that by project name. A reporter that normalises the value gives 404 on every request on one of the two.
+*Why:* The server lower-cases the project segment of the path and looks it up by project name up to service-api 5.15.7 (product releases before 26.1) and by project key from 6.0.0 (26.1); on 26.1 neither the display name nor the project slug addresses the project, only the key. A reporter that rewrites the value addresses another project or none, and every request is refused: with 403 (errorCode 4003) for a normal user, with 404 only for an administrator.
 
-*How to check:* Find where the project is put into the URL. Pass: the configured value is used as it is, URL-encoded. Fail: the value is lower-cased, trimmed to a slug or rewritten in any other way. The wording of the documentation is not judged here (RPI-CFG-006).
+*How to check:* Find where the project is put into the URL. Pass: the configured value is used as it is, URL-encoded; a reporter that only lower-cases it passes too (record it). Fail: the value is turned into a slug, has characters replaced or removed, or is rewritten in any other way than its case. The wording of the documentation is not judged here (RPI-CFG-006).
 
 *Evidence:* [docs: Reporting developers guide](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md); [docs: Asynchronous reporting](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/AsynchronousReporting.mdx); [goRP reportportal-api-docs.json (upstream OpenAPI snapshot, service-api 6.0.0)](https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/reportportal-api-docs.json)
+
+*Server facts* (facts.md): RPF-CFG-001 Project in the URL path: lower-cased, then matched against the project key (6.0.0) or name (5.x); RPF-CFG-002 On 6.0.0 only the project key addresses the project; its slug and display name do not; RPF-CFG-003 Unknown or foreign project: 403 for a normal user, 404 only for an administrator
 
 ## RPI-CFG-006
 
@@ -104,11 +108,11 @@ The project setting MUST go into the request path exactly as the user gave it (U
 
 **SHOULD** (target SHOULD) · proposed · applies to client, cli, agent · server >=26.1 · verify static
 
-The documentation and the help text of the project setting SHOULD say that from ReportPortal 26.1 the value is the project key (the identifier in the project's URL), not the project's display name.
+The documentation and the help text of the project setting SHOULD say that from ReportPortal 26.1 the value is the project key, not the project's display name or slug, and where the user finds it: for a project created on 26.1 the key is <organization slug>.<project slug>, and the API returns it as projectKey (for example in the project list of the current user, GET /api/v1/users).
 
-*Why:* A user who reads 'project name' types the display name and gets 404 on every request on 26.1 and later. Split from RPI-CFG-005 in catalog v0.2, so that the wire rule and the documentation rule each have one level.
+*Why:* A user who reads 'project name' types the display name, and on 26.1 and later every request is refused when the display name differs from the key: 403 (errorCode 4003) for a normal user, 404 for an administrator. Pointing at the URL does not help: the UI URL carries the organization slug and the project slug as separate path segments, and the project slug alone is refused as well. Renaming a project does not change its key. Where the UI shows the key itself was not checked. Split from RPI-CFG-005 in catalog v0.2, so that the wire rule and the documentation rule each have one level.
 
-*How to check:* Read the README and the help text of the project option. Pass: it names the project key and says from which release. Fail: it says only project name (or slug) with no word about the key. A static audit judges this whatever server versions the reporter says it supports.
+*How to check:* Read the README and the help text of the project option. Pass: it names the project key and says from which release, and says where to find the key. Partial: it names the key and the release but not where to find the key. Fail: it says only project name (or slug) with no word about the key. A static audit judges this whatever server versions the reporter says it supports.
 
 *Evidence:* [docs: Reporting developers guide](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md); [docs: Asynchronous reporting](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/AsynchronousReporting.mdx); [goRP reportportal-api-docs.json (upstream OpenAPI snapshot, service-api 6.0.0)](https://github.com/reportportal/goRP/blob/071f4517785c4a8c1c4af786ff2817cce9d4f8ad/reportportal-api-docs.json)
 
@@ -117,3 +121,5 @@ The documentation and the help text of the project setting SHOULD say that from 
 - `other reporters` (unverified): Option documentation still says project name in other reporters as well (for example agent-python-pytest: 'Project name'); none was tested against 26.1 here.
 - `goRP` (read-in-source): The help text of --project says 'ReportPortal Project Name' (main.go:75, master 071f451) and the README says 'project name' three times; 'project key' has no hit (goRP master 071f451 with PRs #43 and #48-#50 applied).
 - `agent-go-ginkgo` (read-in-source): README.md:52 says 'Project slug in ReportPortal', rpagent/config.go:42 'project name'; nothing mentions the project key or release 26.1 (41651e9).
+
+*Server facts* (facts.md): RPF-CFG-001 Project in the URL path: lower-cased, then matched against the project key (6.0.0) or name (5.x); RPF-CFG-002 On 6.0.0 only the project key addresses the project; its slug and display name do not; RPF-CFG-003 Unknown or foreign project: 403 for a normal user, 404 only for an administrator

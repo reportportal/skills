@@ -27,6 +27,7 @@
     - repo: goRP
       note: "The header is written by golang.org/x/oauth2 (token.go, SetAuthHeader; v0.38.0 at the audited commit), installed as one transport for the hand-written and the generated client in pkg/gorp/client.go; a grep for Authorization or Bearer has no hit in the repository (goRP master 071f451 with PRs #43 and #48-#50 applied)."
       confidence: read-in-source
+  facts: [RPF-HTTP-001]
   issue: null
   status: draft
 
@@ -187,6 +188,7 @@
     - repo: server (logs)
       note: "The log table was created with uuid UNIQUE (migration 1) and lost the constraint in migration 16 (log_uuid_key dropped; no later migration mentions it). LogMessageHandler and CreateLogHandlerImpl at service-api ed0129c save a log without looking for an existing one with the same uuid. Not tested against a running server; older service-api versions were not read."
       confidence: read-in-source
+  facts: [RPF-HTTP-003, RPF-HTTP-004]
   issue: null
   status: draft
 
@@ -227,6 +229,7 @@
     - repo: spec
       note: "The OpenAPI document declared errorCode as a string and had no 401 body; fixed upstream by service-api PR #2939."
       confidence: confirmed
+  facts: [RPF-HTTP-002]
   issue: https://github.com/reportportal/service-api/pull/2939
   status: draft
 

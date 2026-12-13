@@ -1,0 +1,81 @@
+# LAUNCH facts. Entry format: facts/SCHEMA.md.
+- id: RPF-LAUNCH-001
+  title: "Start launch: name and startTime are required, on v1 and v2 alike"
+  statement: >-
+    A start-launch request without a name, with a blank name or without startTime is rejected with 400
+    (errorCode 4001, INCORRECT_REQUEST). The body is validated before the request is queued, so /api/v2
+    answers 400 as well.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 StartLaunchRQ (@NotBlankWithSize on name)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartLaunchRQ.java#L43
+    - ref: "service-api 6.0.0 StartRQ (startTime @NotNull)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartRQ.java#L59
+    - ref: "commons-reporting 5.15.3 StartLaunchRQ (model used by service-api 5.15.7; 5.14.0 uses 5.14.0, same rule)"
+      url: https://github.com/reportportal/commons-reporting/blob/5.15.3/src/main/java/com/epam/ta/reportportal/ws/reporting/StartLaunchRQ.java
+    - ref: "service-api 6.0.0 LaunchAsyncController (@RequestBody @Validated)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/controller/LaunchAsyncController.java#L98
+    - ref: "service-api 6.0.0 ExceptionMappings (MethodArgumentNotValidException -> 400 INCORRECT_REQUEST)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/exception/ExceptionMappings.java#L56
+
+- id: RPF-LAUNCH-002
+  title: "Start launch answers with the launch UUID; a client-sent uuid is used as given"
+  statement: >-
+    The id in the start-launch response is the launch UUID. When the request carries uuid the launch gets that
+    value, otherwise the server generates one. For a rerun see RPF-RERUN-002.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 LaunchBuilder.addStartRQ (uuid from request or random)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/builders/LaunchBuilder.java#L61
+    - ref: "service-api 6.0.0 StartLaunchHandlerImpl (response id = launch uuid)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/impl/StartLaunchHandlerImpl.java#L87
+    - ref: "service-api 6.0.0 LaunchStartProducer (v2: uuid from request or random, returned at once)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/producer/LaunchStartProducer.java#L58
+
+- id: RPF-LAUNCH-003
+  title: "Finish launch: endTime required; a launch can be finished only once"
+  statement: >-
+    A finish-launch request needs endTime (400 otherwise). Finishing a launch that is no longer IN_PROGRESS is
+    refused with 406 (errorCode 40023, FINISH_LAUNCH_NOT_ALLOWED).
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 FinishExecutionRQ (endTime @NotNull)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/FinishExecutionRQ.java#L50
+    - ref: "service-api 6.0.0 LaunchValidator.validate (status must be IN_PROGRESS)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/util/LaunchValidator.java#L62
+    - ref: "service-api 5.15.7 LaunchValidator"
+      url: https://github.com/reportportal/service-api/blob/5.15.7/src/main/java/com/epam/ta/reportportal/core/launch/util/LaunchValidator.java
+    - ref: "service-api 6.0.0 StatusCodeMapping (FINISH_LAUNCH_NOT_ALLOWED -> 406)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/exception/rest/StatusCodeMapping.java#L78
+  note: On /api/v2 the check runs in the consumer; a second finish is answered 2xx and then discarded (RPF-ASYNC-002).
+
+- id: RPF-LAUNCH-004
+  title: "Finishing a launch closes its open items with the launch's end time"
+  statement: >-
+    When a launch is finished while items are still IN_PROGRESS, the server finishes them itself: open leaf
+    items get the status of the finish request (INTERRUPTED when it has none), the launch's endTime and a
+    status:interrupted attribute; open containers get PASSED or FAILED from their descendants. If any item
+    was closed this way, the launch status is computed from the root items and the status in the request is
+    not used.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: items_after_launch_finish
+      how: 'launch finished while an item was open: the item was stored INTERRUPTED'
+  evidence:
+    - ref: "service-api 6.0.0 FinishLaunchHandlerImpl (finishDescendants with the request status or INTERRUPTED)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/impl/FinishLaunchHandlerImpl.java#L95
+    - ref: "service-api 6.0.0 AbstractFinishHierarchyHandler.finishDescendants / finishItem"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/hierarchy/AbstractFinishHierarchyHandler.java#L163
+    - ref: "service-api 5.14.0 FinishLaunchHandlerImpl"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/launch/impl/FinishLaunchHandlerImpl.java

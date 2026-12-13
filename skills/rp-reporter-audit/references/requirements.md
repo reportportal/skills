@@ -2,9 +2,9 @@
 
 # ReportPortal reporter requirements: index
 
-Catalog version: 0.4.0
+Catalog version: 0.6.0
 
-75 requirements: 30 MUST, 44 SHOULD, 1 MAY.
+76 requirements: 30 MUST, 45 SHOULD, 1 MAY.
 The full text of each area (statement, rationale, how to check, evidence, known divergences)
 is in requirements-<area>.md, for example requirements-cfg.md. Read the area files one
 at a time.
@@ -90,16 +90,17 @@ capability the subject lacks is `not_applicable`, not failed.
 | RPI-LOG-001 | MUST | server-enforced | client, cli, agent |  | all | wire, static | Give every log a time and the launch UUID |
 | RPI-LOG-002 | MUST | server-enforced | client, cli, agent |  | all | wire, static | Send the log level as one of the named levels |
 | RPI-LOG-003 | SHOULD → MUST | proposed | client |  | all | wire, static | Send logs in batches |
-| RPI-LOG-004 | MUST | server-enforced | client |  | all | wire | Build the multipart log request the way the server reads it |
+| RPI-LOG-004 | MUST | server-enforced | client |  | all | wire, static | Build the multipart log request the way the server reads it |
 | RPI-LOG-005 | MUST | uniform-convention | client, cli, agent |  | all | wire, static | Deliver all logs before the launch is finished |
 | RPI-LOG-006 | SHOULD | uniform-convention | agent, cli |  | all | tree | Log the failure message and stack trace on the failed item |
 | RPI-LOG-007 | SHOULD → SHOULD | proposed | client |  | all | static | Offer all six built-in log levels |
+| RPI-LOG-008 | SHOULD → MUST | proposed | client |  | all | wire, static | Check the per-entry results of a multipart log response |
 | **LIMIT** | | | | | | | **Server limits and sanitization**: requirements-limit.md |
 | RPI-LIMIT-001 | MUST | server-enforced | client, cli, agent |  | all | wire, static | Cut launch and item names to the server limit before sending |
 | RPI-LIMIT-002 | SHOULD → MUST | proposed | client |  | all | static, wire | Count lengths in UTF-16 code units and never split a character |
 | RPI-LIMIT-003 | MUST | server-enforced | client, cli, agent |  | all | wire, static | Send at most 256 attributes per launch or item |
-| RPI-LIMIT-004 | SHOULD → SHOULD | proposed | client, cli, agent |  | all | wire, static | Cut attribute keys and values to 128 characters |
-| RPI-LIMIT-005 | SHOULD → SHOULD | proposed | client, cli, agent |  | >=26.1 | wire, static | Cut descriptions to what the server keeps |
+| RPI-LIMIT-004 | SHOULD → SHOULD | proposed | client, cli, agent |  | all | wire, static | Cut attribute keys and values on the reporter side (128 by convention; the server cuts at 512) |
+| RPI-LIMIT-005 | SHOULD → SHOULD | proposed | client, cli, agent |  | all | wire, static | Cut descriptions to what the server keeps |
 | RPI-LIMIT-006 | SHOULD → SHOULD | proposed | client, cli, agent |  | all | static, tree | Shorten identifiers with a hash, never by plain truncation |
 | RPI-LIMIT-007 | MUST | server-enforced | agent, cli |  | all | wire, static | Never send a uniqueId longer than 1024 characters |
 | **ASYNC** | | | | | | | **Asynchronous (v2) API semantics and ordering**: requirements-async.md |

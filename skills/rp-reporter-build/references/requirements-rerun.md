@@ -12,7 +12,7 @@ Part of the ReportPortal reporter requirements; the index is requirements.md.
 
 To rerun a launch a reporter MUST send the normal start-launch request with rerun true and, to pick a specific launch, rerunOf with its UUID. It MUST then use the id of the response as the launch UUID.
 
-*Why:* The server answers with the UUID of the launch it reran. The rerun guide says recent servers always return the UUID of the original launch, so a UUID the client generated beforehand is not a safe key for the items.
+*Why:* The id of the response is the UUID to use for the items of the run, but which UUID it is depends on the API. On /api/v2 it is always the UUID of the reopened launch and a uuid in the request is overwritten. On /api/v1 a client-sent uuid replaces the reopened launch's UUID (the launch is re-keyed: its old UUID then gives 404) and the response returns it; without one, the response carries the reopened launch's UUID. Items of the rerun that the server reuses likewise take the uuid of their start request, when it has one. Both were seen on 6.0.0. A UUID the client generated beforehand therefore happens to work on /api/v1 only; on /api/v2 items sent under it name a launch that does not exist, and they are answered 2xx and then dropped without an error.
 
 *How to check:* Grep for rerun, rerunOf, rerun_of. Pass: both are passed into the start request and the launch UUID is read from the response. Fail: the launch UUID is generated before the request and kept. Not applicable to a CLI or agent without a rerun setting (RPI-RERUN-003). A client library is always judged, on its start-launch request model.
 
@@ -22,6 +22,8 @@ To rerun a launch a reporter MUST send the normal start-launch request with reru
 
 - `option name` (read-in-source): rp.rerun / rp.rerun.of (Java), rp_rerun / rp_rerun_of (pytest), rerun / rerunOf (JS).
 
+*Server facts* (facts.md): RPF-RERUN-001 Rerun picks the launch by rerunOf, or the latest launch of the same name; none is 404; RPF-RERUN-002 Rerun response id: the reopened launch's UUID, except that /api/v1 re-keys the launch to a client-sent uuid; RPF-RERUN-004 Items of a rerun are matched to the old ones by test case hash; RPF-ASYNC-007 /api/v2 accepts items and logs for a launch that does not exist, then drops them
+
 ## RPI-RERUN-002
 
 **Fail visibly when the launch to rerun does not exist**
@@ -30,7 +32,7 @@ To rerun a launch a reporter MUST send the normal start-launch request with reru
 
 When the start of a rerun is answered with 404 LAUNCH_NOT_FOUND, the reporter SHOULD report that error to the user and report nothing. It SHOULD NOT start a new launch instead.
 
-*Why:* A silent fallback creates a new launch on a typo in the name, and the user compares against the wrong history.
+*Why:* A silent fallback creates a new launch on a typo in the name, and the user compares against the wrong history. The 404 does not come in every case: on /api/v1, and for a rerun by name on /api/v2, a missing launch is answered 404 on every version. A /api/v2 rerun with a rerunOf that does not exist is answered 404 only from service-api 6.0.0 (product release 26.1); up to 5.15.7 the server returns rerunOf as the launch UUID unchecked, the start fails later in the consumer and the items sent under that UUID are dropped without an error.
 
 *How to check:* Read the error handling of the start-launch call. Pass: the error is surfaced and no second start without rerun follows. Fail: a fallback to a plain start. Not applicable without a rerun setting (RPI-RERUN-003).
 
@@ -40,6 +42,8 @@ When the start of a rerun is answered with 404 LAUNCH_NOT_FOUND, the reporter SH
 
 - `other reporters` (unverified): What the Java, Python and JavaScript agents do on LAUNCH_NOT_FOUND was not checked.
 - `goRP` (read-in-source): The error of the start-launch call is returned and nothing else is started, in report test2json (internal/commands/reporter.go:746-749, PR #43 head dbf5974) and in report start-launch (internal/commands/report_steps.go:272-275); the README documents the 404. Not tested against a server.
+
+*Server facts* (facts.md): RPF-RERUN-001 Rerun picks the launch by rerunOf, or the latest launch of the same name; none is 404; RPF-RERUN-003 /api/v2 rerun: a missing launch is 404 at once from 6.0.0; before, only for a rerun by name; RPF-ASYNC-007 /api/v2 accepts items and logs for a launch that does not exist, then drops them
 
 ## RPI-RERUN-003
 

@@ -1,0 +1,99 @@
+# HTTP facts. Entry format: facts/SCHEMA.md.
+- id: RPF-HTTP-001
+  title: "Authentication: Authorization: Bearer with an API key or an access token"
+  statement: >-
+    The API is an OAuth2 resource server that reads the bearer token of the Authorization header. A token
+    that looks like a JWT is checked as an access token, any other value as an API key (6.0.0: three
+    base64url parts with a JWT header; 5.14.0: the JWT decoder accepts it).
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 SecurityConfiguration (oauth2ResourceServer with the custom manager resolver)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/configs/security/SecurityConfiguration.java#L115
+    - ref: "service-api 6.0.0 CustomAuthenticationManagerResolver.isJwt"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/configs/security/CustomAuthenticationManagerResolver.java#L83
+    - ref: "service-api 5.14.0 CustomAuthenticationManagerResolver"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/configs/utils/CustomAuthenticationManagerResolver.java
+    - ref: "service-api 5.15.7 CustomAuthenticationManagerResolver"
+      url: https://github.com/reportportal/service-api/blob/5.15.7/src/main/java/com/epam/ta/reportportal/core/configs/security/CustomAuthenticationManagerResolver.java
+    - ref: "service-api 5.15.7 ApiKeyAuthenticationProvider"
+      url: https://github.com/reportportal/service-api/blob/5.15.7/src/main/java/com/epam/ta/reportportal/core/configs/security/ApiKeyAuthenticationProvider.java
+    - ref: "service-api 6.0.0 CustomAuthenticationEntryPoint (401, body {error: invalid_token, error_description})"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/auth/CustomAuthenticationEntryPoint.java#L47
+    - ref: "service-api 5.14.0 CustomAuthenticationEntryPoint (same; set in SecurityConfiguration at 5.14.0 and 5.15.7 too)"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/auth/CustomAuthenticationEntryPoint.java#L46
+  note: >-
+    A token that fails authentication is answered by the entry point that SecurityConfiguration sets on the
+    resource server, CustomAuthenticationEntryPoint, at all three tags: 401 with the body
+    {"error": "invalid_token", "error_description": ...}, not the {errorCode, message} body of RPF-HTTP-002.
+    It is the only entry point configured, so a request without a token is expected to get the same 401;
+    neither case was run live.
+
+- id: RPF-HTTP-002
+  title: "Error responses: JSON with errorCode and message; status from a fixed mapping"
+  statement: >-
+    An error is answered with a JSON body {errorCode, message} (stackTrace is a field of the model too).
+    Request-model violations, unreadable JSON and missing multipart parts are 400 with errorCode 4001
+    (INCORRECT_REQUEST). Business errors carry their own errorCode and the HTTP status of a fixed mapping:
+    404 for the *_NOT_FOUND codes (4040 project, 4041 launch, 4043 item), 406 for the time-order and
+    state codes (40021, 40022, 40023, 40024, 40025), 403 for 4003 ACCESS_DENIED, 400 for 40016
+    BAD_REQUEST_ERROR and 40019; an error type without a mapping gives 500.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 ErrorRS (errorCode, message, stackTrace)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/infrastructure/rules/exception/ErrorRS.java#L47
+    - ref: "service-api 6.0.0 ErrorType (codes)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/infrastructure/rules/exception/ErrorType.java
+    - ref: "service-api 6.0.0 StatusCodeMapping"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/exception/rest/StatusCodeMapping.java
+    - ref: "service-api 6.0.0 ExceptionMappings"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/exception/ExceptionMappings.java#L56
+    - ref: "service-api 6.0.0 ReportPortalExceptionResolver (unmapped -> 500)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/exception/rest/ReportPortalExceptionResolver.java#L43
+    - ref: "commons 5.15.3 ErrorType and ErrorRS (used by service-api 5.15.7; 5.14.0 uses commons 5.14.1, same codes)"
+      url: https://github.com/reportportal/commons/blob/5.15.3/src/main/java/com/epam/reportportal/rules/exception/ErrorType.java
+    - ref: "service-api 5.14.0 StatusCodeMapping"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/exception/rest/StatusCodeMapping.java
+  note: The codes named here have the same numbers and HTTP statuses at the three tags.
+
+- id: RPF-HTTP-003
+  title: "Logs are not de-duplicated by uuid"
+  statement: >-
+    Sending the same log entry twice, with the same client uuid, stores it twice. Neither log handler looks
+    for an existing log with that uuid, and the unique constraint on the uuid column of the log table is
+    dropped by a migration.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 CreateLogHandlerImpl (v1: saves without a uuid lookup)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/log/impl/CreateLogHandlerImpl.java#L98
+    - ref: "service-api 6.0.0 LogMessageHandler (v2: saves without a uuid lookup)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/handler/LogMessageHandler.java#L129
+    - ref: "migrations 5.14.0 16_remove_unused_indexes (drops log_uuid_key)"
+      url: https://github.com/reportportal/migrations/blob/5.14.0/migrations/16_remove_unused_indexes.up.sql
+    - ref: "service-api 5.14.0 LogMessageHandler"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/reporting/async/handler/LogMessageHandler.java
+
+- id: RPF-HTTP-004
+  title: "Launch and item uuids are unique: a repeated start cannot create a second entity"
+  statement: >-
+    The uuid columns of launches and test items carry a unique constraint, so a start request repeated with
+    the same client-sent uuid cannot store a second launch or item. The repeated request fails in the
+    database instead of returning the existing entity.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "migrations 6.0.0 1_initialize_schema (launch.uuid and test_item.uuid NOT NULL UNIQUE)"
+      url: https://github.com/reportportal/migrations/blob/6.0.0/migrations/1_initialize_schema.up.sql
+    - ref: "service-api 6.0.0 TestItemBuilder.addStartItemRequest (uuid from the request)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/builders/TestItemBuilder.java#L69
+  note: >-
+    The status of that failure on /api/v1 was not traced (no mapping for the database exception was found,
+    which suggests 500); on /api/v2 the duplicate message fails in the consumer and is parked
+    (RPF-ASYNC-002). A rerun start (RPF-RERUN-002) is not covered by this. No migration up to tag 6.0.0 drops
+    these constraints.

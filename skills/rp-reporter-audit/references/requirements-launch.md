@@ -23,6 +23,8 @@ A start-launch request MUST carry a non-blank name and a startTime. A CLI or age
 - `goRP` (confirmed): start-launch --name and test2json --launchName / LAUNCH_NAME are not checked for blank: the flag is only Required (internal/commands/report_steps.go:26-28, PR #43 head dbf5974), and an explicitly empty value passes that check (run on a scratch build, which then stopped at 'host is not set'; no request was sent).
 - `agent-go-ginkgo` (read-in-source): An empty launch name is replaced with a default (rpagent/config.go:143-145), but a value from the environment is taken untrimmed (config.go:182-183), so RP_LAUNCH of spaces only is sent as a blank name (41651e9).
 
+*Server facts* (facts.md): RPF-LAUNCH-001 Start launch: name and startTime are required, on v1 and v2 alike; RPF-LAUNCH-002 Start launch answers with the launch UUID; a client-sent uuid is used as given; RPF-LIMIT-001 Launch name: 1 to 256 characters, else 400
+
 ## RPI-LAUNCH-002
 
 **Finish the launch the reporter started, once, after all its items**
@@ -36,6 +38,8 @@ A reporter that started a launch MUST finish it with exactly one finish-launch r
 *How to check:* Trace the end-of-run hook to the finish-launch call. Pass: it is reached on every normal exit path and only after the item finishes were sent. In a recorded run there is exactly one PUT launch/{uuid}/finish and it is the last reporting request.
 
 *Evidence:* [service-api FinishExecutionRQ.java (endTime required, allowed statuses)](https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/FinishExecutionRQ.java); [docs: Reporting developers guide](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md); [agent-go-ginkgo README.md](https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md)
+
+*Server facts* (facts.md): RPF-LAUNCH-003 Finish launch: endTime required; a launch can be finished only once; RPF-LAUNCH-004 Finishing a launch closes its open items with the launch's end time
 
 ## RPI-LAUNCH-003
 
@@ -75,6 +79,8 @@ Before it reports into an existing launch, an agent, or a CLI command that repor
 - `client-Python` (read-in-source): Sets use_own_launch = False and reports; no lookup was found in the client.
 - `agent-js-playwright` (read-in-source): Uses config.launchId without a lookup.
 - `goRP` (read-in-source): report append reads the launch once and fails on 404 with the UUID; the single-request commands (report start-test, log, finish-test) send without a lookup (internal/commands/report.go:232-262, PR #43 head dbf5974).
+
+*Server facts* (facts.md): RPF-ASYNC-007 /api/v2 accepts items and logs for a launch that does not exist, then drops them
 
 ## RPI-LAUNCH-005
 

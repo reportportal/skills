@@ -14,8 +14,11 @@
     applies it or offers it as a function the caller uses. Marking the cut with a trailing '...'
     inside the limit is recommended; it is recorded, not judged.
   rationale: >-
-    A longer name fails the request with 400. On the asynchronous API the item is then never created
-    and its whole subtree is lost without an error the user sees.
+    A longer name fails the request with 400 and the server does not shorten it, on /api/v1 and on
+    /api/v2 alike (the /api/v2 body is validated before the request is queued). The launch or item
+    is not created; a reporter that ignores the 400 and goes on under a UUID it generated itself
+    sends requests for an entity that does not exist, which /api/v2 answers 2xx and then drops
+    without an error.
   how_to_check: >-
     Grep for 1024, 256, truncate. Pass: both names go through a truncation with these limits on
     every path (in a library: the client does it, or exports the function and the limits). Report an
@@ -51,6 +54,7 @@
     - repo: agent-go-ginkgo
       note: "Items started through TestListener.Start (containers, specs, By() steps, fixtures) are cut to 1024 UTF-16 units with '...' (rpagent/test_listener.go:182, rpagent/limits.go:14-26). The launch name is sent as configured (cmd/ginkgo-rp/main.go:828), and the suite items, which the wrapper starts directly, bypass the cut (main.go:884-891) (41651e9)."
       confidence: read-in-source
+  facts: [RPF-LIMIT-001, RPF-LIMIT-002, RPF-ASYNC-001, RPF-ASYNC-007]
   issue: null
   status: draft
 
@@ -90,6 +94,7 @@
     - repo: client-java
       note: "String.length() counts UTF-16 units; substring can split a surrogate pair."
       confidence: read-in-source
+  facts: [RPF-LIMIT-003]
   issue: null
   status: draft
 
@@ -131,11 +136,12 @@
     - repo: agent-go-ginkgo
       note: "No cap: every entry of rp.attributes and every label of a spec and its containers is sent (41651e9)."
       confidence: read-in-source
+  facts: [RPF-LIMIT-004]
   issue: null
   status: draft
 
 - id: RPI-LIMIT-004
-  title: "Cut attribute keys and values to 128 characters"
+  title: "Cut attribute keys and values on the reporter side (128 by convention; the server cuts at 512)"
   level: SHOULD
   class: proposed
   target_level: SHOULD
@@ -144,17 +150,23 @@
   server: "all"
   verify: [wire, static]
   statement: >-
-    Attribute keys and values SHOULD be shortened to 128 characters by the reporter, with the cut
-    marked by '...'.
+    Attribute keys and values SHOULD be shortened by the reporter to 128 characters, with the cut
+    marked by '...'. 128 is not a server limit: the server accepts longer values and cuts them at
+    512 itself.
   rationale: >-
-    It is the limit the Java and Python clients apply by default. The request model has no maximum,
-    and the server was seen to cut longer values itself without an error, so a client-side cut is
-    what keeps the stored value predictable.
+    The request model sets no maximum. The server stores a key or value longer than 512 characters
+    cut to its first 512, with no mark and no error, and that cut can split a surrogate pair. A
+    reporter-side cut makes the cut visible and the stored value predictable. The value 128 is the
+    default of client-java and client-Python; it is proposed here so that the same attribute is
+    stored the same way whichever reporter sent it. Other reporters do not cut today (see the
+    divergences), which is why the entry is proposed.
   how_to_check: >-
-    Grep for 128, ATTRIBUTE_LENGTH_LIMIT, truncate_attributes, AttributeLengthLimit. Pass: keys and
-    values are cut to 128 by default. In a repository with a library and a CLI each is an entry
-    point: a library that offers the function passes its side, a CLI that does not call it fails its
-    side, and the two combine to Partial.
+    Grep for 128, 512, ATTRIBUTE_LENGTH_LIMIT, truncate_attributes, AttributeLengthLimit. Pass: keys
+    and values are cut to 128 by default and the cut is marked. Partial: they are cut by default at
+    another limit that is not above 512, or the cut is not marked; record the limit. Fail: no cut,
+    or a limit above 512 (the server's unmarked cut then decides). In a repository with a library
+    and a CLI each is an entry point: a library that offers the function passes its side, a CLI that
+    does not call it fails its side, and the two combine to Partial.
   evidence:
     - ref: "client-java LaunchImpl.java"
       url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
@@ -166,11 +178,12 @@
       url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/AttributeResource.java
   divergences:
     - repo: server
-      note: "goRP PR #49 records that service-api 6.0.0 (product release 26.1) cuts keys and values at 512 UTF-16 units silently and may split a surrogate pair there. The request model itself has no maximum."
+      note: "The server cuts keys and values at 512 UTF-16 units without an error at service-api 5.14.0, 5.15.7 and 6.0.0 (read in source; seen live on 6.0.0, product release 26.1) and may split a surrogate pair there. The request model itself has no maximum."
       confidence: confirmed
     - repo: client-javascript
       note: "No attribute truncation in the client sources read."
       confidence: read-in-source
+  facts: [RPF-LIMIT-005, RPF-LIMIT-003]
   issue: null
   status: draft
 
@@ -181,19 +194,22 @@
   target_level: SHOULD
   applies_to: [client, cli, agent]
   capability: null
-  server: ">=26.1"
+  server: "all"
   verify: [wire, static]
   statement: >-
     A reporter SHOULD shorten launch and item descriptions to 2048 characters itself, marking the
     cut, instead of leaving it to the server.
   rationale: >-
-    A longer description is not an error: the server keeps the beginning and drops the rest without
-    a sign. Text added at finish is appended to the text from the start and falls under the same
-    limit, so it can disappear completely.
+    A longer description is not an error: on every supported server (service-api 5.14.0, 5.15.7 and
+    6.0.0, product releases 25.1 to 26.1) the server keeps the first 2048 characters and drops the
+    rest without a sign. A description sent with finish-launch is appended to the stored one and the
+    result is cut again, so the appended text can disappear completely; a reporter that adds text
+    at launch finish keeps the sum within the limit. A description sent with finish-item replaces
+    the stored one.
   how_to_check: >-
     Grep for description truncation and its limit. Pass: both launch and item descriptions are cut,
-    at start and at finish. Record the limit used. A static audit judges this whatever server
-    versions the reporter says it supports. In a repository with a library and a CLI each is an
+    at start and at finish. Record the limit used, and whether a launch description sent at finish
+    takes the stored one into account. In a repository with a library and a CLI each is an
     entry point: a library that offers the function passes its side, a CLI that does not call it
     fails its side, and the two combine to Partial.
   evidence:
@@ -205,11 +221,12 @@
       url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/service/LaunchImpl.java
   divergences:
     - repo: server
-      note: "ValidationConstraints has MAX_LAUNCH_DESCRIPTION_LENGTH 2048 and MAX_DESCRIPTION_LENGTH 65536, but neither is a @Size on the start requests. goRP observed on service-api 6.0.0 (the API of product release 26.1) that item descriptions are also kept to 2048; older servers may keep more."
+      note: "ValidationConstraints has MAX_LAUNCH_DESCRIPTION_LENGTH 2048 and MAX_DESCRIPTION_LENGTH 65536, but neither is a @Size on the start requests. LaunchBuilder and TestItemBuilder cut both launch and item descriptions to 2048 at service-api 5.14.0, 5.15.7 and 6.0.0; goRP also observed it for items on 6.0.0."
       confidence: confirmed
     - repo: client-java
       note: "Cuts launch descriptions to 2048 and lets item descriptions of up to 65536 through."
       confidence: read-in-source
+  facts: [RPF-LIMIT-006]
   issue: null
   status: draft
 
@@ -256,6 +273,7 @@
     - repo: client-java / client-Python / client-javascript
       note: "Not checked."
       confidence: unverified
+  facts: [RPF-LIMIT-007, RPF-LIMIT-008]
   issue: null
   status: draft
 
@@ -273,8 +291,10 @@
     builds the value from test names bounds it before sending. How to shorten it, and what a client
     library offers for that, is RPI-LIMIT-006.
   rationale: >-
-    A uniqueId over 1024 characters fails the request; on the asynchronous API the item and
-    everything under it is then lost without an error the user sees. Paths of nested subtests and
+    A uniqueId over 1024 characters fails the request with 400, on /api/v2 too (the body is
+    validated before it is queued). The item is not created; a reporter that ignores the 400 and
+    goes on under a UUID it generated itself sends requests for an item that does not exist, which
+    /api/v2 answers 2xx and then drops without an error. Paths of nested subtests and
     parametrized names get that long. Split from RPI-ID-003 in catalog v0.2, so that a stable but
     unbounded uniqueId fails here and not there.
   how_to_check: >-
@@ -294,5 +314,6 @@
     - repo: goRP
       note: "report test2json and report append send uniqueId = <package>/<test path> at whatever length (internal/commands/reporter.go:528, PR #43 head dbf5974); BoundedID exists in pkg/gorp and the CLI does not call it. report start-test sends no uniqueId."
       confidence: read-in-source
+  facts: [RPF-LIMIT-007, RPF-ASYNC-001, RPF-ASYNC-007]
   issue: null
   status: draft

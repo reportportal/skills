@@ -23,6 +23,8 @@ Every test item, and every container that maps to code, SHOULD have a codeRef th
 - `agent-go-ginkgo` (read-in-source): codeRef is <file>:<line> relative to the module root, with no test name (rpagent/identity.go:111-115), so moving a spec inside its file changes it. History does not depend on it: the agent always sends a testCaseId derived from names (RPI-ID-002). Suite items carry no codeRef (41651e9).
 - `goRP` (read-in-source): Tests: codeRef is <import path>/<test path>, built from names only (internal/commands/reporter.go:529, 727, PR #43 head dbf5974). The suite of a package is started without codeRef (reporter.go:450-451). report start-test takes --code-ref from the user.
 
+*Server facts* (facts.md): RPF-ID-001 uniqueId and testCaseId are optional; the server fills them in
+
 ## RPI-ID-002
 
 **Keep testCaseId stable between runs and let the user override it**
@@ -43,6 +45,8 @@ The testCaseId of a test SHOULD be the same in every run of the same test with t
 - `goRP` (read-in-source): testCaseId, codeRef and uniqueId of the stream commands are all <import path>/<TestName>/<subtest>...; parameters are not appended, they are part of the subtest name (internal/commands/reporter.go:528-530, PR #43 head dbf5974). A go test stream has no place for an explicit ID; report start-test has --test-case-id (internal/commands/report_steps.go:328).
 - `agent-go-ginkgo` (read-in-source): testCaseId is <module>/<package dir> > containers > spec text (rpagent/identity.go:131-133); a table entry's parameters are part of it only through the entry text, and two specs with the same containers and text share one ID (the agent warns, identity.go:191). The user cannot give an explicit ID: rp.ref / TestReference() is sent as the attribute testReferenceId and does not replace it (rpagent/test_listener.go:209-213) (41651e9).
 
+*Server facts* (facts.md): RPF-ID-001 uniqueId and testCaseId are optional; the server fills them in; RPF-LIMIT-008 testCaseId over 1024 characters is shortened by the server with a hash of the rest
+
 ## RPI-ID-003
 
 **Send uniqueId only when it is the same for every attempt of a test**
@@ -56,6 +60,8 @@ A reporter MAY leave uniqueId out; the server then generates it. When it sends o
 *How to check:* Grep for uniqueId / unique_id. Pass: every entry point that sends one computes it from stable data only (the test path or a hash of it, for example). An entry point that sends no uniqueId is out of scope, not a passing side; not applicable when none sends it. Fail: built from a random UUID, a counter or a timestamp. The length is not judged here: an unbounded but stable uniqueId passes this entry and fails RPI-LIMIT-007.
 
 *Evidence:* [docs: Retries reporting](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/RetriesReporting.mdx); [service-api StartTestItemRQ.java (type, launchUuid, retry, retryOf, uniqueId, hasStats)](https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java)
+
+*Server facts* (facts.md): RPF-ID-001 uniqueId and testCaseId are optional; the server fills them in; RPF-RETRY-004 From 5.15.2: implicit grouping keeps the attempt with the latest start time; RPF-RETRY-005 5.14: a retry start needs a previous attempt; the later start time wins
 
 ## RPI-ID-004
 
@@ -75,3 +81,5 @@ Each instance of a parametrized or table-driven test SHOULD be reported with its
 
 - `goRP` (read-in-source): test2json has no parameter data; subtest names of the form key=value are parsed into parameters (PR #43).
 - `agent-go-ginkgo` (read-in-source): DescribeTable entries give parameters only when the entry description follows the key='value' form.
+
+*Server facts* (facts.md): RPF-ID-002 A parameter needs a key; a missing value is stored as NULL; RPF-ID-001 uniqueId and testCaseId are optional; the server fills them in

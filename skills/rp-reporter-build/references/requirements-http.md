@@ -22,6 +22,8 @@ Every API request MUST carry the header Authorization: Bearer <token>, where the
 
 - `goRP` (read-in-source): The header is written by golang.org/x/oauth2 (token.go, SetAuthHeader; v0.38.0 at the audited commit), installed as one transport for the hand-written and the generated client in pkg/gorp/client.go; a grep for Authorization or Bearer has no hit in the repository (goRP master 071f451 with PRs #43 and #48-#50 applied).
 
+*Server facts* (facts.md): RPF-HTTP-001 Authentication: Authorization: Bearer with an API key or an access token
+
 ## RPI-HTTP-002
 
 **Give every request a finite, configurable timeout**
@@ -87,6 +89,8 @@ Automatic retries SHOULD be limited to requests the server can tell from a new o
 - `goRP` (read-in-source): WithRetry repeats idempotent methods, and a start only when it has a client uuid and no rerun; log requests are never repeated (pkg/gorp/retry.go:279-341, PR #50 head a5d7fc1).
 - `server (logs)` (read-in-source): The log table was created with uuid UNIQUE (migration 1) and lost the constraint in migration 16 (log_uuid_key dropped; no later migration mentions it). LogMessageHandler and CreateLogHandlerImpl at service-api ed0129c save a log without looking for an existing one with the same uuid. Not tested against a running server; older service-api versions were not read.
 
+*Server facts* (facts.md): RPF-HTTP-003 Logs are not de-duplicated by uuid; RPF-HTTP-004 Launch and item uuids are unique: a repeated start cannot create a second entity
+
 ## RPI-HTTP-005
 
 **Return one error type with HTTP status, server error code and message**
@@ -106,6 +110,8 @@ A failed API call SHOULD give the caller one error type that carries the HTTP st
 - `goRP` (read-in-source): HTTPError for both the generated and the hand-written client (PR #33).
 - `client-java` (unverified): ReportPortalException carries the server's ErrorRS; not compared field by field.
 - `spec` (confirmed): The OpenAPI document declared errorCode as a string and had no 401 body; fixed upstream by service-api PR #2939.
+
+*Server facts* (facts.md): RPF-HTTP-002 Error responses: JSON with errorCode and message; status from a fixed mapping
 
 *Issue:* https://github.com/reportportal/service-api/pull/2939
 

@@ -37,6 +37,7 @@
     - repo: goRP
       note: "Tests: codeRef is <import path>/<test path>, built from names only (internal/commands/reporter.go:529, 727, PR #43 head dbf5974). The suite of a package is started without codeRef (reporter.go:450-451). report start-test takes --code-ref from the user."
       confidence: read-in-source
+  facts: [RPF-ID-001]
   issue: null
   status: draft
 
@@ -85,6 +86,7 @@
     - repo: agent-go-ginkgo
       note: "testCaseId is <module>/<package dir> > containers > spec text (rpagent/identity.go:131-133); a table entry's parameters are part of it only through the entry text, and two specs with the same containers and text share one ID (the agent warns, identity.go:191). The user cannot give an explicit ID: rp.ref / TestReference() is sent as the attribute testReferenceId and does not replace it (rpagent/test_listener.go:209-213) (41651e9)."
       confidence: read-in-source
+  facts: [RPF-ID-001, RPF-LIMIT-008]
   issue: null
   status: draft
 
@@ -117,6 +119,7 @@
     - ref: "service-api StartTestItemRQ.java (type, launchUuid, retry, retryOf, uniqueId, hasStats)"
       url: https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java
   divergences: []
+  facts: [RPF-ID-001, RPF-RETRY-004, RPF-RETRY-005]
   issue: null
   status: draft
 
@@ -155,5 +158,6 @@
     - repo: agent-go-ginkgo
       note: "DescribeTable entries give parameters only when the entry description follows the key='value' form."
       confidence: read-in-source
+  facts: [RPF-ID-002, RPF-ID-001]
   issue: null
   status: draft

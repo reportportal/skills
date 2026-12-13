@@ -1,0 +1,71 @@
+# STATUS facts. Entry format: facts/SCHEMA.md.
+- id: RPF-STATUS-001
+  title: "Finish status: one of eight values, any case; anything else is 400"
+  statement: >-
+    The status of a finish request (item or launch) must be one of PASSED, FAILED, STOPPED, SKIPPED,
+    INTERRUPTED, CANCELLED, INFO, WARN, compared without regard to case. Another value is rejected with 400
+    (errorCode 4001) before the request is queued, on /api/v2 too. The status may be left out.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 FinishExecutionRQ (status @In)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/FinishExecutionRQ.java#L58
+    - ref: "commons-reporting 5.15.3 FinishExecutionRQ (model used by service-api 5.15.7)"
+      url: https://github.com/reportportal/commons-reporting/blob/5.15.3/src/main/java/com/epam/ta/reportportal/ws/reporting/FinishExecutionRQ.java
+    - ref: "commons-reporting 5.14.0 InValidator (null is valid, equalsIgnoreCase)"
+      url: https://github.com/reportportal/commons-reporting/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/annotations/InValidator.java
+  note: The spelling is CANCELLED; CANCELED is rejected.
+
+- id: RPF-STATUS-002
+  title: "A STEP-level item finished without status is refused"
+  statement: >-
+    A finish-item request without status for an item whose type is on the step level (STEP and the
+    BEFORE_*/AFTER_* method, class, group and test hooks) is rejected with 400 (errorCode 40019,
+    AMBIGUOUS_TEST_ITEM_STATUS). Containers (SUITE, STORY, TEST, SCENARIO, BEFORE_SUITE, AFTER_SUITE) may omit
+    it; their status is then computed from the descendants.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 FinishTestItemHandlerImpl.verifyTestItem"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/FinishTestItemHandlerImpl.java#L245
+    - ref: "service-api 6.0.0 TestItemTypeEnum (levels)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/infrastructure/persistence/entity/enums/TestItemTypeEnum.java#L25
+    - ref: "service-api 6.0.0 StatusCodeMapping (AMBIGUOUS_TEST_ITEM_STATUS -> 400)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/exception/rest/StatusCodeMapping.java#L131
+
+- id: RPF-STATUS-003
+  title: "FAILED or SKIPPED without an issue gets To Investigate; NOT_ISSUE gets no issue"
+  statement: >-
+    When a counted item (hasStats true, not an earlier retry attempt) is finished FAILED or SKIPPED, the
+    server attaches the issue of the request; with no issue in the request it attaches To Investigate, and
+    with issue.issueType NOT_ISSUE (any case) it attaches none. This holds for SKIPPED whatever the launch
+    attributes say.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 FinishTestItemHandlerImpl.isIssueRequired / resolveIssue"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/FinishTestItemHandlerImpl.java#L344
+    - ref: "service-api 5.14.0 FinishTestItemHandlerImpl"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/item/impl/FinishTestItemHandlerImpl.java
+
+- id: RPF-STATUS-004
+  title: "The launch system attribute skippedIssue steers server-made SKIPPED statuses"
+  statement: >-
+    The server reads the system attribute skippedIssue of the launch in two places: when it closes open
+    items with SKIPPED (a parent or launch finished with SKIPPED) and when the status of a finished item is
+    changed to SKIPPED. In both it attaches To Investigate only when the attribute is present and true;
+    without the attribute no issue is attached. A normal finish-item request with SKIPPED does not consult it
+    (RPF-STATUS-003).
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 AbstractFinishHierarchyHandler.evaluateSkippedAttributeValue"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/hierarchy/AbstractFinishHierarchyHandler.java#L135
+    - ref: "service-api 6.0.0 ToSkippedStatusChangingStrategy (skippedIssue attribute)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/status/ToSkippedStatusChangingStrategy.java#L91
+    - ref: "service-api 5.14.0 ToSkippedStatusChangingStrategy"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/item/impl/status/ToSkippedStatusChangingStrategy.java

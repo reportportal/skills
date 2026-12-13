@@ -1,0 +1,90 @@
+# RERUN facts. Entry format: facts/SCHEMA.md.
+- id: RPF-RERUN-001
+  title: "Rerun picks the launch by rerunOf, or the latest launch of the same name; none is 404"
+  statement: >-
+    A start-launch request with rerun true reopens an existing launch instead of creating one: the launch
+    whose UUID is rerunOf, or, without rerunOf, the latest launch with the same name in the project. When
+    there is no such launch the request fails with 404 (errorCode 4041, LAUNCH_NOT_FOUND). The reopened launch
+    is set IN_PROGRESS, its description is replaced by the one in the request and the attributes of the
+    request are added.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 RerunHandlerImpl.handleLaunch"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/rerun/RerunHandlerImpl.java#L91
+    - ref: "service-api 5.14.0 RerunHandlerImpl.handleLaunch (rerunOf looked up by UUID only)"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/launch/rerun/RerunHandlerImpl.java#L93
+  note: >-
+    Up to 5.15.7 rerunOf is looked up by UUID alone; from 6.0.0 only within the project of the request. On
+    /api/v2 the lookup is partly synchronous, see RPF-RERUN-003.
+
+- id: RPF-RERUN-002
+  title: "Rerun response id: the reopened launch's UUID, except that /api/v1 re-keys the launch to a client-sent uuid"
+  statement: >-
+    On /api/v2 the start-launch response of a rerun always carries the UUID of the reopened launch; a uuid in
+    the request is overwritten and the launch keeps its UUID. On /api/v1 the response carries the reopened
+    launch's UUID only when the request has no uuid; when it has one, the stored launch is re-keyed to that
+    uuid and the response returns it: the launch is then found by the sent uuid, and its original UUID gives
+    404.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: both
+      probe: rerun_uuid
+      how: 'rerun of a finished launch with a client-sent uuid: v1 answered with the sent uuid, the launch was readable by it (rerun true, IN_PROGRESS) and the original UUID gave 404; v2 answered with the original UUID, the launch was readable by it and the sent uuid gave 404'
+  evidence:
+    - ref: "service-api 6.0.0 RerunHandlerImpl.handleLaunch (request uuid replaces the launch uuid)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/rerun/RerunHandlerImpl.java#L107
+    - ref: "service-api 6.0.0 LaunchStartProducer (v2: uuid set to the rerun launch's UUID)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/producer/LaunchStartProducer.java#L58
+    - ref: "service-api 5.14.0 RerunHandlerImpl"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/launch/rerun/RerunHandlerImpl.java#L106
+  note: Either way the id of the response is the UUID to use for the items of the run.
+
+- id: RPF-RERUN-003
+  title: "/api/v2 rerun: a missing launch is 404 at once from 6.0.0; before, only for a rerun by name"
+  statement: >-
+    On /api/v2 the launch to rerun is resolved before the request is queued. From 6.0.0 both forms (rerunOf
+    and by name) answer 404 LAUNCH_NOT_FOUND at once when the launch does not exist. Up to 5.15.7 a rerun by
+    name does the same, but a given rerunOf is returned as the launch UUID without being checked; a wrong
+    rerunOf then fails only in the consumer.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 RerunHandlerImpl.getRerunLaunchUuid"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/rerun/RerunHandlerImpl.java#L113
+    - ref: "service-api 5.15.7 RerunHandlerImpl.getRerunLaunchUuid (returns rerunOf unchecked)"
+      url: https://github.com/reportportal/service-api/blob/5.15.7/src/main/java/com/epam/ta/reportportal/core/launch/rerun/RerunHandlerImpl.java#L111
+
+- id: RPF-RERUN-004
+  title: "Items of a rerun are matched to the old ones by test case hash"
+  statement: >-
+    In a reopened launch a root item is matched to an existing root item with the same test case hash and
+    name, and a child with hasStats true to an existing child with the same test case hash under the same
+    parent. A matched root item, and a matched child that has children, is reused (set IN_PROGRESS, its
+    non-system attributes replaced). A matched child without children is not reused: the new item is created
+    and grouped with it as a retry. Unmatched items are created
+    as usual; children with hasStats false are never matched. A matched child that has children is reused
+    only when its name also equals the request's; otherwise the server looks for another child with the same
+    hash, parent and name, and creates a new item when there is none. A reused item takes the uuid of the
+    request when the request has one (the response returns it), and keeps its old UUID otherwise.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 RerunHandlerImpl.handleRootItem"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/rerun/RerunHandlerImpl.java#L128
+    - ref: "service-api 6.0.0 RerunHandlerImpl.handleChildItem"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/rerun/RerunHandlerImpl.java#L147
+    - ref: "service-api 6.0.0 RerunHandlerImpl.updateRootItem (request uuid set on the reused item)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/rerun/RerunHandlerImpl.java#L224
+    - ref: "service-api 5.15.7 RerunHandlerImpl (same item matching and updateRootItem)"
+      url: https://github.com/reportportal/service-api/blob/5.15.7/src/main/java/com/epam/ta/reportportal/core/launch/rerun/RerunHandlerImpl.java
+    - ref: "service-api 5.14.0 RerunHandlerImpl"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/launch/rerun/RerunHandlerImpl.java
+  note: The test case hash comes from testCaseId when given, else from codeRef and parameters (RPF-ID-001).

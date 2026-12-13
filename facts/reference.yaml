@@ -1,0 +1,9 @@
+# service-api versions every fact is read at, one per supported product line
+# (see facts/versions.yaml). A fact whose `server` range covers one of these
+# must list it in `read_at`. When a new product line ships, add its
+# service-api version here; `render_catalog.py --check` then lists every fact
+# that has to be re-read (or narrowed) for it.
+reference_tags:
+  - 5.14.0   # 25.1
+  - 5.15.7   # 26.0
+  - 6.0.0    # 26.1

@@ -12,7 +12,7 @@ Part of the ReportPortal reporter requirements; the index is requirements.md.
 
 A start-item request MUST carry a non-blank name, a startTime, a launchUuid and a type that is one of: SUITE, STORY, TEST, SCENARIO, STEP, BEFORE_CLASS, BEFORE_GROUPS, BEFORE_METHOD, BEFORE_SUITE, BEFORE_TEST, AFTER_CLASS, AFTER_GROUPS, AFTER_METHOD, AFTER_SUITE, AFTER_TEST. A CLI or agent that takes the name or the launch UUID from the framework, from its input or from the user MUST NOT pass a blank one on: it puts a fallback name in its place, or refuses the item.
 
-*Why:* All four are validated by the server. On the asynchronous API a rejected item is not created and everything reported under it is lost.
+*Why:* All four are validated by the server, and a request that misses one is answered 400 on /api/v1 and on /api/v2 alike: the /api/v2 body is validated before the request is queued. The item is not created. A reporter that ignores the 400 and goes on under a UUID it generated itself sends children, logs and finishes for an item that does not exist; on /api/v2 those are answered 2xx and then dropped without an error.
 
 *How to check:* Find the item type enum and the start-item builder. Pass: only these type values can reach the wire and none of the four fields can be empty on any path (a client library: it offers the type constants or a parse function, and the caller fills the fields). Partial: a blank name or launch UUID can reach the wire only from an input that was made empty on purpose or that the usual tools do not produce (an unnamed test such as It(""), an explicit --name '' or --launch-uuid '', an event stream without the package name), and nothing replaces or refuses it; name the trigger in the note. Fail: a type string of the framework reaches the wire unmapped, or one of the four fields is empty in ordinary use (for example a name built from a value that is often absent).
 
@@ -23,6 +23,8 @@ A start-item request MUST carry a non-blank name, a startTime, a launchUuid and 
 - `agent-go-ginkgo` (read-in-source): An unnamed It("") or Describe("") is started with a blank name: boundedName only shortens. Suite names have a fallback (the directory name) and By() steps with an empty text are skipped (41651e9).
 - `goRP` (confirmed): report start-test: an explicitly empty --name or --launch-uuid passes the Required check and is sent (probe on a scratch build). Stream commands: the suite name is the Package of the event with no fallback (internal/commands/reporter.go:447-449, PR #43 head dbf5974), so a stream made by 'go tool test2json' without -p gives a suite with a blank name; 'go test -json' always sets it. In the library the type is a free string of the generated model, with TestItemTypes and ParseItemType offered.
 
+*Server facts* (facts.md): RPF-ITEM-001 Start item: name, startTime, launchUuid and a known type are required, on v1 and v2 alike; RPF-ASYNC-001 /api/v2 answers after queueing: validated body, a UUID, nothing stored yet; RPF-ASYNC-007 /api/v2 accepts items and logs for a launch that does not exist, then drops them
+
 ## RPI-ITEM-002
 
 **Start children under a started parent and finish them before the parent**
@@ -31,7 +33,7 @@ A start-item request MUST carry a non-blank name, a startTime, a launchUuid and 
 
 A child item MUST be started under the UUID of its parent (POST item/{parentUuid}) only after the start of the parent was sent. Every started item MUST be finished, and a parent MUST be finished after its children. That holds also for an item whose outcome never arrives while the reporter goes on running (the unit or the input ended first, or the framework reports no outcome for this kind of item): the reporter finishes it itself before it finishes the parent, or it does not start an item for it. A reporter process that is killed is RPI-FIN-003.
 
-*Why:* The server does not refuse finishing a parent whose children are in progress: it closes the open descendants itself, with the parent's status (or INTERRUPTED) and the parent's end time (FinishTestItemHandlerImpl, finishDescendants). So the child's own outcome, end time and logs tied to its finish are lost, and on /api/v2 a child finish that arrives later is dropped. An item that is never finished stays in progress until the launch is closed and then gets the launch's finish time.
+*Why:* The server does not refuse finishing a parent whose children are in progress: it closes the open descendants itself, with the status of the parent's finish request (INTERRUPTED when it has none) and the parent's end time. A child finish that arrives later is not dropped: on /api/v1 and /api/v2 it is applied, so the child gets its own status and end time. But the parent's status, and a launch status computed from it, are not recomputed: a parent finished PASSED stays PASSED over a FAILED child, and the launch is PASSED while its statistics count a failure. The tree is inconsistent. An item that is never finished stays in progress until the launch is finished and is then closed with the launch's end time.
 
 *How to check:* Read how item starts and finishes are ordered (promise chains, a stack of open items, a queue). Pass: a child start waits for its parent's start, finishes go innermost first, and every start has a finish on all paths, including failure and skip. In a recorded run no item is left without a finish. A reporter that replays a stream of test events is also fed three streams: one in which a unit ends while a test is running (a package that fails on a timeout or a panic), one that ends in the middle of a test, and one with items for which the framework emits no outcome event at all (go test -json -bench emits 'run' for a benchmark and no result event). It must finish every item it started. Partial: every test for which the framework reports an outcome is finished, but items left open by such streams are not. Fail: a test with a reported outcome is left without a finish, or a parent is finished before its children. Which status an item without an outcome gets is not judged here: INTERRUPTED when its unit failed or the input ended (RPI-STATUS-005, RPI-FIN-003), never PASSED by assumption (RPI-STATUS-002); record what the reporter does for the rest. In stateful clients (client-java, client-javascript) this ordering lives in the client: audit it there for the agents built on it.
 
@@ -43,15 +45,17 @@ A child item MUST be started under the UUID of its parent (POST item/{parentUuid
 - `goRP` (confirmed): report test2json finishes a test only on its own pass, fail or skip event (internal/commands/reporter.go:246-251, PR #43 head dbf5974). The package result finishes the suite only (reporter.go:887) and a clean end of input goes straight to finish-launch (reporter.go:313). So a test left open by go test -timeout, by a panic in another test or by an early end of input gets no finish, and neither does any benchmark: go test -json -bench (go1.27.4) emits 'run' and no result event for it, while the suite and the launch are finished PASSED. Seen in probes with real streams.
 - `agent-go-ginkgo` (read-in-source): Every outcome Ginkgo reports ends in a finish. A worker that is killed (second signal, crash) leaves its open spec item to the server, and a container is finished only when a spec under it wrote its result record (41651e9).
 
+*Server facts* (facts.md): RPF-ITEM-002 Finishing a parent closes its open descendants with the parent's status and end time; RPF-ITEM-003 A finish for an item that is already finished is applied, not refused (v1); RPF-ITEM-004 On /api/v2, a child finish that arrives after its parent was finished; RPF-LAUNCH-004 Finishing a launch closes its open items with the launch's end time
+
 ## RPI-ITEM-003
 
 **Report a test case as a STEP item with statistics**
 
 **SHOULD** · uniform-convention · applies to agent, cli · server all · verify tree, static
 
-The unit the framework counts as one test (a test method, a spec, a scenario step in step-level BDD reporting) SHOULD be reported as an item of type STEP with hasStats true. Its containers (file, class, suite, describe block) are SUITE or TEST items above it. A test that itself contains tests (a Go test with subtests) is a counted test and a container at once and may be a STEP that holds STEPs. A CLI command that starts one item of any type SHOULD use STEP as its default type and in its documented example of a test case.
+The unit the framework counts as one test (a test method, a spec, a scenario step in step-level BDD reporting) SHOULD be reported as an item of type STEP with hasStats true. Its containers (file, class, suite, describe block) are SUITE or TEST items above it. A test that itself contains tests (a Go test with subtests) is a container: it may be a STEP that holds STEPs, but only its leaf subtests are counted as executions, not the test itself. A CLI command that starts one item of any type SHOULD use STEP as its default type and in its documented example of a test case.
 
-*Why:* Launch statistics, the step view, history and retries all work on STEP items. Tests reported as TEST or SUITE show up as containers with no executions counted.
+*Why:* Launch statistics, the step view, history and retries all work on STEP items. From service-api 5.15.2 (product release 26.0.3) only a leaf STEP with hasStats true is counted as an execution: tests reported as TEST, SCENARIO or SUITE show up with no executions counted. Before that (the 25.1 line, 25.2 and 26.0 up to 26.0.2) TEST and SCENARIO leaves were counted too, so a reporter that relies on it loses its counts on an upgrade. On every line only leaves are counted: an item with children that have statistics is a container, also when it is a STEP.
 
 *How to check:* Run one passing test and read the launch back, or read the start-item call for tests. Pass: the test is a STEP with hasStats true (or absent), its ancestors are SUITE/TEST or, for nested tests, STEP. Partial: the run or stream path reports tests as STEP, but a generic start-item command defaults to another type or its documented example reports a test case as another type. Fail: leaf tests have another type by default on the run or stream path. A deprecated switch that restores an old layout is recorded, not judged.
 
@@ -61,6 +65,8 @@ The unit the framework counts as one test (a test method, a spec, a scenario ste
 
 - `goRP` (read-in-source): Stream commands: a test is a STEP with statistics under a SUITE per package; a test with subtests is a STEP that holds STEPs (internal/commands/reporter.go:451, 497, 527-528, PR #43 head dbf5974). The old layout (flat TEST items) is behind the deprecated --legacy-test-items. report start-test defaults to --type TEST (internal/commands/report_steps.go:70-71) and the README example reports a test case as TEST.
 - `BDD agents` (unverified): Whether a scenario or its steps are the STEP level differs between Cucumber-style agents; not compared yet.
+
+*Server facts* (facts.md): RPF-ITEM-005 Execution statistics count leaf STEP items with hasStats only (from 5.15.2); RPF-ITEM-006 Before 5.15.2: TEST, SCENARIO and STEP leaves are counted
 
 ## RPI-ITEM-004
 
@@ -75,6 +81,8 @@ A step inside a test that the framework does not count as a test (a named step, 
 *How to check:* Grep for hasStats / has_stats. Pass: step items are started with hasStats false under the test item. Fail: steps are started as ordinary STEP items with statistics. For a CLI or a client library the capability is its own, not the framework's: judge the flag or call that reports a step (a has-stats switch, for example), also when the framework behind a stream has no steps.
 
 *Evidence:* [docs: Reporting developers guide](https://github.com/reportportal/docs/blob/358aa77ddef26e8f0d455174f31aecf731b4f499/docs/developers-and-api/ReportingDevelopersGuide.md); [service-api StartTestItemRQ.java (type, launchUuid, retry, retryOf, uniqueId, hasStats)](https://github.com/reportportal/service-api/blob/ed0129cd655fd94513e091583902490452c11eec/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java); [agent-js-playwright reporter.ts](https://github.com/reportportal/agent-js-playwright/blob/479a0116789b648c3c4f182b62662a3434bd3783/src/reporter.ts)
+
+*Server facts* (facts.md): RPF-ITEM-005 Execution statistics count leaf STEP items with hasStats only (from 5.15.2); RPF-ITEM-006 Before 5.15.2: TEST, SCENARIO and STEP leaves are counted; RPF-ITEM-007 Under a nested step (hasStats false) every child must also have hasStats false
 
 ## RPI-ITEM-005
 
@@ -94,6 +102,8 @@ A framework hook or fixture that is reported as its own item SHOULD use the matc
 
 - `agent-go-ginkgo` (read-in-source): Only failed suite-level nodes (BeforeSuite / AfterSuite and the Synchronized variants) become items, typed BEFORE_SUITE / AFTER_SUITE with the failure as an ERROR log (rpagent/suite_fixtures.go:45-46, 124-126, 150). Passing hooks are never reported and there is no option for it. A failing BeforeEach, AfterEach or BeforeAll is the failure of the spec it broke (41651e9).
 - `other agents` (unverified): Whether passing hooks are reported at all, and under which option, differs per agent; the Java, Python and JavaScript agents were not compared.
+
+*Server facts* (facts.md): RPF-ITEM-005 Execution statistics count leaf STEP items with hasStats only (from 5.15.2); RPF-ITEM-006 Before 5.15.2: TEST, SCENARIO and STEP leaves are counted
 
 ## RPI-ITEM-006
 

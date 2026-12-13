@@ -23,6 +23,8 @@ Every attribute sent MUST have a non-blank value: the reporter drops an attribut
 - `goRP` (read-in-source): ParseAttributes turns 'key:' and an empty --attr into an attribute with an empty value (internal/commands/util.go:46-63, master 071f451), in every command that takes --attr; the library's TruncateAttributes does not drop empty values either.
 - `agent-go-ginkgo` (read-in-source): rp.attributes / RP_ATTRIBUTES: 'key:' gives a key with an empty value, only an empty key is checked (rpagent/config.go:196-199), a lone ':' gives a tag with an empty value (config.go:202-204), and the wrapper sends every parsed attribute (cmd/ginkgo-rp/main.go:835-836). The README's own CI example is RP_ATTRIBUTES="build:$BUILD_ID;env:ci" (README.md:64). Item attributes from labels are trimmed and empty ones dropped (rpagent/ginkgo_helpers.go:135-136) (41651e9).
 
+*Server facts* (facts.md): RPF-ATTR-001 An attribute value must not be blank; one bad attribute fails the whole request
+
 ## RPI-ATTR-002
 
 **Add the system attribute agent with name and version to the launch**

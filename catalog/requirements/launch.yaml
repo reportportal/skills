@@ -36,6 +36,7 @@
     - repo: agent-go-ginkgo
       note: "An empty launch name is replaced with a default (rpagent/config.go:143-145), but a value from the environment is taken untrimmed (config.go:182-183), so RP_LAUNCH of spaces only is sent as a blank name (41651e9)."
       confidence: read-in-source
+  facts: [RPF-LAUNCH-001, RPF-LAUNCH-002, RPF-LIMIT-001]
   issue: null
   status: draft
 
@@ -66,6 +67,7 @@
     - ref: "agent-go-ginkgo README.md"
       url: https://github.com/reportportal/agent-go-ginkgo/blob/41651e9bbc9f42e67af6fcee9c9202fbdbfc8da8/README.md
   divergences: []
+  facts: [RPF-LAUNCH-003, RPF-LAUNCH-004]
   issue: null
   status: draft
 
@@ -157,6 +159,7 @@
     - repo: goRP
       note: "report append reads the launch once and fails on 404 with the UUID; the single-request commands (report start-test, log, finish-test) send without a lookup (internal/commands/report.go:232-262, PR #43 head dbf5974)."
       confidence: read-in-source
+  facts: [RPF-ASYNC-007]
   issue: null
   status: draft
 

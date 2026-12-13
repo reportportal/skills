@@ -1,0 +1,186 @@
+# ASYNC facts. Entry format: facts/SCHEMA.md.
+- id: RPF-ASYNC-001
+  title: "/api/v2 answers after queueing: validated body, a UUID, nothing stored yet"
+  statement: >-
+    On /api/v2 the server checks the project access and validates the request body, then publishes the
+    request to its message queue and answers: a start request with the UUID (the client's uuid, or one it
+    generates), before the launch or item exists in the database. On /api/v1 the start response also carries
+    the UUID, after the entity was saved.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: 'blank item name, a 1025-character name and an empty attribute value were answered 400 on /api/v2; a valid item sent after them (positive control) was answered 201 and readable at once'
+  evidence:
+    - ref: "service-api 6.0.0 ItemStartProducer (provideItemUuid, publish, return the uuid)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/producer/ItemStartProducer.java#L54
+    - ref: "service-api 6.0.0 TestItemAsyncController (@Validated body)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/controller/TestItemAsyncController.java#L77
+    - ref: "service-api 5.14.0 ItemStartProducer"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/reporting/async/producer/ItemStartProducer.java
+  note: >-
+    So on /api/v2 the request-model rules (required fields, lengths, statuses, attribute values) still give a
+    400 to the client; only the rules checked by the handlers (time order, parents, launch state, retries)
+    fail later, see RPF-ASYNC-002.
+
+- id: RPF-ASYNC-002
+  title: "/api/v2 consumer failures: not-found errors are retried for about 18 minutes, all others are parked"
+  statement: >-
+    When a queued /api/v2 request fails in the consumer, the client has already had its 2xx answer. A failure
+    with LAUNCH_NOT_FOUND, TEST_SUITE_NOT_FOUND or TEST_ITEM_NOT_FOUND is put back after a delay, up to 20
+    times (6 x 0.5 s, 5 x 5 s, then 2 min each), and is then moved to a parking-lot queue. Any other failure
+    (time order, finish not allowed, bad request, a database error) goes to the parking-lot queue at once.
+    A parked request is not applied; the parking-lot queue keeps it for 7 days by default.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 ReportingErrorHandler (retryable types, max-count 20, parking lot)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/exception/ReportingErrorHandler.java#L49
+    - ref: "service-api 6.0.0 ReportingTopologyConfiguration (TTL 500 ms, 5 s, 120 s; parking lot TTL 7 days)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/config/ReportingTopologyConfiguration.java#L132
+    - ref: "service-api 5.14.0 ReportingErrorHandler (same logic)"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/reporting/async/exception/ReportingErrorHandler.java
+  note: >-
+    The retry count and the parking-lot TTL are settings (reporting.retry.max-count,
+    reporting.parkingLot.ttl.days); the values above are the defaults in source. Nothing tells the client
+    about a parked request.
+
+- id: RPF-ASYNC-003
+  title: "/api/v2 needs launchUuid on finish-item (and start-item, log); /api/v1 finish-item ignores it"
+  statement: >-
+    On /api/v2 a finish-item request without launchUuid is rejected with 400 (errorCode 40016,
+    BAD_REQUEST_ERROR); the value is the routing key that keeps the messages of one launch in order. The same
+    holds for start-item (where the model already requires it) and log entries. On /api/v1 finish-item does
+    not read launchUuid; the item's launch is found from the item.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 ItemFinishProducer (Launch UUID should not be null or empty)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/producer/ItemFinishProducer.java#L58
+    - ref: "service-api 6.0.0 FinishTestItemRQ (launchUuid without constraint)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/FinishTestItemRQ.java#L44
+    - ref: "service-api 6.0.0 FinishTestItemHandlerImpl.retrieveLaunch (v1: launch from the item)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/FinishTestItemHandlerImpl.java#L222
+    - ref: "service-api 5.14.0 ItemFinishProducer"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/reporting/async/producer/ItemFinishProducer.java
+
+- id: RPF-ASYNC-004
+  title: "Child start earlier than its parent: 406 on v1, parked on v2"
+  statement: >-
+    A child item whose startTime is earlier than its parent's startTime, or a root item whose startTime is
+    earlier than the launch's, is refused with 406 (errorCode 40025, CHILD_START_TIME_EARLIER_THAN_PARENT) on
+    /api/v1. On /api/v2 the request is answered 2xx and the message is parked (RPF-ASYNC-002): the item is
+    not created, and everything later reported under it fails as well.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: child_start_before_parent
+      how: 'child start 60 s before its parent -> 406 (40025)'
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: 'root item start 60 s before the launch start -> 201; a valid item sent after it (positive control) was readable at once, the early item was still not readable 5 s later'
+  evidence:
+    - ref: "service-api 6.0.0 StartTimeConditionValidator"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/validator/parent/StartTimeConditionValidator.java#L34
+    - ref: "service-api 6.0.0 StartTestItemHandlerImpl.validate (root item against the launch start)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/StartTestItemHandlerImpl.java#L195
+    - ref: "service-api 6.0.0 StatusCodeMapping (CHILD_START_TIME_EARLIER_THAN_PARENT -> 406)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/exception/rest/StatusCodeMapping.java#L74
+    - ref: "service-api 5.14.0 StartTimeConditionValidator"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/item/validator/parent/StartTimeConditionValidator.java
+  note: >-
+    Children reported under a parked item fail with TEST_ITEM_NOT_FOUND, are retried (RPF-ASYNC-002) and are
+    parked too. Equal times are allowed.
+
+- id: RPF-ASYNC-005
+  title: "Launch finish earlier than launch start: 406 on v1, parked on v2"
+  statement: >-
+    A finish-launch request whose endTime is earlier than the launch's startTime is refused with 406
+    (errorCode 40021, FINISH_TIME_EARLIER_THAN_START_TIME) on /api/v1; on /api/v2 it is answered 2xx and
+    parked, so the launch stays IN_PROGRESS.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: launch_finish_before_start
+      how: launch finish 60 s before its start -> 406 (40021)
+  evidence:
+    - ref: "service-api 6.0.0 LaunchValidator.validate"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/util/LaunchValidator.java#L67
+    - ref: "service-api 5.15.7 LaunchValidator"
+      url: https://github.com/reportportal/service-api/blob/5.15.7/src/main/java/com/epam/ta/reportportal/core/launch/util/LaunchValidator.java
+  note: Only the launch is checked this way; launch end versus the end times of its items is not compared.
+
+- id: RPF-ASYNC-006
+  title: "Item endTime is not compared with startTime; the stored duration can be negative"
+  statement: >-
+    A finish-item request whose endTime is earlier than the item's startTime is accepted on /api/v1 and
+    /api/v2. The server stores the endTime as given and computes the duration as (endTime - startTime) in
+    seconds, which is then negative; the database column has no check against it.
+  server: all
+  status: verified-live
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: both
+      probe: item_end_before_start
+      how: 'item finished with endTime 60 s before its startTime: answered 200 (v1) / accepted (v2), stored PASSED with that endTime, 60 s before startTime'
+  evidence:
+    - ref: "service-api 6.0.0 FinishTestItemHandlerImpl.processItemResults (endTime set, no check)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/FinishTestItemHandlerImpl.java#L218
+    - ref: "service-api 6.0.0 TestItemBuilder.addDuration (MILLIS.between(start, end) / 1000)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/builders/TestItemBuilder.java#L162
+    - ref: "migrations 6.0.0 1_initialize_schema (test_item_results.duration DOUBLE PRECISION, no constraint)"
+      url: https://github.com/reportportal/migrations/blob/6.0.0/migrations/1_initialize_schema.up.sql
+    - ref: "service-api 5.14.0 TestItemBuilder"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/converter/builders/TestItemBuilder.java
+  note: >-
+    The live run (item_end_before_start) read back the stored endTime only; the negative duration rests on
+    the source reading. How the UI and widgets show it was not looked at. The same holds for items the server closes with the parent's end time
+    (RPF-ITEM-002) when that end time is earlier than the child's start.
+
+- id: RPF-ASYNC-007
+  title: "/api/v2 accepts items and logs for a launch that does not exist, then drops them"
+  statement: >-
+    On /api/v2 a start-item, finish-item or log request that names an unknown launch (or parent item) is
+    answered 2xx; the consumer fails with a not-found error, retries for about 18 minutes and then parks the
+    request (RPF-ASYNC-002). Nothing is stored and no error reaches the client.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 StartTestItemHandlerImpl.startRootItem (LAUNCH_NOT_FOUND)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/StartTestItemHandlerImpl.java#L93
+    - ref: "service-api 6.0.0 ReportingErrorHandler (not-found errors retried, then parked)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/exception/ReportingErrorHandler.java#L49
+
+- id: RPF-ASYNC-008
+  title: "/api/v1 saves a log after answering"
+  statement: >-
+    On /api/v1 a log request is answered with the log's UUID while the log row, its message and its
+    attachment are written in the background; a failure there is only written to the server log. The
+    item/launch lookup and the project check still happen before the answer.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 CreateLogHandlerImpl.createLog (CompletableFuture.supplyAsync)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/log/impl/CreateLogHandlerImpl.java#L127
+    - ref: "service-api 5.14.0 CreateLogHandlerImpl"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/core/log/impl/CreateLogHandlerImpl.java#L109

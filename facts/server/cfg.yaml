@@ -1,0 +1,82 @@
+# CFG facts: what the server does with connection settings. Entry format: facts/SCHEMA.md.
+- id: RPF-CFG-001
+  title: "Project in the URL path: lower-cased, then matched against the project key (6.0.0) or name (5.x)"
+  statement: >-
+    The reporting endpoints take the project as a path segment (/api/v1/{project}/..., /api/v2/{project}/...).
+    The server lower-cases that segment and then looks it up: against the project name up to 5.15.7, and
+    against the project key from 6.0.0. Upper and lower case in the value therefore make no difference.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 ProjectExtractor.extractMembershipDetails (normalizeId, then lookup by key)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/util/ProjectExtractor.java#L68
+    - ref: "service-api 6.0.0 ProjectUserRepositoryCustomImpl (WHERE project.key = ...)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/infrastructure/persistence/dao/ProjectUserRepositoryCustomImpl.java#L55
+    - ref: "service-api 6.0.0 EntityUtils.normalizeId (toLowerCase)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/infrastructure/persistence/commons/EntityUtils.java#L83
+    - ref: "service-api 5.15.7 ProjectExtractor.extractProjectDetails (lookup by name)"
+      url: https://github.com/reportportal/service-api/blob/5.15.7/src/main/java/com/epam/ta/reportportal/util/ProjectExtractor.java#L70
+    - ref: "commons-dao 5.15.8 (used by service-api 5.15.7) ProjectUserRepositoryCustomImpl (WHERE project.name = ...)"
+      url: https://github.com/reportportal/commons-dao/blob/5.15.8/src/main/java/com/epam/ta/reportportal/dao/ProjectUserRepositoryCustomImpl.java#L31
+    - ref: "service-api 5.14.0 LaunchController (path variable projectName)"
+      url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/controller/LaunchController.java
+  note: >-
+    The routing is established in source. What source does not show is how the key of a project relates to
+    its display name, in particular for projects carried over from 5.x by the 6.0.0 migration; that part is
+    RPF-CFG-002.
+
+- id: RPF-CFG-002
+  title: "On 6.0.0 only the project key addresses the project; its slug and display name do not"
+  statement: >-
+    On a 6.0.0 server the project segment of a reporting path must be the project key. A project created on
+    6.0.0 gets the key <organization slug>.<project slug> (for example my-organization.skills-probes); the
+    project slug alone and the display name are refused. Renaming the project does not change the key.
+  server: ">=6.0.0"
+  status: verified-live
+  read_at: [6.0.0]
+  verified_live:
+    - service_api: 6.0.0
+      date: '2026-12-13'
+      api: v1
+      probe: project_name_vs_key
+      how: 'as an administrator, project key my-organization.skills-probes, slug skills-probes: GET /api/v1/<key>/launch -> 200; /api/v1/skills-probes/launch (the slug, at that time also the display name) -> 404 ''Project ... not found''. Then, by hand, the display name was changed to "Skills Probes Sandbox": the key stayed the same and still answered 200, the display name (as typed or lower-cased, URL-encoded) -> 404'
+  evidence:
+    - ref: "service-api 6.0.0 ProjectUserRepositoryCustomImpl (lookup by project.key only)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/infrastructure/persistence/dao/ProjectUserRepositoryCustomImpl.java#L55
+    - ref: "service-api 6.0.0 OrganizationProjectHandlerImpl.createProject (projectKey = organization slug + '.' + project slug)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/project/impl/OrganizationProjectHandlerImpl.java#L165
+    - ref: "service-api 6.0.0 ProjectRepository.updateProjectName / updateProjectSlug (UPDATE of name or slug only, key untouched)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/infrastructure/persistence/dao/ProjectRepository.java#L59
+    - ref: "service-api 6.0.0 UserResource.AssignedProject (projectKey, projectSlug, projectName of the current user's projects)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/model/user/UserResource.java#L94
+  note: >-
+    Checked as an administrator (404); a normal user gets 403 per RPF-CFG-003. In service-api source a slug
+    change updates the slug column only (ProjectService.updateProjectSlug), so the key would then no longer
+    equal <organization slug>.<project slug>; that was not run, and database triggers were not checked. The
+    API returns the actual key as projectKey (the current user, GET /api/v1/users, lists it for every
+    assigned project). Where the UI shows the key was not
+    checked. Not checked either: how a project migrated from 5.x is keyed.
+- id: RPF-CFG-003
+  title: "Unknown or foreign project: 403 for a normal user, 404 only for an administrator"
+  statement: >-
+    When the project in the path does not exist or the user is not a member of it, a non-administrator gets
+    403 (errorCode 4003, ACCESS_DENIED). Only an administrator account gets 404 (errorCode 4040,
+    PROJECT_NOT_FOUND) for a project that does not exist.
+  server: all
+  status: read-in-source
+  read_at: [5.14.0, 5.15.7, 6.0.0]
+  evidence:
+    - ref: "service-api 6.0.0 Permissions.ALLOWED_TO_EDIT_PROJECT (hasPermission on the lower-cased path value, or admin)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/auth/permissions/Permissions.java#L41
+    - ref: "service-api 6.0.0 ProjectExtractor (ACCESS_DENIED for members, PROJECT_NOT_FOUND on the admin path)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/util/ProjectExtractor.java#L68
+    - ref: "service-api 5.15.7 Permissions.ALLOWED_TO_REPORT"
+      url: https://github.com/reportportal/service-api/blob/5.15.7/src/main/java/com/epam/ta/reportportal/auth/permissions/Permissions.java#L35
+    - ref: "service-api 6.0.0 StatusCodeMapping (ACCESS_DENIED -> 403, PROJECT_NOT_FOUND -> 404)"
+      url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/exception/rest/StatusCodeMapping.java
+  note: >-
+    The @PreAuthorize expression is evaluated before the handler (BaseProjectPermission throws ACCESS_DENIED
+    when the user has no membership for that path value), so a normal user is stopped there with 403. A
+    member without the needed role (6.0.0: project EDITOR or organization MANAGER) gets 403 as well. A
+    reporter that maps 404 to "wrong project" misses the common case.
