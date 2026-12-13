@@ -52,6 +52,9 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/reportportal/reportportal/${{ matrix.product }}/docker-compose.yml" \
             -o "$RUNNER_TEMP/rp/docker-compose.yml"
           cd "$RUNNER_TEMP/rp"
+          # Bitnami removed its free images from Docker Hub in 2025; releases up to 25.1
+          # still name them, and the same tags are kept under bitnamilegacy/.
+          sed -i -E 's#image: (docker\.io/)?bitnami/#image: bitnamilegacy/#' docker-compose.yml
           docker compose --profile core pull --quiet
           docker compose --profile core up -d   # migrations exits when done, so no --wait; bootstrap polls the API
 
