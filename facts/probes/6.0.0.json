@@ -1,0 +1,490 @@
+{
+  "probes": {
+    "attachment_part_name": {
+      "accepted": 2,
+      "all_readable": true,
+      "probe": "attachment_part_name",
+      "sent": {
+        "attachment": [
+          201,
+          {
+            "responses": [
+              {}
+            ]
+          }
+        ],
+        "file": [
+          201,
+          {
+            "responses": [
+              {}
+            ]
+          }
+        ]
+      },
+      "stored_has_binary": {
+        "part attachment": true,
+        "part file": true
+      }
+    },
+    "child_start_before_parent": {
+      "probe": "child_start_before_parent",
+      "v1": [
+        406,
+        40025,
+        "Start time of child  item should be same or later than start time  of the parent item/launch '<n>' ['<time>'] ['<time>']"
+      ]
+    },
+    "item_end_before_start": {
+      "probe": "item_end_before_start",
+      "v1": {
+        "finish": [
+          200,
+          "TestItem with ID = '<uuid>' successfully finished."
+        ],
+        "finish_applied": true,
+        "stored": {
+          "status": "PASSED"
+        }
+      },
+      "v2": {
+        "finish": [
+          200,
+          "Accepted finish request for test item ID = <uuid>"
+        ],
+        "finish_applied": true,
+        "stored": {
+          "status": "PASSED"
+        }
+      }
+    },
+    "items_after_launch_finish": {
+      "launch_finish": 200,
+      "new_item_after_finish": [
+        201,
+        {
+          "status": "IN_PROGRESS"
+        }
+      ],
+      "open_item_after_launch_finish": {
+        "status": "INTERRUPTED"
+      },
+      "probe": "items_after_launch_finish"
+    },
+    "launch_finish_before_start": {
+      "probe": "launch_finish_before_start",
+      "v1": [
+        406,
+        40021,
+        "Finish time '<time>' is earlier than start time '<time>' for resource with ID '<n>'"
+      ]
+    },
+    "limits": {
+      "attribute_600_chars": {
+        "start": 201,
+        "stored_key_len": 512,
+        "stored_value_len": 512
+      },
+      "attribute_empty_value": 400,
+      "attributes_257": 400,
+      "item_name_1025": 400,
+      "launch_name_257": 400,
+      "probe": "limits",
+      "unique_id_1025": 400
+    },
+    "log_level_filter": {
+      "accepted": 3,
+      "all_readable": true,
+      "filter.eq.level=error": [
+        200,
+        [
+          "error"
+        ]
+      ],
+      "filter.gte.level=40000": [
+        200,
+        [
+          "bogus"
+        ]
+      ],
+      "filter.gte.level=error": [
+        200,
+        [
+          "bogus",
+          "error"
+        ]
+      ],
+      "filter.gte.level=info": [
+        200,
+        [
+          "bogus",
+          "error",
+          "info"
+        ]
+      ],
+      "filter.in.level=error,unknown": [
+        200,
+        [
+          "bogus"
+        ]
+      ],
+      "probe": "log_level_filter",
+      "stored_level": {
+        "bogus": "unknown",
+        "error": "error",
+        "info": "info"
+      }
+    },
+    "log_levels": {
+      "accepted": 6,
+      "all_readable": true,
+      "probe": "log_levels",
+      "readable": 6,
+      "sent_status": {
+        "1": 400,
+        "40000": 201,
+        "TRACE": 201,
+        "WARNING": 201,
+        "trace": 201,
+        "verbose": 201,
+        "warn": 201
+      },
+      "stored_level": {
+        "40000": "unknown",
+        "TRACE": "trace",
+        "WARNING": "unknown",
+        "trace": "trace",
+        "verbose": "unknown",
+        "warn": "warn"
+      }
+    },
+    "parent_finish_with_open_child": {
+      "probe": "parent_finish_with_open_child",
+      "v1": {
+        "child_after_late_finish": {
+          "status": "FAILED"
+        },
+        "child_after_parent_finish": {
+          "status": "PASSED"
+        },
+        "child_changed_by_late_finish": true,
+        "late_child_finish": [
+          200,
+          "TestItem with ID = '<uuid>' successfully finished."
+        ],
+        "launch_status": "PASSED",
+        "parent_after_late_finish": {
+          "statistics": {
+            "defects": {
+              "to_investigate": {
+                "ti001": 1,
+                "total": 1
+              }
+            },
+            "executions": {
+              "failed": 1,
+              "total": 1
+            }
+          },
+          "status": "PASSED"
+        },
+        "parent_finish": 200
+      },
+      "v2": {
+        "child_after_late_finish": {
+          "status": "FAILED"
+        },
+        "child_after_parent_finish": {
+          "status": "PASSED"
+        },
+        "child_changed_by_late_finish": true,
+        "late_child_finish": [
+          200,
+          "Accepted finish request for test item ID = <uuid>"
+        ],
+        "launch_status": "PASSED",
+        "parent_after_late_finish": {
+          "statistics": {
+            "defects": {
+              "to_investigate": {
+                "ti001": 1,
+                "total": 1
+              }
+            },
+            "executions": {
+              "failed": 1,
+              "total": 1
+            }
+          },
+          "status": "PASSED"
+        },
+        "parent_finish": 200
+      }
+    },
+    "project_name_vs_key": {
+      "display_name": {
+        "message": "Project 'skills-probes' not found. Did you use correct project name?",
+        "same_string_as": [
+          "slug"
+        ],
+        "status": 404,
+        "value": "skills-probes"
+      },
+      "key": {
+        "message": null,
+        "same_string_as": [],
+        "status": 200,
+        "value": "my-organization.skills-probes"
+      },
+      "probe": "project_name_vs_key",
+      "project_info": {
+        "organization": null,
+        "projectKey": "my-organization.skills-probes",
+        "projectName": "skills-probes",
+        "projectSlug": "skills-probes"
+      },
+      "slug": {
+        "message": "Project 'skills-probes' not found. Did you use correct project name?",
+        "same_string_as": [
+          "display_name"
+        ],
+        "status": 404,
+        "value": "skills-probes"
+      }
+    },
+    "rerun_uuid": {
+      "probe": "rerun_uuid",
+      "v1": {
+        "answer_is_original": false,
+        "answer_is_sent_uuid": true,
+        "first_finished_before_rerun": true,
+        "first_readable": true,
+        "get_by_original_uuid": {
+          "http": 404
+        },
+        "get_by_sent_uuid": {
+          "http": 200,
+          "rerun": true,
+          "status": "IN_PROGRESS"
+        },
+        "rerun_status": 201,
+        "rerun_visible": true,
+        "stored_uuid_is": "sent"
+      },
+      "v2": {
+        "answer_is_original": true,
+        "answer_is_sent_uuid": false,
+        "first_finished_before_rerun": true,
+        "first_readable": true,
+        "get_by_original_uuid": {
+          "http": 200,
+          "rerun": true,
+          "status": "IN_PROGRESS"
+        },
+        "get_by_sent_uuid": {
+          "http": 404
+        },
+        "rerun_status": 201,
+        "rerun_visible": true,
+        "stored_uuid_is": "original"
+      }
+    },
+    "retry_chain": {
+      "finish_only_retry": {
+        "attempts": [
+          {
+            "hasRetries": null,
+            "n": 1,
+            "path": null,
+            "retries": 0,
+            "retryOf": null,
+            "status": "FAILED"
+          },
+          {
+            "hasRetries": null,
+            "n": 2,
+            "path": null,
+            "retries": 0,
+            "retryOf": null,
+            "status": "FAILED"
+          },
+          {
+            "hasRetries": null,
+            "n": 3,
+            "path": "<n>.<n>",
+            "retries": 2,
+            "retryOf": null,
+            "status": "PASSED"
+          }
+        ],
+        "finish_status": [
+          200,
+          200,
+          200
+        ],
+        "launch_executions": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "finish_repeats_retry": {
+        "attempts": [
+          {
+            "hasRetries": null,
+            "n": 1,
+            "path": null,
+            "retries": 0,
+            "retryOf": null,
+            "status": "FAILED"
+          },
+          {
+            "hasRetries": null,
+            "n": 2,
+            "path": null,
+            "retries": 0,
+            "retryOf": null,
+            "status": "FAILED"
+          },
+          {
+            "hasRetries": null,
+            "n": 3,
+            "path": "<n>.<n>",
+            "retries": 2,
+            "retryOf": null,
+            "status": "PASSED"
+          }
+        ],
+        "finish_status": [
+          200,
+          200,
+          200
+        ],
+        "launch_executions": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "finish_repeats_stale_retryOf": {
+        "attempts": [
+          {
+            "hasRetries": null,
+            "n": 1,
+            "path": null,
+            "retries": 0,
+            "retryOf": null,
+            "status": "FAILED"
+          },
+          {
+            "hasRetries": null,
+            "n": 2,
+            "path": "<n>.<n>",
+            "retries": 1,
+            "retryOf": null,
+            "status": "FAILED"
+          },
+          {
+            "hasRetries": null,
+            "n": 3,
+            "path": "<n>.<n>",
+            "retries": 0,
+            "retryOf": null,
+            "status": "PASSED"
+          }
+        ],
+        "finish_status": [
+          200,
+          200,
+          200
+        ],
+        "launch_executions": {
+          "failed": 1,
+          "passed": 1,
+          "total": 2
+        }
+      },
+      "probe": "retry_chain",
+      "start_only": {
+        "attempts": [
+          {
+            "hasRetries": null,
+            "n": 1,
+            "path": null,
+            "retries": 0,
+            "retryOf": null,
+            "status": "FAILED"
+          },
+          {
+            "hasRetries": null,
+            "n": 2,
+            "path": "<n>.<n>",
+            "retries": 1,
+            "retryOf": null,
+            "status": "FAILED"
+          },
+          {
+            "hasRetries": null,
+            "n": 3,
+            "path": "<n>.<n>",
+            "retries": 0,
+            "retryOf": null,
+            "status": "PASSED"
+          }
+        ],
+        "finish_status": [
+          200,
+          200,
+          200
+        ],
+        "launch_executions": {
+          "failed": 1,
+          "passed": 1,
+          "total": 2
+        }
+      }
+    },
+    "root_retry": {
+      "probe": "root_retry",
+      "retryOf_only_on_root": [
+        201,
+        null,
+        {
+          "path": "<n>",
+          "status": "PASSED"
+        }
+      ],
+      "retry_true_on_root": [
+        400,
+        40016,
+        "Error in handled Request. Please, check specified parameters: 'Root test item can't be a retry.'"
+      ]
+    },
+    "v2_invalid_body": {
+      "blank_item_name": {
+        "message": "Incorrect Request. [Field 'name' should not contain only white spaces and shouldn't be empty. Field 'name' should have size from '<n>' to '<n>'.] ",
+        "status": 400,
+        "stored": null
+      },
+      "empty_attribute_value": {
+        "message": "Incorrect Request. [Field 'attributes[].value' should have size from '<n>' to '<n>'.] [Field 'attributes[].value' should not contain only white spaces and shouldn't be empty.]",
+        "status": 400,
+        "stored": null
+      },
+      "item_name_1025": {
+        "message": "Incorrect Request. [Field 'name' should have size from '<n>' to '<n>'.] ",
+        "status": 400,
+        "stored": null
+      },
+      "positive_control": {
+        "readable": true,
+        "status": 201
+      },
+      "probe": "v2_invalid_body",
+      "start_before_launch": {
+        "message": null,
+        "status": 201,
+        "stored": false
+      }
+    }
+  },
+  "service_api": "6.0.0"
+}
