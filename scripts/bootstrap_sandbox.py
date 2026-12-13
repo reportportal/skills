@@ -61,13 +61,14 @@ def wait_ready(base: str, timeout: float) -> None:
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
-            status, body = call(base, "GET", "/api/info")
-            if status == 200 and body:
+            status, body = call(base, "GET", "/api/health")
+            if status == 200 and isinstance(body, dict) and body.get("status") == "UP":
+                print(f"API healthy after {timeout - (deadline - time.time()):.0f} s")
                 return
         except OSError:
             pass
         time.sleep(5)
-    sys.exit(f"error: {base}/api/info did not answer within {timeout:.0f} s")
+    sys.exit(f"error: {base}/api/health was not UP within {timeout:.0f} s")
 
 
 def login(base: str, password: str) -> str:

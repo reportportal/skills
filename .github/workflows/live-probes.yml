@@ -48,10 +48,10 @@ jobs:
             -o "$RUNNER_TEMP/rp/docker-compose.yml"
           cd "$RUNNER_TEMP/rp"
           docker compose --profile core pull --quiet
-          docker compose --profile core up -d --wait --wait-timeout 900
+          docker compose --profile core up -d   # migrations exits when done, so no --wait; bootstrap polls the API
 
       - name: Create the probe project and API key
-        run: python3 scripts/bootstrap_sandbox.py --endpoint http://localhost:8080 --env-file "$RUNNER_TEMP/rp.env"
+        run: python3 scripts/bootstrap_sandbox.py --endpoint http://localhost:8080 --env-file "$RUNNER_TEMP/rp.env" --timeout 900
 
       - name: Run the probes
         run: |
