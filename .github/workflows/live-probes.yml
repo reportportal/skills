@@ -1,0 +1,81 @@
+name: Live probes
+
+# Start a throwaway ReportPortal from the official docker-compose.yml of a
+# release (profile "core": no analyzer, no OpenSearch), run
+# scripts/probe_server.py against it, and keep the observations as an
+# artifact. No secret is involved: the admin password is generated per run
+# and the instance is gone when the job ends.
+
+on:
+  pull_request:
+    paths:
+      - scripts/probe_server.py
+      - scripts/bootstrap_sandbox.py
+      - .github/workflows/live-probes.yml
+  schedule:
+    - cron: "47 6 * * 1"   # Mondays, after facts-watch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: ReportPortal ${{ matrix.product }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        product: ["26.1"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Generate the admin password
+        run: |
+          pw=$(openssl rand -hex 16)
+          echo "::add-mask::$pw"
+          echo "RP_INITIAL_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
+
+      - name: Start ReportPortal ${{ matrix.product }} (profile core)
+        run: |
+          mkdir -p "$RUNNER_TEMP/rp"
+          curl -fsSL "https://raw.githubusercontent.com/reportportal/reportportal/${{ matrix.product }}/docker-compose.yml" \
+            -o "$RUNNER_TEMP/rp/docker-compose.yml"
+          cd "$RUNNER_TEMP/rp"
+          docker compose --profile core pull --quiet
+          docker compose --profile core up -d --wait --wait-timeout 900
+
+      - name: Create the probe project and API key
+        run: python3 scripts/bootstrap_sandbox.py --endpoint http://localhost:8080 --env-file "$RUNNER_TEMP/rp.env"
+
+      - name: Run the probes
+        run: |
+          set -a; . "$RUNNER_TEMP/rp.env"; set +a
+          python3 scripts/probe_server.py --sandbox > "$RUNNER_TEMP/probes-${{ matrix.product }}.json"
+          python3 - "$RUNNER_TEMP/probes-${{ matrix.product }}.json" >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print(f"### ReportPortal ${{ matrix.product }}: {d.get('server')}\n")
+          for name, result in d["probes"].items():
+              ok = "error" not in result
+              print(f"- {'✅' if ok else '❌'} `{name}`" + ("" if ok else f": {result['error']}"))
+          EOF
+
+      - name: Keep the observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probes-${{ matrix.product }}
+          path: ${{ runner.temp }}/probes-${{ matrix.product }}.json
+          if-no-files-found: warn
+
+      - name: Server logs on failure
+        if: failure()
+        run: |
+          cd "$RUNNER_TEMP/rp" && docker compose --profile core ps
+          docker compose --profile core logs --tail 200 api jobs migrations
