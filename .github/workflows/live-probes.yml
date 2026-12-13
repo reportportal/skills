@@ -55,6 +55,9 @@ jobs:
           # Bitnami removed its free images from Docker Hub in 2025; releases up to 25.1
           # still name them, and the same tags are kept under bitnamilegacy/.
           sed -i -E 's#image: (docker\.io/)?bitnami/#image: bitnamilegacy/#' docker-compose.yml
+          # Traefik 2.x (releases up to 25.1) talks Docker API 1.24, which current Docker
+          # refuses (minimum 1.40), so the gateway routes nothing. Use the Traefik that 26.x ships.
+          sed -i -E 's#image: traefik:v2[^ ]*#image: traefik:v3.7.19#' docker-compose.yml
           docker compose --profile core pull --quiet
           docker compose --profile core up -d   # migrations exits when done, so no --wait; bootstrap polls the API
 
