@@ -47,14 +47,13 @@ def call(base: str, method: str, path: str, *, token: str | None = None, json_bo
     req = urllib.request.Request(base + path, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            text = resp.read().decode()
-            return resp.status, json.loads(text) if text else None
+            status, text = resp.status, resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as err:
-        text = err.read().decode("utf-8", "replace")
-        try:
-            return err.code, json.loads(text)
-        except ValueError:
-            return err.code, text[:200]
+        status, text = err.code, err.read().decode("utf-8", "replace")
+    try:
+        return status, json.loads(text) if text else None
+    except ValueError:  # an HTML page from the gateway while the API is still starting
+        return status, text[:200]
 
 
 def wait_ready(base: str, timeout: float) -> None:
