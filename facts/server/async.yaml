@@ -15,6 +15,16 @@
       api: v2
       probe: v2_invalid_body
       how: 'blank item name, a 1025-character name and an empty attribute value were answered 400 on /api/v2; a valid item sent after them (positive control) was answered 201 and readable at once'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): blank item name, a 1025-character name and an empty attribute value were answered 400 on /api/v2; a valid item sent after them (positive control) was answered 201 and readable at once'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): blank item name, a 1025-character name and an empty attribute value were answered 400 on /api/v2; a valid item sent after them (positive control) was answered 201 and readable at once'
   evidence:
     - ref: "service-api 6.0.0 ItemStartProducer (provideItemUuid, publish, return the uuid)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/producer/ItemStartProducer.java#L54
@@ -91,6 +101,26 @@
       api: v2
       probe: v2_invalid_body
       how: 'root item start 60 s before the launch start -> 201; a valid item sent after it (positive control) was readable at once, the early item was still not readable 5 s later'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: child_start_before_parent
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): child start 60 s before its parent -> 406 (40025)'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): root item start 60 s before the launch start -> 201; a valid item sent after it (positive control) was readable at once, the early item was still not readable 5 s later'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: child_start_before_parent
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): child start 60 s before its parent -> 406 (40025)'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): root item start 60 s before the launch start -> 201; a valid item sent after it (positive control) was readable at once, the early item was still not readable 5 s later'
   evidence:
     - ref: "service-api 6.0.0 StartTimeConditionValidator"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/validator/parent/StartTimeConditionValidator.java#L34
@@ -119,6 +149,16 @@
       api: v1
       probe: launch_finish_before_start
       how: launch finish 60 s before its start -> 406 (40021)
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: launch_finish_before_start
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): launch finish 60 s before its start -> 406 (40021)'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: launch_finish_before_start
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): launch finish 60 s before its start -> 406 (40021)'
   evidence:
     - ref: "service-api 6.0.0 LaunchValidator.validate"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/launch/util/LaunchValidator.java#L67
@@ -141,6 +181,16 @@
       api: both
       probe: item_end_before_start
       how: 'item finished with endTime 60 s before its startTime: answered 200 (v1) / accepted (v2), stored PASSED with that endTime, 60 s before startTime'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: both
+      probe: item_end_before_start
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): item finished with endTime 60 s before its startTime: answered 200 (v1) / accepted (v2), stored PASSED with that endTime, 60 s before startTime'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: both
+      probe: item_end_before_start
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): item finished with endTime 60 s before its startTime: answered 200 (v1) / accepted (v2), stored PASSED with that endTime, 60 s before startTime'
   evidence:
     - ref: "service-api 6.0.0 FinishTestItemHandlerImpl.processItemResults (endTime set, no check)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/FinishTestItemHandlerImpl.java#L218

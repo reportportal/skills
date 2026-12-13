@@ -43,6 +43,11 @@
       api: v1
       probe: log_levels
       how: 'levels stored: trace, TRACE -> trace; warn -> warn; WARNING, verbose, 40000 -> unknown; ''1'' -> 400'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: log_levels
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): levels stored: trace, TRACE -> trace; warn -> warn; WARNING, verbose, 40000 -> unknown; ''1'' -> 400'
   evidence:
     - ref: "service-api 6.0.0 SaveLogRQ (level @Size(3..16), @Pattern)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/SaveLogRQ.java#L69
@@ -69,8 +74,14 @@
     numeric string is stored as that number (values below 5000 as 5000); anything else, and a missing level,
     is stored as UNKNOWN, 60000.
   server: "<5.15.0"
-  status: read-in-source
+  status: verified-live
   read_at: [5.14.0]
+  verified_live:
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: log_levels
+      how: 'levels stored: trace, TRACE -> TRACE; warn -> WARN; WARNING, verbose -> UNKNOWN; "40000" -> ERROR; "1" -> 201, stored TRACE (below 5000). Names come back upper-case on this line, lower-case from 5.15.0'
   evidence:
     - ref: "commons-reporting 5.14.0 SaveLogRQ (level without size or pattern; used by service-api 5.14.0)"
       url: https://github.com/reportportal/commons-reporting/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/reporting/SaveLogRQ.java#L65
@@ -78,7 +89,9 @@
       url: https://github.com/reportportal/service-api/blob/5.14.0/src/main/java/com/epam/ta/reportportal/ws/converter/builders/LogFullBuilder.java#L41
     - ref: "commons-dao 5.14.2 LogLevel.toCustomLogLevel (name, else Integer.parseInt, else UNKNOWN)"
       url: https://github.com/reportportal/commons-dao/blob/5.14.2/src/main/java/com/epam/ta/reportportal/entity/enums/LogLevel.java#L61
-  note: Only 5.14.0 was read in full; the end of the range is where git history shows the switch (RPF-LOG-002).
+  note: >-
+    Only 5.14.0 was read in full; the end of the range is where git history shows the switch (RPF-LOG-002).
+    On this line the API returns level names upper-case (TRACE, WARN); from 5.15.0 they come back lower-case.
 
 - id: RPF-LOG-004
   title: "How logs stored as UNKNOWN (60000) behave in level filters (from 5.15.0)"
@@ -95,6 +108,11 @@
       api: v1
       probe: log_level_filter
       how: 'logs info, error, bogus (stored as unknown): filter.eq.level=error -> error; filter.gte.level=error -> bogus, error; filter.gte.level=info -> all three; filter.gte.level=40000 -> bogus only; filter.in.level=error,unknown -> bogus only'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: log_level_filter
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): logs info, error, bogus (stored as unknown): filter.eq.level=error -> error; filter.gte.level=error -> bogus, error; filter.gte.level=info -> all three; filter.gte.level=40000 -> bogus only; filter.in.level=error,unknown -> bogus only'
   evidence:
     - ref: "service-api 6.0.0 LogFilterPreparator (level filter value resolved to a number, operator kept)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/commons/querygen/LogFilterPreparator.java#L100
@@ -149,6 +167,16 @@
       api: v1
       probe: attachment_part_name
       how: 'one batch with the attachment in a part named file and one in a part named attachment: both 201, both logs stored with their binary'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: attachment_part_name
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): one batch with the attachment in a part named file and one in a part named attachment: both 201, both logs stored with their binary'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: attachment_part_name
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): one batch with the attachment in a part named file and one in a part named attachment: both 201, both logs stored with their binary'
   evidence:
     - ref: "service-api 6.0.0 ControllerUtils.getUploadedFiles (iterates all parts, ignores the part name)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/util/ControllerUtils.java#L106

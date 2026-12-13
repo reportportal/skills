@@ -36,6 +36,16 @@
       api: both
       probe: parent_finish_with_open_child
       how: 'parent finished PASSED while its child was open, on v1 and v2: the child was stored PASSED with the parent''s endTime'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: both
+      probe: parent_finish_with_open_child
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): parent finished PASSED while its child was open, on v1 and v2: the child was stored PASSED with the parent''s endTime'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: both
+      probe: parent_finish_with_open_child
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): parent finished PASSED while its child was open, on v1 and v2: the child was stored PASSED with the parent''s endTime'
   evidence:
     - ref: "service-api 6.0.0 FinishTestItemHandlerImpl.processParentItemResult (finishDescendants)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/FinishTestItemHandlerImpl.java#L282
@@ -60,6 +70,16 @@
       api: v1
       probe: parent_finish_with_open_child
       how: 'a FAILED finish for a child already closed (PASSED) by its parent''s finish was answered 200 and applied: the child ended FAILED with its own endTime'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: parent_finish_with_open_child
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): a FAILED finish for a child already closed (PASSED) by its parent''s finish was answered 200 and applied: the child ended FAILED with its own endTime'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: parent_finish_with_open_child
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): a FAILED finish for a child already closed (PASSED) by its parent''s finish was answered 200 and applied: the child ended FAILED with its own endTime'
   evidence:
     - ref: "service-api 6.0.0 FinishTestItemHandlerImpl.processChildItemResult (status not IN_PROGRESS -> updateFinishedItem)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/core/item/impl/FinishTestItemHandlerImpl.java#L326
@@ -87,6 +107,16 @@
       api: v2
       probe: parent_finish_with_open_child
       how: 'parent finished PASSED, then the child FAILED with a later endTime: the child ended FAILED with its own endTime; the parent stayed PASSED and the launch finished PASSED while the statistics counted 1 failed (same on v1)'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v2
+      probe: parent_finish_with_open_child
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): parent finished PASSED, then the child FAILED with a later endTime: the child ended FAILED with its own endTime; the parent stayed PASSED and the launch finished PASSED while the statistics counted 1 failed (same on v1)'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v2
+      probe: parent_finish_with_open_child
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): parent finished PASSED, then the child FAILED with a later endTime: the child ended FAILED with its own endTime; the parent stayed PASSED and the launch finished PASSED while the statistics counted 1 failed (same on v1)'
   evidence:
     - ref: "service-api 6.0.0 TestItemFinishMessageHandler (calls the same FinishTestItemHandler)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/async/handler/TestItemFinishMessageHandler.java#L65

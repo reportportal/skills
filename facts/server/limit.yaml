@@ -13,6 +13,16 @@
       api: v1
       probe: limits
       how: launch name of 257 characters -> 400
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): launch name of 257 characters -> 400'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): launch name of 257 characters -> 400'
   evidence:
     - ref: "service-api 6.0.0 StartLaunchRQ (@NotBlankWithSize(min = 1, max = MAX_NAME_LENGTH))"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartLaunchRQ.java#L43
@@ -43,6 +53,26 @@
       api: v2
       probe: v2_invalid_body
       how: item name of 1025 characters -> 400
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): item name of 1025 characters -> 400'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): item name of 1025 characters -> 400'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): item name of 1025 characters -> 400'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v2
+      probe: v2_invalid_body
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): item name of 1025 characters -> 400'
   evidence:
     - ref: "service-api 6.0.0 StartTestItemRQ (@NotBlankWithSize(max = MAX_TEST_ITEM_NAME_LENGTH))"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java#L95
@@ -84,6 +114,16 @@
       api: v1
       probe: limits
       how: 257 attributes on a start-item request -> 400
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): 257 attributes on a start-item request -> 400'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): 257 attributes on a start-item request -> 400'
   evidence:
     - ref: "service-api 6.0.0 StartRQ (attributes @Size(max = MAX_PARAMETERS_LENGTH))"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartRQ.java#L53
@@ -106,6 +146,16 @@
       api: v1
       probe: limits
       how: 'attribute key and value of 600 characters: item started, both stored with 512 characters'
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): attribute key and value of 600 characters: item started, both stored with 512 characters'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): attribute key and value of 600 characters: item started, both stored with 512 characters'
   evidence:
     - ref: "service-api 6.0.0 AttributeConverter (MAX_ATTRIBUTE_LENGTH = 512, item and launch attributes)"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/converters/AttributeConverter.java#L32
@@ -148,6 +198,16 @@
       api: v1
       probe: limits
       how: uniqueId of 1025 characters -> 400
+    - service_api: 5.15.7
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.15.7.json): uniqueId of 1025 characters -> 400'
+    - service_api: 5.14.0
+      date: '2026-12-13'
+      api: v1
+      probe: limits
+      how: 'same observation as on 6.0.0 (CI run on a throwaway server; facts/probes/5.14.0.json): uniqueId of 1025 characters -> 400'
   evidence:
     - ref: "service-api 6.0.0 StartTestItemRQ (uniqueId @Size(max = MAX_TEST_ITEM_UNIQUE_ID_LENGTH))"
       url: https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/reporting/StartTestItemRQ.java#L61
