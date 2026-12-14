@@ -1,0 +1,24 @@
+id: retry-then-pass
+title: A flaky test passes on its third attempt
+needs: [retries]
+intent: >-
+  One test fails on attempts 1 and 2 with the message "showcase: attempt
+  failed", and on attempt 3 logs "showcase: attempt passed" at level info and
+  passes; the framework runs it again inside the same run. Attempts 2 and 3 are started with retry true and retryOf naming the
+  previous attempt (RPI-RETRY-001, RPI-RETRY-002), under the same parent, with
+  the same name and uniqueId.
+reference:
+  items:
+    - key: suite
+      name: retry suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: retry then pass
+          type: STEP
+          attempts: [FAILED, FAILED, PASSED]
+          logs:
+            - {level: info, message: "showcase: attempt passed"}
+covers: [RPI-RETRY-001, RPI-RETRY-003]
+facts: [RPF-RETRY-001, RPF-RETRY-002, RPF-RETRY-003, RPF-RETRY-005, RPF-RETRY-006]

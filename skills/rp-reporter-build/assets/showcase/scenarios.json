@@ -1,0 +1,222 @@
+{
+  "version": "0.1.0",
+  "policy": {
+    "item.attempts": {
+      "requirement": "RPI-RETRY-001",
+      "level": "MUST"
+    },
+    "item.hasStats": {
+      "requirement": "RPI-ITEM-003",
+      "level": "SHOULD"
+    },
+    "item.issue": {
+      "requirement": "RPI-STATUS-003",
+      "level": "MUST"
+    },
+    "item.logs": {
+      "requirement": "RPI-LOG-006",
+      "level": "SHOULD"
+    },
+    "item.missing": {
+      "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    },
+    "item.status": {
+      "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    },
+    "item.type": {
+      "requirement": "RPI-ITEM-003",
+      "level": "SHOULD"
+    },
+    "item.visible": {
+      "requirement": "RPI-RETRY-001",
+      "level": "MUST"
+    },
+    "launch.defects": {
+      "requirement": "RPI-STATUS-003",
+      "level": "MUST"
+    },
+    "launch.executions": {
+      "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    },
+    "launch.status": {
+      "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "failed",
+      "title": "A test fails an assertion",
+      "needs": [],
+      "intent": "One test logs \"showcase: before failure\" at level info, then fails an assertion whose message is \"showcase: expected 1, got 2\". The reporter sends the failure message as a log of level error on the failed item.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "failed suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "failed",
+                "type": "STEP",
+                "status": "FAILED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: before failure"
+                  },
+                  {
+                    "level": "error",
+                    "message": "showcase: expected 1, got 2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-STATUS-003",
+        "RPI-ITEM-003",
+        "RPI-LOG-006",
+        "RPI-LAUNCH-002"
+      ],
+      "facts": [
+        "RPF-STATUS-003",
+        "RPF-ITEM-005",
+        "RPF-ITEM-006"
+      ]
+    },
+    {
+      "id": "passed",
+      "title": "A test passes",
+      "needs": [],
+      "intent": "One test logs the message \"showcase: passed\" at level info and passes.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "passed suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "passed",
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: passed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-ITEM-003",
+        "RPI-LAUNCH-002"
+      ],
+      "facts": [
+        "RPF-ITEM-005",
+        "RPF-ITEM-006"
+      ]
+    },
+    {
+      "id": "retry-then-pass",
+      "title": "A flaky test passes on its third attempt",
+      "needs": [
+        "retries"
+      ],
+      "intent": "One test fails on attempts 1 and 2 with the message \"showcase: attempt failed\", and on attempt 3 logs \"showcase: attempt passed\" at level info and passes; the framework runs it again inside the same run. Attempts 2 and 3 are started with retry true and retryOf naming the previous attempt (RPI-RETRY-001, RPI-RETRY-002), under the same parent, with the same name and uniqueId.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "retry suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "retry then pass",
+                "type": "STEP",
+                "attempts": [
+                  "FAILED",
+                  "FAILED",
+                  "PASSED"
+                ],
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: attempt passed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-RETRY-001",
+        "RPI-RETRY-003"
+      ],
+      "facts": [
+        "RPF-RETRY-001",
+        "RPF-RETRY-002",
+        "RPF-RETRY-003",
+        "RPF-RETRY-005",
+        "RPF-RETRY-006"
+      ]
+    },
+    {
+      "id": "skipped",
+      "title": "A test skips itself at run time",
+      "needs": [],
+      "intent": "One test calls the framework's skip at run time with the reason \"showcase: skipped on purpose\". The reporter runs with its default settings, so the skip is an issue (to investigate).",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "skipped suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "skipped",
+                "type": "STEP",
+                "status": "SKIPPED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: skipped on purpose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-STATUS-003",
+        "RPI-ITEM-003"
+      ],
+      "facts": [
+        "RPF-STATUS-003",
+        "RPF-STATUS-004"
+      ]
+    }
+  ]
+}

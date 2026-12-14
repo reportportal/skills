@@ -1,0 +1,14 @@
+# Which requirement a difference in each compared field breaks. render_showcase.py
+# adds the requirement's level from the catalog; the checker fails on MUST-level
+# differences (and on all of them with --strict).
+launch.status: RPI-STATUS-002
+launch.executions: RPI-STATUS-002
+launch.defects: RPI-STATUS-003
+item.missing: RPI-STATUS-002
+item.visible: RPI-RETRY-001
+item.attempts: RPI-RETRY-001
+item.status: RPI-STATUS-002
+item.issue: RPI-STATUS-003
+item.type: RPI-ITEM-003
+item.hasStats: RPI-ITEM-003
+item.logs: RPI-LOG-006

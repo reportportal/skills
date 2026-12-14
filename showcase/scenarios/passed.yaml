@@ -1,0 +1,20 @@
+id: passed
+title: A test passes
+needs: []
+intent: >-
+  One test logs the message "showcase: passed" at level info and passes.
+reference:
+  items:
+    - key: suite
+      name: passed suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: passed
+          type: STEP
+          status: PASSED
+          logs:
+            - {level: info, message: "showcase: passed"}
+covers: [RPI-STATUS-002, RPI-ITEM-003, RPI-LAUNCH-002]
+facts: [RPF-ITEM-005, RPF-ITEM-006]
