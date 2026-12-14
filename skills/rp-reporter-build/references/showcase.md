@@ -5,7 +5,7 @@
 Each scenario is a small test the reporter's framework runs, reported as its own launch named
 `skills-showcase-<run id>-<scenario id>`. The skill's check script (scripts/check_showcase) reads the launches back and
 compares them with the expected trees in assets/showcase/golden/ of the skill, which were captured from a real
-server for each service-api version: `6.0.0`.
+server for each service-api version: `5.14.0`, `5.15.7`, `6.0.0`.
 
 Write each test from its intent. Use the names and messages exactly as given: the check matches
 item names without regard to case, spaces, underscores and a leading `test`, and log messages by

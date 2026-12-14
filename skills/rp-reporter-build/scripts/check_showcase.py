@@ -398,7 +398,7 @@ class Server:
                 end = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
                 status, _ = self.call("PUT", self.p(f"launch/{launch['id']}/stop"),
                                       {"endTime": end, "status": "STOPPED"})
-                if status != 200:
+                if status not in (200, 406):  # 406: it finished between the listing and the stop
                     raise CheckError(f"stop launch {launch['id']}: {status}")
                 report["stopped"] += 1
         ids = [launch["id"] for launch in launches]
