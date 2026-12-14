@@ -1,0 +1,33 @@
+id: timeout
+title: A test runs past its timeout
+needs: [timeouts]
+intent: >-
+  One test "timeout" logs "showcase: waiting for the timeout" at level info,
+  then sleeps for 30 seconds under a timeout of 1 second that the framework
+  enforces (set on the test, or on the run where the framework has only
+  that). The framework stops the test; the reporter finishes it INTERRUPTED,
+  not FAILED (RPI-STATUS-005). The framework's own timeout message is not
+  compared.
+reference:
+  items:
+    - key: suite
+      name: timeout suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: timeout
+          type: STEP
+          status: INTERRUPTED
+          logs:
+            - {level: info, message: "showcase: waiting for the timeout"}
+# A timeout reported as FAILED changes the item and the counters: the server
+# counts INTERRUPTED as failed but gives it no issue (no defect).
+compare:
+  launch.status: RPI-STATUS-005
+  launch.executions: RPI-STATUS-005
+  launch.defects: RPI-STATUS-005
+  items.test.status: RPI-STATUS-005
+  items.test.issue: RPI-STATUS-005
+covers: [RPI-STATUS-005]
+facts: [RPF-STATUS-001, RPF-STATUS-003]

@@ -220,6 +220,91 @@
       }
     },
     {
+      "id": "interrupted",
+      "title": "The run is interrupted while a test is running",
+      "needs": [],
+      "intent": "Two tests run one after the other. \"completed\" logs \"showcase: completed\" at level info and passes. \"interrupted\" logs \"showcase: waiting to be stopped\" at level info and then sleeps for 60 seconds; while it sleeps, the conformance runner interrupts the run: it sends SIGINT to the test process (CTRL_BREAK on Windows), or, for a reporter that reads a result stream, kills the producer so that the stream ends. The reporter finishes the open items INTERRUPTED and then finishes the launch the normal way (RPI-FIN-003), so that nothing stays in progress, and exits non-zero (not compared).",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "interrupted suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "completed",
+                "name": "completed",
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: completed"
+                  }
+                ]
+              },
+              {
+                "key": "interrupted",
+                "name": "interrupted",
+                "type": "STEP",
+                "status": "INTERRUPTED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: waiting to be stopped"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-FIN-003",
+        "RPI-STATUS-002"
+      ],
+      "facts": [
+        "RPF-LAUNCH-003",
+        "RPF-LAUNCH-004",
+        "RPF-STATUS-003"
+      ],
+      "compare": {
+        "items.completed.missing": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "items.interrupted.issue": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "items.interrupted.missing": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "items.interrupted.status": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "launch.defects": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "launch.executions": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "launch.finished": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "launch.status": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        }
+      }
+    },
+    {
       "id": "nested-steps",
       "title": "A test with two nested steps, the second one fails",
       "needs": [
@@ -325,6 +410,52 @@
           "level": "SHOULD"
         }
       }
+    },
+    {
+      "id": "panic",
+      "title": "A test fails with an unexpected error",
+      "needs": [],
+      "intent": "One test \"panic\" logs \"showcase: before the error\" at level info, then raises an error that is not an assertion failure (a panic in Go, an uncaught exception elsewhere) with the message \"showcase: unexpected error\". The reporter finishes the test FAILED and sends the error message with its stack trace as a log of level error on the test.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "panic suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "panic",
+                "type": "STEP",
+                "status": "FAILED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: before the error"
+                  },
+                  {
+                    "level": "error",
+                    "message": "showcase: unexpected error"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-STATUS-003",
+        "RPI-LOG-006",
+        "RPI-LAUNCH-002"
+      ],
+      "facts": [
+        "RPF-STATUS-003",
+        "RPF-ITEM-005",
+        "RPF-ITEM-006"
+      ],
+      "compare": {}
     },
     {
       "id": "parametrized",
@@ -526,6 +657,67 @@
         "RPF-STATUS-004"
       ],
       "compare": {}
+    },
+    {
+      "id": "timeout",
+      "title": "A test runs past its timeout",
+      "needs": [
+        "timeouts"
+      ],
+      "intent": "One test \"timeout\" logs \"showcase: waiting for the timeout\" at level info, then sleeps for 30 seconds under a timeout of 1 second that the framework enforces (set on the test, or on the run where the framework has only that). The framework stops the test; the reporter finishes it INTERRUPTED, not FAILED (RPI-STATUS-005). The framework's own timeout message is not compared.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "timeout suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "timeout",
+                "type": "STEP",
+                "status": "INTERRUPTED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: waiting for the timeout"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-005"
+      ],
+      "facts": [
+        "RPF-STATUS-001",
+        "RPF-STATUS-003"
+      ],
+      "compare": {
+        "items.test.issue": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD"
+        },
+        "items.test.status": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD"
+        },
+        "launch.defects": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD"
+        },
+        "launch.executions": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD"
+        },
+        "launch.status": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD"
+        }
+      }
     }
   ]
 }

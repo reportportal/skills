@@ -367,6 +367,46 @@ class RecordedReadbackTest(unittest.TestCase):
         self.assertEqual(found["launch.status"]["requirement"], "RPI-ITEM-005")
         self.assertEqual(found["items.hook.status"]["requirement"], "RPI-ITEM-005")
 
+    def test_timeout_reported_as_failed(self) -> None:
+        def failed(launch, items, logs):
+            named(items, "timeout").update(status="FAILED", issue={"issueType": "ti001"})
+            launch["statistics"]["defects"] = {"to_investigate": {"total": 1, "ti001": 1}}
+        found = diffs_of("timeout", failed)
+        self.assertEqual({(d["requirement"], d["level"]) for d in found.values()}, {("RPI-STATUS-005", "SHOULD")})
+        self.assertEqual(set(found), {"items.test.status", "items.test.issue", "launch.defects"})
+        results = {"timeout": {"result": "differ", "differences": list(found.values())}}
+        self.assertEqual((cs.exit_code(results, strict=False), cs.exit_code(results, strict=True)), (0, 1))
+
+    def test_panic_without_its_error_or_as_skipped(self) -> None:
+        def no_error(launch, items, logs):
+            test = named(items, "panic")
+            logs[test["id"]] = [g for g in logs[test["id"]] if g["level"] != "error"]
+        self.assertEqual(diffs_of("panic", no_error)["items.test.logs"]["requirement"], "RPI-LOG-006")
+
+        def skipped(launch, items, logs):
+            named(items, "panic")["status"] = "SKIPPED"
+        self.assertEqual(diffs_of("panic", skipped)["items.test.status"]["level"], "MUST")
+
+    def test_interrupted_run_left_in_progress(self) -> None:
+        rb = copy.deepcopy(READBACK["interrupted"])
+        rb["launch"]["status"] = "IN_PROGRESS"
+        named(rb["items"], "interrupted").update(status="IN_PROGRESS", issue=None)
+        rb["items"].remove(named(rb["items"], "completed"))  # its requests were lost with the process
+
+        class Fake:
+            def read(self, name, timeout, files=False):
+                return [rb["launch"]], False, rb["items"], {int(k): v for k, v in rb["logs"].items()}
+
+        res = cs.check_one(Fake(), BY_ID["interrupted"], GOLDEN["interrupted"], "n",
+                           cs.policy_for(POLICY, BY_ID["interrupted"]), 1.0)
+        found = {d["path"]: d for d in res["differences"]}
+        self.assertEqual(res["result"], "differ")
+        self.assertEqual({d["requirement"] for d in found.values()}, {"RPI-FIN-003"})
+        self.assertLessEqual({"launch.finished", "launch.status", "items.completed", "items.interrupted.status"},
+                             set(found))
+        summary = cs.summarise({"interrupted": res}, BY_ID, POLICY)
+        self.assertEqual(summary["RPI-FIN-003"]["result"], "fail")
+
 
 class CaptureTest(unittest.TestCase):
     def test_new_scenarios_are_not_differences(self) -> None:

@@ -77,6 +77,52 @@
         "status": "FAILED"
       }
     },
+    "interrupted": {
+      "items": {
+        "completed": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: completed"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        },
+        "interrupted": {
+          "attempts": [
+            "INTERRUPTED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: waiting to be stopped"
+            }
+          ],
+          "status": "INTERRUPTED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "failed": 1,
+          "passed": 1,
+          "total": 2
+        },
+        "status": "FAILED"
+      }
+    },
     "nested-steps": {
       "items": {
         "one": {
@@ -125,6 +171,41 @@
             {
               "level": "error",
               "message": "showcase: step two failed"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 1
+        },
+        "executions": {
+          "failed": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "panic": {
+      "items": {
+        "test": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: before the error"
+            },
+            {
+              "level": "error",
+              "message": "showcase: unexpected error"
             }
           ],
           "status": "FAILED",
@@ -287,6 +368,35 @@
         },
         "executions": {
           "skipped": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "timeout": {
+      "items": {
+        "test": {
+          "attempts": [
+            "INTERRUPTED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: waiting for the timeout"
+            }
+          ],
+          "status": "INTERRUPTED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "failed": 1,
           "total": 1
         },
         "status": "FAILED"

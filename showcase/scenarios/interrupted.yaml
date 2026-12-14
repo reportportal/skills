@@ -1,0 +1,47 @@
+id: interrupted
+title: The run is interrupted while a test is running
+needs: []
+intent: >-
+  Two tests run one after the other. "completed" logs "showcase: completed"
+  at level info and passes. "interrupted" logs "showcase: waiting to be
+  stopped" at level info and then sleeps for 60 seconds; while it sleeps,
+  the conformance runner interrupts the run: it sends SIGINT to the test
+  process (CTRL_BREAK on Windows), or, for a reporter that reads a result
+  stream, kills the producer so that the stream ends. The reporter finishes
+  the open items INTERRUPTED and then finishes the launch the normal way
+  (RPI-FIN-003), so that nothing stays in progress, and exits non-zero (not
+  compared).
+reference:
+  items:
+    - key: suite
+      name: interrupted suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: completed
+          name: completed
+          type: STEP
+          status: PASSED
+          logs:
+            - {level: info, message: "showcase: completed"}
+        - key: interrupted
+          name: interrupted
+          type: STEP
+          status: INTERRUPTED
+          logs:
+            - {level: info, message: "showcase: waiting to be stopped"}
+# What the tree can verify of RPI-FIN-003: the launch was finished and the
+# test that was running is INTERRUPTED. It cannot tell who closed that test:
+# finishing the launch closes open items as INTERRUPTED on the server
+# (RPF-LAUNCH-004). The exit code and the deadline are manual checks.
+compare:
+  launch.finished: RPI-FIN-003
+  launch.status: RPI-FIN-003
+  launch.executions: RPI-FIN-003
+  launch.defects: RPI-FIN-003
+  items.completed.missing: RPI-FIN-003
+  items.interrupted.missing: RPI-FIN-003
+  items.interrupted.status: RPI-FIN-003
+  items.interrupted.issue: RPI-FIN-003
+covers: [RPI-FIN-003, RPI-STATUS-002]
+facts: [RPF-LAUNCH-003, RPF-LAUNCH-004, RPF-STATUS-003]

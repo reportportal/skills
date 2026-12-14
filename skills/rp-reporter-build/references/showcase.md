@@ -19,11 +19,14 @@ by its parameter values (else by its name followed by the value), a long name by
 |---|---|---|---|
 | `failed` | - | One test logs "showcase: before failure" at level info, then fails an assertion whose message is "showcase: expected 1, got 2". The reporter sends the failure message as a log of level error on the failed item. | RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003, RPI-LOG-006, RPI-LAUNCH-002 |
 | `hook-failure` | hooks | A before-each hook (setup method, fixture, beforeEach) named "before each" fails with the message "showcase: setup failed"; the test "guarded" that it runs before never runs its body. The reporter reports the hook as its own item of type BEFORE_METHOD (or another BEFORE_* type the framework's hook maps to) with the failure message as a log of level error. The catalog lets the failure show either on the hook item or on the test it broke (RPI-ITEM-005), so the test's status and the counters are only reported. | RPI-ITEM-005, RPI-LOG-006 |
+| `interrupted` | - | Two tests run one after the other. "completed" logs "showcase: completed" at level info and passes. "interrupted" logs "showcase: waiting to be stopped" at level info and then sleeps for 60 seconds; while it sleeps, the conformance runner interrupts the run: it sends SIGINT to the test process (CTRL_BREAK on Windows), or, for a reporter that reads a result stream, kills the producer so that the stream ends. The reporter finishes the open items INTERRUPTED and then finishes the launch the normal way (RPI-FIN-003), so that nothing stays in progress, and exits non-zero (not compared). | RPI-FIN-003, RPI-STATUS-002 |
 | `nested-steps` | nested-steps | One test "nested steps" runs two named steps inside it. Step "step one" logs "showcase: step one" at level info and passes; step "step two" fails with the message "showcase: step two failed", which fails the test. The reporter reports each step as a child item of the test with hasStats false (RPI-ITEM-004), so that only the test is counted in the statistics, and the failure message as a log of level error. | RPI-ITEM-004, RPI-STATUS-002, RPI-LOG-006 |
+| `panic` | - | One test "panic" logs "showcase: before the error" at level info, then raises an error that is not an assertion failure (a panic in Go, an uncaught exception elsewhere) with the message "showcase: unexpected error". The reporter finishes the test FAILED and sends the error message with its stack trace as a log of level error on the test. | RPI-STATUS-002, RPI-STATUS-003, RPI-LOG-006, RPI-LAUNCH-002 |
 | `parametrized` | parameters | One test takes the argument word and runs twice, with "alpha" and with "beta"; each instance logs "showcase: parametrized" at level info and passes. The reporter reports each instance as its own item with its argument in parameters (key: the argument name, or its position when the framework has none; value: "alpha" or "beta"). Name the test "parametrized": an instance is found by its parameter values, or else by a name that starts with the test name and carries the value (TestParametrized/alpha, test_parametrized[alpha]). | RPI-ID-004, RPI-STATUS-002 |
 | `passed` | - | One test logs the message "showcase: passed" at level info and passes. | RPI-STATUS-002, RPI-ITEM-003, RPI-LAUNCH-002 |
 | `retry-then-pass` | retries | One test fails on attempts 1 and 2 with the message "showcase: attempt failed", and on attempt 3 logs "showcase: attempt passed" at level info and passes; the framework runs it again inside the same run. Attempts 2 and 3 are started with retry true and retryOf naming the previous attempt (RPI-RETRY-001, RPI-RETRY-002), under the same parent, with the same name and uniqueId. | RPI-RETRY-001 |
 | `skipped` | - | One test calls the framework's skip at run time with the reason "showcase: skipped on purpose". The reporter runs with its default settings, so the skip is an issue (to investigate). | RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003 |
+| `timeout` | timeouts | One test "timeout" logs "showcase: waiting for the timeout" at level info, then sleeps for 30 seconds under a timeout of 1 second that the framework enforces (set on the test, or on the run where the framework has only that). The framework stops the test; the reporter finishes it INTERRUPTED, not FAILED (RPI-STATUS-005). The framework's own timeout message is not compared. | RPI-STATUS-005 |
 
 ## What is compared
 
@@ -65,6 +68,14 @@ leaves the outcome open, its own rule wins (`items.<key>.<field>` for one item):
 | `hook-failure` | `launch.defects` | - | INFO |
 | `hook-failure` | `launch.executions` | - | INFO |
 | `hook-failure` | `launch.status` | RPI-ITEM-005 | SHOULD |
+| `interrupted` | `items.completed.missing` | RPI-FIN-003 | SHOULD |
+| `interrupted` | `items.interrupted.issue` | RPI-FIN-003 | SHOULD |
+| `interrupted` | `items.interrupted.missing` | RPI-FIN-003 | SHOULD |
+| `interrupted` | `items.interrupted.status` | RPI-FIN-003 | SHOULD |
+| `interrupted` | `launch.defects` | RPI-FIN-003 | SHOULD |
+| `interrupted` | `launch.executions` | RPI-FIN-003 | SHOULD |
+| `interrupted` | `launch.finished` | RPI-FIN-003 | SHOULD |
+| `interrupted` | `launch.status` | RPI-FIN-003 | SHOULD |
 | `nested-steps` | `items.one.hasStats` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.one.issue` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.one.missing` | RPI-ITEM-004 | SHOULD |
@@ -77,6 +88,11 @@ leaves the outcome open, its own rule wins (`items.<key>.<field>` for one item):
 | `nested-steps` | `launch.executions` | RPI-ITEM-004 | SHOULD |
 | `parametrized` | `items.alpha.missing` | RPI-ID-004 | SHOULD |
 | `parametrized` | `items.beta.missing` | RPI-ID-004 | SHOULD |
+| `timeout` | `items.test.issue` | RPI-STATUS-005 | SHOULD |
+| `timeout` | `items.test.status` | RPI-STATUS-005 | SHOULD |
+| `timeout` | `launch.defects` | RPI-STATUS-005 | SHOULD |
+| `timeout` | `launch.executions` | RPI-STATUS-005 | SHOULD |
+| `timeout` | `launch.status` | RPI-STATUS-005 | SHOULD |
 
 `INFO` differences are reported and never fail. A requirement counts as passed only through a
 compared field; the others a scenario covers need the audit's static or wire checks.
