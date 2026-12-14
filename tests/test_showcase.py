@@ -28,8 +28,10 @@ def launch(status="FAILED", executions=None, defects=None):
                            "defects": defects if defects is not None else {"to_investigate": {"total": 1, "ti001": 1}}}}
 
 
-def item(iid, name, status, *, type_="STEP", retries=(), issue="ti001", start="2026-12-14T10:00:00.000Z"):
+def item(iid, name, status, *, type_="STEP", retries=(), issue="ti001", start="2026-12-14T10:00:00.000Z",
+         path=None):
     return {"id": iid, "name": name, "type": type_, "status": status, "hasStats": True, "startTime": start,
+            "path": path or str(iid),
             "issue": {"issueType": issue} if issue else None,
             "retries": [{"id": 100 + n, "status": s, "startTime": f"2026-12-14T09:00:0{n}.000Z"}
                         for n, s in enumerate(retries)]}
@@ -53,6 +55,10 @@ class HelpersTest(unittest.TestCase):
 
 
 class ObserveAndCompareTest(unittest.TestCase):
+    LOGS = {2: [{"id": 1, "time": "2026-12-14T10:00:01Z", "level": "info", "message": "showcase: before failure"},
+                {"id": 2, "time": "2026-12-14T10:00:01.5Z", "level": "error",
+                 "message": "main_test.go:12: showcase: expected 1, got 2"}]}
+
     def failed_tree(self, **kw):
         items = [item(1, "failed suite", "FAILED", type_="SUITE", issue=None),
                  item(2, kw.pop("name", "TestFailed"), kw.pop("status", "FAILED"), **kw)]
@@ -64,11 +70,29 @@ class ObserveAndCompareTest(unittest.TestCase):
         self.assertEqual(cs.compare(GOLDEN["failed"], self.failed_tree(), POLICY), [])
 
     def test_extra_wrapper_levels_do_not_matter(self) -> None:
-        tree = self.failed_tree()
-        items = [item(1, "package", "FAILED", type_="SUITE", issue=None),
-                 item(3, "file", "FAILED", type_="TEST", issue=None), item(2, "failed", "FAILED")]
-        tree2 = cs.observe_tree(BY_ID["failed"], launch(), items, {2: []})
-        self.assertEqual(tree["items"]["test"]["status"], tree2["items"]["test"]["status"])
+        items = [item(1, "package", "FAILED", type_="SUITE", issue=None, path="1"),
+                 item(3, "file", "FAILED", type_="TEST", issue=None, path="1.3"),
+                 item(2, "failed", "FAILED", path="1.3.2")]
+        tree = cs.observe_tree(BY_ID["failed"], launch(), items, self.LOGS)
+        self.assertEqual(cs.compare(GOLDEN["failed"], tree, POLICY), [])
+
+    def test_container_with_the_test_name_is_not_the_test(self) -> None:
+        # class TestFailed around test_failed; describe('failed') around it('failed')
+        items = [item(1, "TestFailed", "FAILED", type_="SUITE", issue=None, path="1"),
+                 item(2, "test_failed", "FAILED", path="1.2", start="2026-12-14T10:00:00.5Z")]
+        tree = cs.observe_tree(BY_ID["failed"], launch(), items, self.LOGS)
+        self.assertEqual(cs.compare(GOLDEN["failed"], tree, POLICY), [])
+
+    def test_error_log_on_a_nested_step_counts(self) -> None:
+        items = [item(2, "failed", "FAILED", path="2"),
+                 {**item(5, "step one", "FAILED", path="2.5", issue=None), "hasStats": False}]
+        tree = cs.observe_tree(BY_ID["failed"], launch(), items, {2: self.LOGS[2][:1], 5: self.LOGS[2][1:]})
+        self.assertEqual(cs.compare(GOLDEN["failed"], tree, POLICY), [])
+
+    def test_two_launches_with_one_name(self) -> None:
+        tree = cs.observe_tree(BY_ID["failed"], launch(), [item(2, "failed", "FAILED")], self.LOGS, launches=2)
+        diffs = cs.compare(GOLDEN["failed"], tree, POLICY)
+        self.assertEqual([(d["path"], d["requirement"]) for d in diffs], [("launch.count", "RPI-PAR-001")])
 
     def test_wrong_status_is_a_must_difference(self) -> None:
         diffs = cs.compare(GOLDEN["failed"], self.failed_tree(status="PASSED", issue=None), POLICY)
@@ -88,7 +112,7 @@ class ObserveAndCompareTest(unittest.TestCase):
         items = [item(2, "failed", "FAILED")]
         tree = cs.observe_tree(BY_ID["failed"], launch(), items, {2: []})
         diffs = cs.compare(GOLDEN["failed"], tree, POLICY)
-        self.assertEqual({d["requirement"] for d in diffs}, {"RPI-LOG-006"})
+        self.assertEqual({(d["requirement"], d["level"]) for d in diffs}, {("RPI-LOG-006", "SHOULD"), (None, "INFO")})
 
     def test_missing_item(self) -> None:
         tree = cs.observe_tree(BY_ID["failed"], launch(), [item(1, "something else", "FAILED")], {})
@@ -113,6 +137,27 @@ class ObserveAndCompareTest(unittest.TestCase):
         self.assertIn("RPI-RETRY-001", {d["requirement"] for d in diffs})
 
 
+class OrderingAndVersionTest(unittest.TestCase):
+    def test_times_sort_as_times(self) -> None:
+        a = {"id": 9, "startTime": "2026-12-14T10:00:00Z"}
+        b = {"id": 1, "startTime": "2026-12-14T10:00:00.500Z"}
+        c = {"id": 5, "startTime": 1797242400100}  # epoch milliseconds
+        self.assertEqual([i["id"] for i in cs.by_start([b, a])], [9, 1])
+        self.assertLess(cs.instant("2026-12-14T10:00:00.123Z"), cs.instant("2026-12-14T10:00:00.123456Z"))
+        self.assertGreater(cs.instant(c["startTime"]), 0)
+
+    def test_golden_falls_back_within_the_line(self) -> None:
+        self.assertEqual(cs.pick_golden("6.0.0", ["6.0.0", "5.15.7"]), ("6.0.0", None))
+        version, warning = cs.pick_golden("5.15.8", ["6.0.0", "5.15.7"])
+        self.assertEqual(version, "5.15.7")
+        self.assertIn("5.15.8", warning)
+        self.assertEqual(cs.pick_golden("5.13.0", ["6.0.0", "5.15.7"]), (None, None))
+        self.assertEqual(cs.pick_golden(None, ["6.0.0"]), (None, None))
+
+    def test_slug_keeps_other_scripts(self) -> None:
+        self.assertEqual(cs.slug("Тест_провален"), "тестпровален")
+
+
 class ManifestAndSummaryTest(unittest.TestCase):
     def test_applicable(self) -> None:
         retry = BY_ID["retry-then-pass"]
@@ -126,11 +171,25 @@ class ManifestAndSummaryTest(unittest.TestCase):
                        {"path": "items.test.type", "requirement": "RPI-ITEM-003", "level": "SHOULD"}]},
                    "passed": {"result": "missing"},
                    "retry-then-pass": {"result": "not_applicable", "reason": "x"}}
-        summary = cs.summarise(results, BY_ID)
+        summary = cs.summarise(results, BY_ID, POLICY)
         self.assertEqual(summary["RPI-ITEM-003"]["result"], "fail")
         self.assertEqual(summary["RPI-LAUNCH-002"]["result"], "fail")  # passed is missing
         self.assertNotIn("RPI-RETRY-001", summary)
         self.assertEqual(cs.exit_code(results, strict=False), 1)
+
+    def test_no_expected_tree_is_not_a_pass(self) -> None:
+        results = {"passed": {"result": "no_expected"}, "failed": {"result": "match", "differences": []}}
+        self.assertEqual(cs.exit_code(results, strict=False), 2)
+        self.assertNotIn("passed", {s for e in cs.summarise(results, BY_ID, POLICY).values() for s in e["scenarios"]})
+
+    def test_info_differences_never_fail(self) -> None:
+        results = {"skipped": {"result": "differ", "differences": [{"level": "INFO", "requirement": None}]}}
+        self.assertEqual(cs.exit_code(results, strict=True), 0)
+
+    def test_requirements_without_a_compared_field_are_not_passed(self) -> None:
+        checked = {r["requirement"] for r in POLICY.values()}
+        for s in BY_ID.values():
+            self.assertLessEqual(set(s["covers"]), checked, s["id"])
 
 
 class RenderTest(unittest.TestCase):

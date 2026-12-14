@@ -51,11 +51,13 @@ compared and the manifest format. To check a reporter:
 
    Add `--sandbox --cleanup` to delete the run's launches afterwards. The
    script never prints the API key and deletes only `skills-showcase-*`
-   launches, and only with `--sandbox`.
+   launches, and only with `--sandbox` (or `RP_SHOWCASE_SANDBOX=1`).
 4. Read the report: each difference names the requirement it breaks and its
    level. Fix MUST-level differences in the reporter; report SHOULD-level
    ones to the user. Exit code 2 means there are no expected trees for that
    server version yet: say so instead of guessing.
 
-Before finishing, audit the code with `rp-reporter-audit`; the showcase
-report is evidence of kind `tree` for the requirements it covers.
+Before finishing, audit the code with `rp-reporter-audit`. The report's
+`requirements` section is evidence of kind `tree` for the requirements a
+compared field checks; the other requirements a scenario mentions still need
+the audit's static or wire checks.

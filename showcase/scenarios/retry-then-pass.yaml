@@ -20,5 +20,5 @@ reference:
           attempts: [FAILED, FAILED, PASSED]
           logs:
             - {level: info, message: "showcase: attempt passed"}
-covers: [RPI-RETRY-001, RPI-RETRY-003]
+covers: [RPI-RETRY-001]
 facts: [RPF-RETRY-001, RPF-RETRY-002, RPF-RETRY-003, RPF-RETRY-005, RPF-RETRY-006]

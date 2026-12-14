@@ -37,8 +37,9 @@ NEEDS = {"retries", "parameters", "nested-steps", "hooks", "parallel", "timeouts
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 ITEM_FIELDS = {"key", "name", "type", "wrapper", "status", "attempts", "logs", "children"}
 STATUSES = {"PASSED", "FAILED", "SKIPPED", "INTERRUPTED", "STOPPED", "CANCELLED", "INFO", "WARN"}
-COMPARED = {"launch.status", "launch.executions", "launch.defects", "item.missing", "item.visible",
-            "item.attempts", "item.status", "item.issue", "item.type", "item.hasStats", "item.logs"}
+COMPARED = {"launch.finished", "launch.count", "launch.status", "launch.executions", "launch.defects",
+            "item.missing", "item.visible", "item.attempts", "item.status", "item.issue", "item.type",
+            "item.hasStats", "item.logs.error", "item.logs"}
 
 
 def load_yaml_list(directory: Path) -> list[dict]:
@@ -96,6 +97,9 @@ def build(errors: list[str]) -> tuple[dict, dict[str, dict]]:
     for field, rid in sorted(policy_src.items()):
         if field not in COMPARED:
             errors.append(f"compare.yaml: unknown field {field}")
+        if rid is None:  # informational: reported, never fails
+            policy[field] = {"requirement": None, "level": "INFO"}
+            continue
         req = reqs.get(rid)
         if req is None or req.get("status") == "retired":
             errors.append(f"compare.yaml: {field}: unknown or retired requirement {rid}")
@@ -122,6 +126,8 @@ def build(errors: list[str]) -> tuple[dict, dict[str, dict]]:
                 errors.append(f"{sid}: unknown or retired requirement {rid}")
             elif "tree" not in (req.get("verify") or []):
                 errors.append(f"{sid}: {rid} is not verified by tree (its verify is {req.get('verify')})")
+            elif rid not in {r.get("requirement") for r in policy.values()}:
+                errors.append(f"{sid}: no compared field checks {rid} (see compare.yaml)")
         for fid in s.get("facts") or []:
             if fid not in known_facts:
                 errors.append(f"{sid}: unknown fact {fid}")
@@ -158,7 +164,8 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
         "Write each test from its intent. Use the names and messages exactly as given: the check matches",
         "item names without regard to case, spaces, underscores and a leading `test`, and log messages by",
         "substring, so `TestRetryThenPass` and `test_retry_then_pass` both match `retry then pass`.",
-        "Containers above the test (suite, file, class) are free; only the items below are compared.",
+        "Containers above the test (suite, file, class) are free, also when one has the test's name; only",
+        "the test items are compared, with the logs of their nested steps.",
         "",
         "| Scenario | Needs | Intent | Covers |",
         "|---|---|---|---|",
@@ -175,8 +182,11 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
         "|---|---|---|",
     ]
     for field, rule in spec["policy"].items():
-        lines.append(f"| `{field}` | {rule['requirement']} | {rule['level']} |")
+        lines.append(f"| `{field}` | {rule['requirement'] or '-'} | {rule['level']} |")
     lines += [
+        "",
+        "`INFO` differences are reported and never fail. A requirement counts as passed only through a",
+        "compared field; the others a scenario covers need the audit's static or wire checks.",
         "",
         "Not compared: IDs, UUIDs, times, paths, codeRef/testCaseId/uniqueId values, the order of siblings,",
         "logs beyond the expected ones.",

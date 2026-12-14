@@ -21,6 +21,8 @@ after review; run scripts/render_showcase.py afterwards.
 The driver writes into RP_PROJECT, so it needs --sandbox (or
 RP_SHOWCASE_SANDBOX=1). At the end it deletes this run's launches and every
 other launch named "skills-showcase-*" (--keep leaves this run's launches).
+Exit codes: 0 same, 1 different or a scenario failed to run, 2 no golden yet,
+3 cleanup failed.
 """
 
 from __future__ import annotations
@@ -151,7 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--summary", type=Path, help="append a markdown summary to this file")
     ap.add_argument("--out", type=Path, help="write the captured trees to this file")
     ap.add_argument("--keep", action="store_true", help="do not delete this run's launches")
-    args = ap.parse_args(argv)
+    try:
+        args = ap.parse_args(argv)
+    except SystemExit as err:  # argparse exits 2, which means "no golden yet" here
+        return 0 if err.code == 0 else 3
     if not (args.sandbox or os.environ.get("RP_SHOWCASE_SANDBOX") == "1"):
         sys.exit("error: the driver writes to RP_PROJECT and deletes skills-showcase-* launches there; "
                  "confirm it is a sandbox project with --sandbox or RP_SHOWCASE_SANDBOX=1")
@@ -164,7 +169,8 @@ def main(argv: list[str] | None = None) -> int:
     server = cs.Server()
     version = server.service_api()
     if not version:
-        sys.exit("error: /api/info gives no service-api version")
+        print("error: /api/info gives no service-api version", file=sys.stderr)
+        return 3
     run_id = uuid.uuid4().hex[:8]
     driver = Driver(server)
     captured: dict = {"service_api": version, "scenarios": {}}
@@ -180,31 +186,34 @@ def main(argv: list[str] | None = None) -> int:
         for sid in selected:
             if sid in errors:
                 continue
-            launch, items, logs = server.read(scenarios[sid], cs.launch_name(run_id, sid))
-            if launch is None:
-                errors[sid] = "launch not found"
+            named, finished, items, logs = server.read(cs.launch_name(run_id, sid))
+            if not named or not finished:
+                errors[sid] = "launch not found" if not named else "launch not finished"
                 continue
-            captured["scenarios"][sid] = cs.observe_tree(scenarios[sid], launch, items, logs)
+            captured["scenarios"][sid] = cs.observe_tree(scenarios[sid], named[-1], items, logs, len(named))
+    except (cs.CheckError, OSError) as err:
+        errors["(run)"] = str(err)
     finally:
-        if not args.keep:
-            try:
-                server.delete(server.launches(cs.PREFIX))
-            except cs.CheckError as err:
-                print(f"error: cleanup failed: {err}", file=sys.stderr)
-                code = 3
+        try:
+            # this run's launches unless --keep, and leftovers of other runs either way
+            server.delete([launch for launch in server.launches(cs.PREFIX)
+                           if not (args.keep and launch["name"].startswith(cs.launch_name(run_id, "")))])
+        except (cs.CheckError, OSError) as err:
+            print(f"error: cleanup failed: {err}", file=sys.stderr)
+            code = 3
     if args.out:
         args.out.write_text(json.dumps(captured, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
                             encoding="utf-8")
     target = GOLDEN / f"{version}.json"
     lines = [f"### Showcase, service-api {version} (run {run_id})", ""]
-    if errors:
+    if errors:  # a broken capture fails, also where no expected trees exist yet (exit 2 is only a warning)
         lines += ["Scenarios that failed to run: " + ", ".join(f"`{k}` ({v})" for k, v in errors.items()), ""]
         code = max(code, 1)
-    if args.write and not errors:
+    elif args.write:
         target.parent.mkdir(parents=True, exist_ok=True)
-        if target.exists():  # keep scenarios that were not captured in this run
-            old = json.loads(target.read_text(encoding="utf-8"))
-            captured["scenarios"] = {**old.get("scenarios", {}), **captured["scenarios"]}
+        if target.exists():  # a partial capture keeps the other scenarios that still exist
+            old = json.loads(target.read_text(encoding="utf-8")).get("scenarios", {})
+            captured["scenarios"] = {**{k: v for k, v in old.items() if k in scenarios}, **captured["scenarios"]}
         target.write_text(json.dumps(captured, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
                           encoding="utf-8")
         lines.append(f"wrote {target.relative_to(ROOT)}; run scripts/render_showcase.py")

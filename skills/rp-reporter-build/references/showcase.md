@@ -10,13 +10,14 @@ server for each service-api version: `6.0.0`.
 Write each test from its intent. Use the names and messages exactly as given: the check matches
 item names without regard to case, spaces, underscores and a leading `test`, and log messages by
 substring, so `TestRetryThenPass` and `test_retry_then_pass` both match `retry then pass`.
-Containers above the test (suite, file, class) are free; only the items below are compared.
+Containers above the test (suite, file, class) are free, also when one has the test's name; only
+the test items are compared, with the logs of their nested steps.
 
 | Scenario | Needs | Intent | Covers |
 |---|---|---|---|
 | `failed` | - | One test logs "showcase: before failure" at level info, then fails an assertion whose message is "showcase: expected 1, got 2". The reporter sends the failure message as a log of level error on the failed item. | RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003, RPI-LOG-006, RPI-LAUNCH-002 |
 | `passed` | - | One test logs the message "showcase: passed" at level info and passes. | RPI-STATUS-002, RPI-ITEM-003, RPI-LAUNCH-002 |
-| `retry-then-pass` | retries | One test fails on attempts 1 and 2 with the message "showcase: attempt failed", and on attempt 3 logs "showcase: attempt passed" at level info and passes; the framework runs it again inside the same run. Attempts 2 and 3 are started with retry true and retryOf naming the previous attempt (RPI-RETRY-001, RPI-RETRY-002), under the same parent, with the same name and uniqueId. | RPI-RETRY-001, RPI-RETRY-003 |
+| `retry-then-pass` | retries | One test fails on attempts 1 and 2 with the message "showcase: attempt failed", and on attempt 3 logs "showcase: attempt passed" at level info and passes; the framework runs it again inside the same run. Attempts 2 and 3 are started with retry true and retryOf naming the previous attempt (RPI-RETRY-001, RPI-RETRY-002), under the same parent, with the same name and uniqueId. | RPI-RETRY-001 |
 | `skipped` | - | One test calls the framework's skip at run time with the reason "showcase: skipped on purpose". The reporter runs with its default settings, so the skip is an issue (to investigate). | RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003 |
 
 ## What is compared
@@ -26,14 +27,20 @@ Containers above the test (suite, file, class) are free; only the items below ar
 | `item.attempts` | RPI-RETRY-001 | MUST |
 | `item.hasStats` | RPI-ITEM-003 | SHOULD |
 | `item.issue` | RPI-STATUS-003 | MUST |
-| `item.logs` | RPI-LOG-006 | SHOULD |
+| `item.logs` | - | INFO |
+| `item.logs.error` | RPI-LOG-006 | SHOULD |
 | `item.missing` | RPI-STATUS-002 | MUST |
 | `item.status` | RPI-STATUS-002 | MUST |
 | `item.type` | RPI-ITEM-003 | SHOULD |
 | `item.visible` | RPI-RETRY-001 | MUST |
+| `launch.count` | RPI-PAR-001 | SHOULD |
 | `launch.defects` | RPI-STATUS-003 | MUST |
 | `launch.executions` | RPI-STATUS-002 | MUST |
+| `launch.finished` | RPI-LAUNCH-002 | MUST |
 | `launch.status` | RPI-STATUS-002 | MUST |
+
+`INFO` differences are reported and never fail. A requirement counts as passed only through a
+compared field; the others a scenario covers need the audit's static or wire checks.
 
 Not compared: IDs, UUIDs, times, paths, codeRef/testCaseId/uniqueId values, the order of siblings,
 logs beyond the expected ones.

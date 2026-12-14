@@ -12,19 +12,22 @@ The reporter under test reports each scenario as its own launch named
 "skills-showcase-<run id>-<scenario id>" (see references/showcase.md). The
 script finds those launches, waits until they are finished, reads the launch,
 its items, retries and logs back, and compares them with the expected tree for
-the server's service-api version (assets/showcase/golden/<version>.json).
+the server's service-api version (assets/showcase/golden/<version>.json; when
+there is none for the exact version, the newest one of the same major.minor
+line, with a warning).
 
 Reading needs no confirmation. Deleting does: --cleanup (this run's launches)
 and --sweep (every launch whose name starts with "skills-showcase-") need
---sandbox, because they delete launches in RP_PROJECT. Nothing else is ever
-deleted. The API key is read from RP_API_KEY_FILE (or RP_API_KEY) and is never
-printed.
+--sandbox (or RP_SHOWCASE_SANDBOX=1), because they delete launches in
+RP_PROJECT. Nothing else is ever deleted. The API key is read from
+RP_API_KEY_FILE (or RP_API_KEY) and is never printed.
 
-Prints a JSON report: per scenario match | differ | missing | not_applicable,
-every difference with the requirement it breaks and its level, and a summary
-per requirement. Exit codes: 0 no MUST-level difference (--strict: no
-difference at all), 1 a difference or a missing launch, 2 no expected tree for
-this service-api version, 3 usage error, unconfirmed sandbox or failed cleanup.
+Prints a JSON report: per scenario match | differ | missing | not_applicable |
+no_expected | error, every difference with the requirement it breaks and its
+level, and a summary per requirement. Exit codes: 0 no MUST-level difference
+(--strict: no MUST or SHOULD difference), 1 a difference, a missing launch or
+an error reading one, 2 no expected tree for this server version or scenario,
+3 usage error, unconfirmed sandbox, unreachable server or failed cleanup.
 Only the standard library is needed.
 """
 
@@ -46,6 +49,7 @@ from typing import Any, Callable, Iterable
 PREFIX = "skills-showcase-"
 ASSETS = Path(__file__).resolve().parent.parent / "assets" / "showcase"
 TIMEOUT = 90.0
+JUDGED = ("MUST", "SHOULD")
 
 
 class CheckError(RuntimeError):
@@ -54,8 +58,8 @@ class CheckError(RuntimeError):
 
 # pure helpers (unit-tested) ----------------------------------------------------
 def slug(name: str) -> str:
-    """Name as compared: case-folded, letters and digits only, without a leading "test"."""
-    s = re.sub(r"[^0-9a-z]", "", str(name).casefold())
+    """Name as compared: case-folded, letters and digits only (any script), without a leading "test"."""
+    s = "".join(ch for ch in str(name).casefold() if ch.isalnum())
     return s[4:] if s.startswith("test") and len(s) > 4 else s
 
 
@@ -78,8 +82,33 @@ def defects(statistics: dict | None) -> dict:
     return out
 
 
+def instant(value) -> float:
+    """A start time as seconds: epoch milliseconds or ISO 8601 with any number of fraction digits."""
+    if isinstance(value, (int, float)):
+        return float(value) / 1000.0
+    text = str(value or "")
+    m = re.fullmatch(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?", text)
+    if not m:
+        return 0.0
+    base = datetime.fromisoformat(m.group(1) + ("+00:00" if m.group(3) in (None, "Z") else m.group(3)))
+    return base.timestamp() + float("0." + (m.group(2) or "0"))
+
+
 def by_start(items: Iterable[dict]) -> list[dict]:
-    return sorted(items, key=lambda i: (str(i.get("startTime") or ""), i.get("id") or 0))
+    return sorted(items, key=lambda i: (instant(i.get("startTime")), i.get("id") or 0))
+
+
+def ancestors(item: dict, index: dict[int, dict]) -> list[int]:
+    """IDs above an item: from its path ("1.2.3", the item last) or else its parent chain."""
+    path = item.get("path")
+    if path:
+        ids = [int(p) for p in str(path).split(".") if p.isdigit()]
+        return ids[:-1] if ids and ids[-1] == item.get("id") else ids
+    out, parent = [], item.get("parent")
+    while parent is not None and parent in index and parent not in out:
+        out.append(parent)
+        parent = index[parent].get("parent")
+    return out
 
 
 def walk(reference: list[dict]) -> Iterable[dict]:
@@ -93,15 +122,33 @@ def keyed(reference: list[dict]) -> list[dict]:
     return [item for item in walk(reference) if not item.get("wrapper")]
 
 
-def observe_tree(scenario: dict, launch: dict, items: list[dict], logs: dict[int, list[dict]]) -> dict:
+def candidates(name: str, items: list[dict], index: dict[int, dict]) -> list[dict]:
+    """Stored items that stand for the reference item `name`.
+
+    A container or a nested step with the same name (class TestFailed around test_failed,
+    describe('failed') around it('failed')) is not the test: items that are ancestors of
+    another match are dropped, and nested steps (hasStats false) when a counted match exists.
+    """
+    found = [i for i in items if slug(i.get("name") or "") == slug(name)]
+    above = {a for i in found for a in ancestors(i, index)}
+    found = [i for i in found if i.get("id") not in above]
+    if any(i.get("hasStats") is not False for i in found):
+        found = [i for i in found if i.get("hasStats") is not False]
+    return by_start(found)
+
+
+def observe_tree(scenario: dict, launch: dict, items: list[dict], logs: dict[int, list[dict]],
+                 launches: int = 1) -> dict:
     """Reduce what the server stored for one scenario to the fields that are compared."""
     tree: dict = {"launch": {"status": launch.get("status"),
                              "executions": dict(sorted(((launch.get("statistics") or {}).get("executions")
                                                         or {}).items())),
-                             "defects": defects(launch.get("statistics"))},
+                             "defects": defects(launch.get("statistics")),
+                             "count": launches},
                   "items": {}}
+    index = {i.get("id"): i for i in items}
     for ref in keyed(scenario["reference"]["items"]):
-        found = by_start(i for i in items if slug(i.get("name") or "") == slug(ref["name"]))
+        found = candidates(ref["name"], items, index)
         if not found:
             tree["items"][ref["key"]] = None
             continue
@@ -109,6 +156,8 @@ def observe_tree(scenario: dict, launch: dict, items: list[dict], logs: dict[int
         attempts = []
         for item in found:
             attempts += [r.get("status") for r in by_start(item.get("retries") or [])] + [item.get("status")]
+        below = [i["id"] for i in items if main.get("id") in ancestors(i, index)]  # nested steps of the test
+        own = [log for iid in [main.get("id"), *below] for log in logs.get(iid, [])]
         tree["items"][ref["key"]] = {
             "type": main.get("type"),
             "hasStats": main.get("hasStats"),
@@ -117,7 +166,7 @@ def observe_tree(scenario: dict, launch: dict, items: list[dict], logs: dict[int
             "visible": len(found),
             "attempts": attempts,
             "logs": [{"level": log.get("level"), "message": log.get("message")}
-                     for log in sorted(logs.get(main.get("id"), []), key=lambda g: (str(g.get("time")), g.get("id")))],
+                     for log in sorted(own, key=lambda g: (instant(g.get("time")), g.get("id") or 0))],
         }
     return tree
 
@@ -125,7 +174,8 @@ def observe_tree(scenario: dict, launch: dict, items: list[dict], logs: dict[int
 def logs_match(expected: list[dict], observed: list[dict]) -> list[dict]:
     """Expected logs that have no stored log of the same level whose message contains theirs."""
     return [e for e in expected
-            if not any(o.get("level") == e.get("level") and str(e.get("message")) in str(o.get("message") or "")
+            if not any(str(o.get("level")).lower() == str(e.get("level")).lower()
+                       and str(e.get("message")) in str(o.get("message") or "")
                        for o in observed)]
 
 
@@ -133,11 +183,17 @@ def compare(expected: dict, observed: dict, policy: dict) -> list[dict]:
     """Differences between an expected and an observed tree, each tied to a requirement."""
     out: list[dict] = []
 
-    def add(path: str, field: str, exp, obs) -> None:
+    def add(path: str, field: str, exp, obs, note: str | None = None) -> None:
         rule = policy.get(field) or {}
-        out.append({"path": path, "expected": exp, "observed": obs,
-                    "requirement": rule.get("requirement"), "level": rule.get("level", "MUST")})
+        entry = {"path": path, "expected": exp, "observed": obs,
+                 "requirement": rule.get("requirement"), "level": rule.get("level", "INFO")}
+        if note:
+            entry["note"] = note
+        out.append(entry)
 
+    if observed["launch"].get("count", 1) != 1:
+        add("launch.count", "launch.count", 1, observed["launch"].get("count"),
+            "more than one launch has this name: one run must produce one launch")
     for field in ("status", "executions", "defects"):
         if expected["launch"].get(field) != observed["launch"].get(field):
             add(f"launch.{field}", f"launch.{field}", expected["launch"].get(field), observed["launch"].get(field))
@@ -146,13 +202,15 @@ def compare(expected: dict, observed: dict, policy: dict) -> list[dict]:
         if exp is None:
             continue
         if obs is None:
-            add(f"items.{key}", "item.missing", "present", None)
+            add(f"items.{key}", "item.missing", "present", None,
+                "no item with this name: check the test name against references/showcase.md before the status")
             continue
         for field in ("visible", "attempts", "status", "issue", "type", "hasStats"):
             if exp.get(field) != obs.get(field):
                 add(f"items.{key}.{field}", f"item.{field}", exp.get(field), obs.get(field))
         for log in logs_match(exp.get("logs") or [], obs.get("logs") or []):
-            add(f"items.{key}.logs", "item.logs", log, None)
+            field = "item.logs.error" if str(log.get("level")).lower() == "error" else "item.logs"
+            add(f"items.{key}.logs", field, log, None)
     return out
 
 
@@ -168,17 +226,18 @@ def applicable(scenario: dict, manifest: dict | None) -> tuple[bool, str | None]
     return True, None
 
 
-def summarise(results: dict, scenarios: dict) -> dict:
-    """Per requirement: fail when a difference cites it or a launch it is covered by is missing."""
+def summarise(results: dict, scenarios: dict, policy: dict) -> dict:
+    """Per requirement that a compared field checks: fail when a difference cites it or its launch is missing."""
+    checked = {rule["requirement"] for rule in policy.values() if rule.get("requirement")}
     out: dict = {}
     for sid, res in results.items():
-        if res["result"] == "not_applicable":
+        if res["result"] in ("not_applicable", "no_expected"):
             continue
         cited = {d["requirement"]: d["level"] for d in res.get("differences", []) if d.get("requirement")}
-        for req in sorted(set(scenarios[sid].get("covers") or []) | set(cited)):
+        for req in sorted((set(scenarios[sid].get("covers") or []) & checked) | set(cited)):
             entry = out.setdefault(req, {"result": "pass", "scenarios": []})
             entry["scenarios"].append(sid)
-            if res["result"] == "missing" or req in cited:
+            if res["result"] in ("missing", "error") or req in cited:
                 entry["result"] = "fail"
                 if req in cited:
                     entry["level"] = cited[req]
@@ -186,13 +245,34 @@ def summarise(results: dict, scenarios: dict) -> dict:
 
 
 def exit_code(results: dict, strict: bool) -> int:
+    code = 0
     for res in results.values():
-        if res["result"] == "missing":
+        if res["result"] in ("missing", "error"):
             return 1
+        if res["result"] == "no_expected":
+            code = 2
         for d in res.get("differences", []):
-            if strict or d.get("level") == "MUST":
+            if d.get("level") == "MUST" or (strict and d.get("level") in JUDGED):
                 return 1
-    return 0
+    return code
+
+
+def pick_golden(version: str | None, available: Iterable[str]) -> tuple[str | None, str | None]:
+    """The golden for a service-api version: exact, else the newest of the same major.minor line."""
+    names = set(available)
+    if not version:
+        return None, None
+    if version in names:
+        return version, None
+
+    def key(v: str) -> tuple[int, ...]:
+        return tuple(int(p) for p in re.findall(r"\d+", v))
+
+    line = [v for v in names if key(v)[:2] == key(version)[:2]]
+    if not line:
+        return None, None
+    best = max(line, key=key)
+    return best, f"no expected trees for service-api {version}; using {best} of the same line"
 
 
 def poll(fetch: Callable[[], Any], done: Callable[[Any], bool], timeout: float,
@@ -266,13 +346,15 @@ class Server:
                 return found
             page += 1
 
-    def launches(self, name_part: str) -> list[dict]:
-        found = self.pages("launch", {"filter.cnt.name": name_part, "page.sort": "id,ASC"})
-        return [launch for launch in found if str(launch.get("name") or "").startswith(PREFIX)]
+    def launches(self, name_start: str) -> list[dict]:
+        """Launches whose name starts with name_start (always under PREFIX); the server filter is a substring."""
+        if not name_start.startswith(PREFIX):
+            raise CheckError(f"refusing to look up launches outside {PREFIX}*")
+        found = self.pages("launch", {"filter.cnt.name": name_start, "page.sort": "id,ASC"})
+        return [launch for launch in found if str(launch.get("name") or "").startswith(name_start)]
 
-    def launch_by_name(self, name: str) -> dict | None:
-        found = [launch for launch in self.launches(name) if launch.get("name") == name]
-        return found[-1] if found else None
+    def launches_named(self, name: str) -> list[dict]:
+        return [launch for launch in self.launches(name) if launch.get("name") == name]
 
     def items(self, launch_id: int) -> list[dict]:
         return self.pages("item", {"filter.eq.launchId": launch_id, "isLatest": "false", "launchesLimit": 0})
@@ -280,31 +362,32 @@ class Server:
     def logs(self, item_id: int) -> list[dict]:
         return self.pages("log", {"filter.eq.item": item_id})
 
-    def read(self, scenario: dict, name: str, timeout: float = TIMEOUT) -> tuple[dict | None, list, dict]:
-        """Wait until the launch is finished and its items and logs stop changing; return what is stored."""
-        launch, _ = poll(lambda: self.launch_by_name(name), lambda b: b is not None, min(timeout, 10.0))
-        if launch is None:  # the reporter has run before the check: a launch that is not there is missing
-            return None, [], {}
-        launch, finished = poll(lambda: self.launch_by_name(name),
-                                lambda b: b is not None and b.get("status") != "IN_PROGRESS", timeout)
-        if not finished:
-            raise CheckError(f"launch {name} is still IN_PROGRESS after {timeout:.0f} s")
-        wanted = {slug(ref["name"]) for ref in keyed(scenario["reference"]["items"])}
+    def read(self, name: str, timeout: float = TIMEOUT) -> tuple[list[dict], bool, list, dict]:
+        """Wait until the launch is finished and its items and logs stop changing.
+
+        Returns (launches with this name, finished, items, logs by item id) for the last launch.
+        """
+        named, _ = poll(lambda: self.launches_named(name), bool, min(timeout, 10.0))
+        if not named:  # the reporter ran before the check: a launch that is not there is missing
+            return [], False, [], {}
+        named, finished = poll(lambda: self.launches_named(name),
+                               lambda ls: bool(ls) and all(x.get("status") != "IN_PROGRESS" for x in ls), timeout)
+        launch_id = named[-1]["id"]
         last: list = [None]
 
         def snapshot():
-            items = self.items(launch["id"])
-            logs = {i["id"]: self.logs(i["id"]) for i in items if slug(i.get("name") or "") in wanted}
-            return items, logs
+            items = self.items(launch_id)
+            return items, {i["id"]: self.logs(i["id"]) for i in items}
 
         def stable(value) -> bool:
-            sig = (len(value[0]), sorted((k, len(v)) for k, v in value[1].items()))
+            items, logs = value
+            sig = sorted((i["id"], i.get("status"), len(logs.get(i["id"], []))) for i in items)
             same, last[0] = sig == last[0], sig
             return same
 
         (items, logs), _ = poll(snapshot, stable, min(timeout, 20.0))
-        launch = self.launch_by_name(name) or launch  # statistics settle after the finish
-        return launch, items, logs
+        named = self.launches_named(name) or named  # statistics settle after the finish
+        return named, finished, items, logs
 
     def delete(self, launches: list[dict]) -> dict:
         report = {"stopped": 0, "deleted": 0}
@@ -333,35 +416,46 @@ def load_assets(assets: Path = ASSETS) -> tuple[dict, dict]:
     return spec, {s["id"]: s for s in spec["scenarios"]}
 
 
-def load_golden(version: str | None, assets: Path = ASSETS) -> dict | None:
-    if not version:
-        return None
-    path = assets / "golden" / f"{version}.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+def available_goldens(assets: Path = ASSETS) -> list[str]:
+    return [p.stem for p in (assets / "golden").glob("*.json")]
+
+
+def load_golden(version: str, assets: Path = ASSETS) -> dict:
+    return json.loads((assets / "golden" / f"{version}.json").read_text(encoding="utf-8"))
+
+
+def check_one(server: Server, scenario: dict, expected: dict | None, name: str, policy: dict,
+              timeout: float) -> dict:
+    if expected is None:
+        return {"result": "no_expected", "launch": name,
+                "note": "the expected trees of this server version have no entry for this scenario"}
+    named, finished, items, logs = server.read(name, timeout)
+    if not named:
+        return {"result": "missing", "launch": name}
+    observed = observe_tree(scenario, named[-1], items, logs, launches=len(named))
+    diffs = compare(expected, observed, policy)
+    if not finished:
+        rule = policy.get("launch.finished") or {}
+        diffs.insert(0, {"path": "launch.finished", "expected": True, "observed": False,
+                         "requirement": rule.get("requirement"), "level": rule.get("level", "MUST"),
+                         "note": f"still IN_PROGRESS after {timeout:.0f} s"})
+    return {"result": "differ" if diffs else "match", "launch": name, "differences": diffs}
 
 
 def check(server: Server, spec: dict, scenarios: dict, golden: dict, run_id: str,
           selected: list[str], manifest: dict | None, timeout: float) -> dict:
     results: dict = {}
     for sid in selected:
-        scenario = scenarios[sid]
-        ok, reason = applicable(scenario, manifest)
-        name = launch_name(run_id, sid)
+        ok, reason = applicable(scenarios[sid], manifest)
         if not ok:
             results[sid] = {"result": "not_applicable", "reason": reason}
             continue
-        expected = (golden.get("scenarios") or {}).get(sid)
-        if expected is None:
-            results[sid] = {"result": "differ", "launch": name, "differences": [],
-                            "note": "no expected tree for this scenario in this version's golden"}
-            continue
-        launch, items, logs = server.read(scenario, name, timeout)
-        if launch is None:
-            results[sid] = {"result": "missing", "launch": name}
-            continue
-        observed = observe_tree(scenario, launch, items, logs)
-        diffs = compare(expected, observed, spec["policy"])
-        results[sid] = {"result": "differ" if diffs else "match", "launch": name, "differences": diffs}
+        name = launch_name(run_id, sid)
+        try:
+            results[sid] = check_one(server, scenarios[sid], (golden.get("scenarios") or {}).get(sid), name,
+                                     spec["policy"], timeout)
+        except (CheckError, urllib.error.URLError, OSError) as err:
+            results[sid] = {"result": "error", "launch": name, "error": str(err)}
     return results
 
 
@@ -377,7 +471,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cleanup", action="store_true", help="delete this run's launches afterwards (needs --sandbox)")
     ap.add_argument("--sweep", action="store_true", help="delete every skills-showcase-* launch (needs --sandbox)")
     ap.add_argument("--list", action="store_true", help="list the scenarios")
-    args = ap.parse_args(argv)
+    try:
+        args = ap.parse_args(argv)
+    except SystemExit as err:  # argparse exits 2, which means "no expected trees" here
+        return 0 if err.code == 0 else 3
 
     spec, scenarios = load_assets()
     if args.list:
@@ -389,39 +486,50 @@ def main(argv: list[str] | None = None) -> int:
         print("error: --cleanup and --sweep delete launches in RP_PROJECT; confirm it is a sandbox with --sandbox",
               file=sys.stderr)
         return 3
+    if not args.sweep and (not args.run or not re.fullmatch(r"[A-Za-z0-9]+", args.run)):
+        print("error: give --run <id> (letters and digits)", file=sys.stderr)
+        return 3
+    unknown = [s for s in args.scenario if s not in scenarios]
+    if unknown:
+        print(f"error: unknown scenario(s): {', '.join(unknown)} (see --list)", file=sys.stderr)
+        return 3
     try:
         server = Server()
         if args.sweep:
             print(json.dumps({"swept": server.delete(server.launches(PREFIX))}))
             return 0
-        if not args.run or not re.fullmatch(r"[A-Za-z0-9_.]+", args.run):
-            print("error: give --run <id> (letters, digits, '_' and '.')", file=sys.stderr)
-            return 3
-        unknown = [s for s in args.scenario if s not in scenarios]
-        if unknown:
-            print(f"error: unknown scenario(s): {', '.join(unknown)} (see --list)", file=sys.stderr)
-            return 3
         manifest = json.loads(args.manifest.read_text(encoding="utf-8")) if args.manifest else None
         version = server.service_api()
-        golden = load_golden(version)
-        report: dict = {"service_api": version, "spec": spec["version"], "run": args.run,
-                        "manifest": {k: manifest.get(k) for k in ("framework", "reporter", "spec")} if manifest else None}
-        if manifest and manifest.get("spec") != spec["version"]:
-            report["warning"] = f"the manifest names spec {manifest.get('spec')}, this checker has {spec['version']}"
-        if golden is None:
-            report["error"] = f"no expected trees for service-api {version}"
-            print(json.dumps(report, indent=2, ensure_ascii=False))
-            return 2
-        results = check(server, spec, scenarios, golden, args.run, args.scenario or list(scenarios),
-                        manifest, args.timeout)
-        report["scenarios"] = results
-        report["requirements"] = summarise(results, scenarios)
-        code = exit_code(results, args.strict)
-        if args.cleanup:
-            report["cleanup"] = server.delete(server.launches(launch_name(args.run, "")))
     except (CheckError, urllib.error.URLError, OSError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 3
+    if not version:
+        print("error: /api/info gives no service-api version (wrong endpoint or no access?)", file=sys.stderr)
+        return 3
+    report: dict = {"service_api": version, "spec": spec["version"], "run": args.run,
+                    "manifest": {k: manifest.get(k) for k in ("framework", "reporter", "spec")} if manifest else None,
+                    "warnings": []}
+    if manifest and manifest.get("spec") != spec["version"]:
+        report["warnings"].append(f"the manifest names spec {manifest.get('spec')}, this checker has {spec['version']}")
+    golden_version, warning = pick_golden(version, available_goldens())
+    if warning:
+        report["warnings"].append(warning)
+    if golden_version is None:
+        report["error"] = f"no expected trees for service-api {version} or its line"
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 2
+    report["golden"] = golden_version
+    results = check(server, spec, scenarios, load_golden(golden_version), args.run,
+                    args.scenario or list(scenarios), manifest, args.timeout)
+    report["scenarios"] = results
+    report["requirements"] = summarise(results, scenarios, spec["policy"])
+    code = exit_code(results, args.strict)
+    if args.cleanup:
+        try:
+            report["cleanup"] = server.delete(server.launches(launch_name(args.run, "")))
+        except (CheckError, urllib.error.URLError, OSError) as err:
+            report["cleanup"] = {"error": str(err)}
+            code = 3
     text = json.dumps(report, indent=2, ensure_ascii=False)
     print(text)
     if args.out:

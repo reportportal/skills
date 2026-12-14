@@ -24,6 +24,7 @@
         }
       },
       "launch": {
+        "count": 1,
         "defects": {
           "to_investigate": 1
         },
@@ -54,6 +55,7 @@
         }
       },
       "launch": {
+        "count": 1,
         "defects": {},
         "executions": {
           "passed": 1,
@@ -84,6 +86,7 @@
         }
       },
       "launch": {
+        "count": 1,
         "defects": {},
         "executions": {
           "passed": 1,
@@ -112,6 +115,7 @@
         }
       },
       "launch": {
+        "count": 1,
         "defects": {
           "to_investigate": 1
         },

@@ -14,6 +14,10 @@
       "level": "MUST"
     },
     "item.logs": {
+      "requirement": null,
+      "level": "INFO"
+    },
+    "item.logs.error": {
       "requirement": "RPI-LOG-006",
       "level": "SHOULD"
     },
@@ -33,12 +37,20 @@
       "requirement": "RPI-RETRY-001",
       "level": "MUST"
     },
+    "launch.count": {
+      "requirement": "RPI-PAR-001",
+      "level": "SHOULD"
+    },
     "launch.defects": {
       "requirement": "RPI-STATUS-003",
       "level": "MUST"
     },
     "launch.executions": {
       "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    },
+    "launch.finished": {
+      "requirement": "RPI-LAUNCH-002",
       "level": "MUST"
     },
     "launch.status": {
@@ -168,8 +180,7 @@
         ]
       },
       "covers": [
-        "RPI-RETRY-001",
-        "RPI-RETRY-003"
+        "RPI-RETRY-001"
       ],
       "facts": [
         "RPF-RETRY-001",
