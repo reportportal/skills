@@ -677,8 +677,9 @@ def check_one(server: Server, scenario: dict, expected: dict | None, name: str, 
                          "requirement": rule.get("requirement"), "level": rule.get("level", "MUST"),
                          "note": f"still IN_PROGRESS after {timeout:.0f} s"})
     out = {"result": "differ" if diffs else "match", "launch": name, "differences": diffs}
-    if reported(observed):
-        out["reported"] = reported(observed)
+    info = reported(observed)
+    if info:
+        out["reported"] = info
     return out
 
 

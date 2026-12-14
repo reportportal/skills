@@ -5,12 +5,17 @@ Run: python3 -m unittest discover -s tests   (needs jsonschema)
 
 from __future__ import annotations
 
+import contextlib
 import copy
-import subprocess
 import importlib.util
+import io
+import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location("check_report", ROOT / "skills/rp-reporter-audit/scripts/check_report.py")
@@ -74,6 +79,17 @@ class CheckReportTest(unittest.TestCase):
         warned = cr.commit_warnings(r, self.repo)
         self.assertEqual(warned, ["cited files have uncommitted changes: src/main.go"])
         self.assertEqual(self.errors(r), [])  # a warning, never an error
+        # through main(): warnings are printed, the exit code stays 0
+        path = Path(self.tmp.name) / "report.json"
+        path.write_text(json.dumps(r), encoding="utf-8")
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["check_report.py", str(path), "--repo", str(self.repo)]), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(cr.main(), 0)
+        self.assertIn("warning: cited files have uncommitted changes: src/main.go", out.getvalue())
+        with mock.patch.object(cr, "git", side_effect=lambda repo, *a: None if a[0] == "status" else
+                               (str(self.repo.resolve()) if "--show-toplevel" in a else head)):
+            self.assertIn("unknown", cr.commit_warnings(r, self.repo)[0])
 
     def test_render_works(self) -> None:
         self.assertIn("# Conformance report: example/reporter", cr.render(self.report))

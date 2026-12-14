@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -181,9 +182,12 @@ def check(report: dict, repo: Path) -> list[str]:
 
 
 def git(repo: Path, *args: str) -> str | None:
+    # Read-only and literal: no index rewrite (--no-optional-locks), no fsmonitor hook, paths taken as
+    # written, and no GIT_DIR / GIT_WORK_TREE from the caller pointing git at another repository.
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    cmd = ["git", "--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false", "-C", str(repo), *args]
     try:
-        # --no-optional-locks: git status must not rewrite the index of the audited checkout
-        run = subprocess.run(["git", "--no-optional-locks", "-C", str(repo), *args], capture_output=True, text=True, timeout=30)
+        run = subprocess.run(cmd, capture_output=True, text=True, timeout=30, env=env)
     except (OSError, subprocess.SubprocessError):
         return None
     return run.stdout.rstrip("\n") if run.returncode == 0 else None
@@ -203,7 +207,9 @@ def commit_warnings(report: dict, repo: Path) -> list[str]:
     cited = sorted({m.group("path") for r in report.get("results", []) for e in r.get("evidence", [])
                     if e.get("kind") in ("code", "doc") and (m := LOC.match(e.get("location") or ""))})
     dirty = git(root, "status", "--porcelain", "--", *cited) if cited else ""
-    if dirty:
+    if dirty is None:
+        out.append("git status failed: whether the cited files have uncommitted changes is unknown")
+    elif dirty:
         out.append("cited files have uncommitted changes: " + ", ".join(line[3:] for line in dirty.splitlines()))
     return out
 
