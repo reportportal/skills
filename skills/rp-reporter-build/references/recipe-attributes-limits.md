@@ -30,8 +30,11 @@ are optional or outside the catalog.
   system, with the real version, not a constant (RPI-ATTR-002).
 - Add `os` = `<name>|<architecture>` and one attribute for the runtime and
   its version, both system (RPI-ATTR-003). No common runtime key exists
-  across languages (jvm, nodeJS, go: the divergences list them); use the one
-  of your language's client and record it.
+  across languages. Recorded in the divergences: `jvm` (client-java),
+  `nodeJS` (client-javascript), `go` (goRP and agent-go-ginkgo, the same
+  value); client-Python sends no interpreter attribute, so for Python none
+  is recorded. Use your language's client's key when it has one; otherwise
+  choose one, document it, and say that no shared key exists yet.
 - With the skipped-issue setting false, also `skippedIssue` = `false`,
   system (RPI-STATUS-004).
 

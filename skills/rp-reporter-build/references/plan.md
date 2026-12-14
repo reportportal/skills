@@ -115,5 +115,24 @@ RPI-CFG-002 and RPI-LAUNCH-003 list them).
 | usage statistics | off when `AGENT_NO_ANALYTICS` is set | RPI-STAT-002 |
 | renamed options | old name kept as a warning alias for one major version | RPI-CFG-004 |
 
+Names the catalog has recorded, from the divergence notes of the
+requirements named in each cell (read in source at the commits they cite;
+"not recorded" means the catalog has no note, not that the name is free).
+Read the client you pin, when you can, before copying a name:
+
+| Language | Connection settings | Existing launch | Skipped issue | Other |
+|---|---|---|---|---|
+| Java (client-java) | `rp.*` properties; environment = the property in upper case with underscores, `RP_API_KEY` for `rp.api.key` (RPI-CFG-002) | `rp.launch.uuid` (RPI-LAUNCH-003) | `rp.skipped.issue` (RPI-STATUS-004) | `rp.reporting.timeout` (RPI-FIN-002) |
+| Python (client-Python, agent-python-pytest) | pytest options are `rp_*`; environment names not recorded | `launch_uuid` / `rp_launch_id` (RPI-LAUNCH-003) | `is_skipped_an_issue` / `rp_is_skipped_an_issue` (RPI-STATUS-004) | not recorded |
+| JavaScript (client-javascript, agent-js-playwright) | a config object; the client reads no environment for them (RPI-CFG-002) | `launchId` / `RP_LAUNCH_ID` (RPI-LAUNCH-003) | `skippedIssue` (agent), `skippedIsNotIssue` (client, inverted: RPI-STATUS-004) | `REPORTPORTAL_CLIENT_JS_NO_ANALYTICS` (RPI-STAT-002) |
+| Go (goRP CLI) | `GORP_API_KEY`, `GORP_HOST`, `GORP_PROJECT` (RPI-CFG-002) | `--launch-uuid` / `LAUNCH_UUID` (RPI-LAUNCH-003) | `--skipped-issue` (RPI-STATUS-003) | - |
+| Go (agent-go-ginkgo) | `RP_API_KEY`, `RP_ENDPOINT` (RPI-CFG-002) | not recorded | `rp.skipped.issue` / `RP_SKIPPED_ISSUE` (RPI-STATUS-003) | `RP_FINALIZE_TIMEOUT` (RPI-FIN-002) |
+
+Where the language's column says "not recorded" and you cannot read the
+client, pick names in its style, document them and say in the hand-over that
+they were not checked against the client. `AGENT_NO_ANALYTICS` (RPI-STAT-002)
+and the skipped-issue family (RPI-STATUS-004) are the only names the catalog
+asks for across languages.
+
 Anything else (launch mode, extra log options) is outside the catalog: choose
 it with the user and say that no requirement covers it.
