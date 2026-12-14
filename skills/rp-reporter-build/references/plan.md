@@ -50,8 +50,8 @@ blank cell is an open question.
 | test timed out | finish item | - | - | - | INTERRUPTED | - | - | the timeout message |
 | retry attempt start | start item with retry, retryOf | same parent | STEP | true | from the outcome | - | same name and uniqueId as the attempt before | - |
 | named step | start and finish item | the test | STEP | false | from the step | - | - | step output |
-| setup / teardown hook | start and finish item (if reported) | its scope | BEFORE_* / AFTER_* | (not counted) | from the hook | - | - | hook output |
-| compile or setup failure | start and finish item | the unit it broke | not fixed by the catalog (the unit's suite, or an item under it) | - | FAILED | - | - | the error output |
+| setup / teardown hook | start and finish item (if reported) | its scope | BEFORE_* / AFTER_* | (not counted) | from the hook; a childless BEFORE_SUITE / AFTER_SUITE too, never omitted (RPI-STATUS-008) | - | - | hook output |
+| compile or setup failure | start and finish item | the unit it broke | not fixed by the catalog (the unit's suite, or an item under it) | - | FAILED, sent also on a childless suite (RPI-STATUS-008) | - | - | the error output |
 | run end | flush logs, finish open items, finish launch | - | - | - | omitted unless the user sets one (RPI-STATUS-008) | - | - | - |
 | interrupt | finish open items innermost first, finish launch | - | - | - | INTERRUPTED | - | - | - |
 
@@ -66,7 +66,7 @@ Start from the index (requirements.md). Keep the rows whose `Applies to`
 contains one of your kinds and whose capability you have, then sort them:
 MUST first, then proposed (at their target level), then SHOULD and MAY.
 
-At catalog 0.8.0 the MUSTs are as follows; re-derive the list from the index
+At catalog 0.8.1 the MUSTs are as follows; re-derive the list from the index
 when the catalog version there differs.
 
 - **client** (16): RPI-ASYNC-001, -003; RPI-CFG-005; RPI-HTTP-001;

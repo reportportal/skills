@@ -48,6 +48,9 @@ on give-up (the tests never ran, finalization failed or passed its deadline,
   exit
 ```
 
+- "Open items" includes containers: the catalog asks for INTERRUPTED on
+  every item still open (RPI-FIN-003), and RPI-STATUS-008 leaves this path
+  to RPI-FIN-003. Containers that were already finished keep what they got.
 - For a reporter that reads a stream, input that ends while items are open
   is an interrupt, also on a clean end of file: finish them INTERRUPTED and
   exit non-zero (RPI-FIN-003).

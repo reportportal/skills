@@ -338,9 +338,13 @@
   verify: [tree, wire, static]
   statement: >-
     A reporter SHOULD send its finish-launch request, and the finish of every container item of type
-    SUITE, STORY, TEST, SCENARIO, BEFORE_SUITE or AFTER_SUITE, without a status, so that the server
-    computes it from the items below, unless the user explicitly asks for a status (a flag, a setting or
-    an API argument). The statuses other requirements ask for are not affected: INTERRUPTED for items
+    SUITE, STORY, TEST, SCENARIO, BEFORE_SUITE or AFTER_SUITE that has children, without a status, so
+    that the server computes it from the items below, unless the user explicitly asks for a status (a
+    flag, a setting or an API argument). An item of these types without children carries an outcome of
+    its own, which the server cannot compute (it would store PASSED, RPF-STATUS-005): a BEFORE_SUITE or
+    AFTER_SUITE hook reported as its own item, or a unit that could not run reported as a SUITE
+    (RPI-ITEM-006), is finished with the status of that outcome, so a failed hook is FAILED
+    (RPI-ITEM-005). The statuses other requirements ask for are not affected: INTERRUPTED for items
     left open on an interrupt (RPI-FIN-003) and STOPPED when the reporter gives up (RPI-FIN-004). An item
     of another type that has children (a STEP with subtests) needs a status (RPF-STATUS-002); the
     reporter derives it from the children with the server's rule and never sends PASSED by default.
@@ -351,11 +355,14 @@
     default shows a green launch or suite over such a test, and a late child finish never corrects the
     parent (RPF-ITEM-004). Launches of different reporters for the same tests then disagree; the showcase
     expected trees, captured from servers with a reporter that sends no status, have a FAILED launch for
-    a skipped test.
+    a skipped test. A container without children has nothing to compute from: omitting the status of
+    a failed suite-level hook would make it PASSED and hide the failure. Catalog 0.8.1 limited the rule
+    to containers with children after a calibration found that conflict with RPI-ITEM-005.
   how_to_check: >-
     Find the finish-launch call and the finish of container items on every entry point. Pass: no status
     is sent unless the user set one; the interrupt and give-up paths are judged under RPI-FIN-003 and
-    RPI-FIN-004, not here. Partial: the launch is finished without status but containers get one the
+    RPI-FIN-004, not here. A childless hook or unit item finished with its own outcome (a failed
+    BEFORE_SUITE finished FAILED) is not a computed status and passes. Partial: the launch is finished without status but containers get one the
     reporter computed (or the other way round); or the reporter computes the status with a rule that
     can differ from the server's (SKIPPED children counted as passed). Fail: the launch is finished
     PASSED, or with a status the reporter computed, by default. A single-request CLI command

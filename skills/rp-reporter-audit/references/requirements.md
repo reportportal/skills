@@ -2,7 +2,7 @@
 
 # ReportPortal reporter requirements: index
 
-Catalog version: 0.8.0
+Catalog version: 0.8.1
 
 79 requirements: 30 MUST, 48 SHOULD, 1 MAY.
 The full text of each area (statement, rationale, how to check, evidence, known divergences)
