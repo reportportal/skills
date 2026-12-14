@@ -48,8 +48,8 @@ blank cell is an open question.
 | test start | start item | its container | STEP | true | from the outcome; a STEP with subtests: derived from its children, never PASSED by default | see skipped | codeRef, testCaseId, optional uniqueId, parameters | output |
 | test passed / failed / skipped | finish item | - | - | - | PASSED / FAILED / SKIPPED | none / To Investigate by default / per skipped-issue setting | - | failure message and trace at error level before the finish |
 | test timed out | finish item | - | - | - | INTERRUPTED | - | - | the timeout message |
-| expected failure / unexpected success | finish item | - | - | - | your decision; no requirement covers it (recipe-status-retry.md) | - | - | the reason |
-| teardown failure after the test's outcome | finish item once, after the last event; or an AFTER_* item | - | AFTER_* if separate | - | the test keeps FAILED; a failure after PASSED stays visible (RPI-ITEM-005) | - | - | the teardown error |
+| expected failure / unexpected success | finish item | - | - | - | decide with the user; the catalog leaves it open (recipe-status-retry.md) | - | - | the reason |
+| teardown failure after the test's outcome | finish item once, after the last event; or an AFTER_* item | - | AFTER_* if separate | - | the test keeps FAILED (RPI-STATUS-002); a failure after PASSED stays visible (RPI-ITEM-005) | - | - | the teardown error |
 | test that never gets an outcome event (not an interrupt) | finish item | - | - | - | with children: derived (RPI-STATUS-008); else INTERRUPTED when its unit ended, otherwise FAILED; never PASSED | - | - | what is known |
 | container without an end event | finish item when the next event leaves it, or at run end | - | - | - | omitted (RPI-STATUS-008) | - | - | - |
 | retry attempt start | start item with retry, retryOf | same parent | STEP | true | from the outcome | - | same name and uniqueId as the attempt before | - |

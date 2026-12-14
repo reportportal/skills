@@ -340,10 +340,10 @@
     A reporter SHOULD send its finish-launch request, and the finish of every container item of type
     SUITE, STORY, TEST, SCENARIO, BEFORE_SUITE or AFTER_SUITE that has children, without a status, so
     that the server computes it from the items below, unless the user explicitly asks for a status (a
-    flag, a setting or an API argument). An item of these types without children carries an outcome of
-    its own, which the server cannot compute (it would store PASSED, RPF-STATUS-005): a BEFORE_SUITE or
-    AFTER_SUITE hook reported as its own item, or a unit that could not run reported as a SUITE
-    (RPI-ITEM-006), is finished with the status of that outcome, so a failed hook is FAILED
+    flag, a setting or an API argument). An item of these types that has no children and stands for an
+    outcome of its own, which the server cannot compute (it would store PASSED, RPF-STATUS-005), is
+    finished with the status of that outcome: a BEFORE_SUITE or AFTER_SUITE hook reported as its own
+    item, or a unit that could not run reported as a SUITE (RPI-ITEM-006), so a failed hook is FAILED
     (RPI-ITEM-005). The statuses other requirements ask for are not affected: INTERRUPTED for items
     left open on an interrupt (RPI-FIN-003) and STOPPED when the reporter gives up (RPI-FIN-004). An item
     of another type that has children (a STEP with subtests) needs a status (RPF-STATUS-002); the

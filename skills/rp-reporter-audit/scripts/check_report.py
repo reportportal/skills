@@ -182,7 +182,8 @@ def check(report: dict, repo: Path) -> list[str]:
 
 def git(repo: Path, *args: str) -> str | None:
     try:
-        run = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=30)
+        # --no-optional-locks: git status must not rewrite the index of the audited checkout
+        run = subprocess.run(["git", "--no-optional-locks", "-C", str(repo), *args], capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return None
     return run.stdout.rstrip("\n") if run.returncode == 0 else None

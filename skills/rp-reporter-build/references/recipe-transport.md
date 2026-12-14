@@ -46,6 +46,9 @@ rule, and only as far as the facts reach:
 - What v1 does not give either: a log's 2xx does not prove the log was
   stored (RPF-ASYNC-008), and a start answers only after the entity was saved
   (RPF-ASYNC-001), so each request waits for the database.
+- The request bodies in these recipes are the same under both prefixes
+  (the examples show `/api/v2`); only `launchUuid` on finish-item differs in
+  what the server requires (RPF-ASYNC-003), and sending it always is fine.
 - The facts say nothing about throughput or server load on either path. If
   the user picks v2 for speed, that is their decision; record it in the plan
   and make the invariants below part of the unit tests from the start.
