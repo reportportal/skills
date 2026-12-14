@@ -32,6 +32,24 @@ Consequences for the design:
   `/api/v1` on a sandbox turns those silent drops into visible 4xx answers
   (RPF-ASYNC-004, RPF-ASYNC-005).
 
+**Which one for a new reporter.** A suggestion of this skill, not a catalog
+rule, and only as far as the facts reach:
+
+- Building on a client: use what that client uses; the choice is the
+  client's, and so is its audit.
+- Writing your own HTTP layer: prefer `/api/v1` unless the user has a
+  reason for `/api/v2`. On v1 the mistakes a new reporter is most likely to
+  make (time order, an unknown parent or launch, a retry rule) come back as
+  4xx that it can show to the user (RPF-ASYNC-004, RPF-ASYNC-005); on v2 they
+  are answered 2xx and the data is dropped later (RPF-ASYNC-002,
+  RPF-ASYNC-007), so the unit-test invariants are the only protection.
+- What v1 does not give either: a log's 2xx does not prove the log was
+  stored (RPF-ASYNC-008), and a start answers only after the entity was saved
+  (RPF-ASYNC-001), so each request waits for the database.
+- The facts say nothing about throughput or server load on either path. If
+  the user picks v2 for speed, that is their decision; record it in the plan
+  and make the invariants below part of the unit tests from the start.
+
 ## Invariants
 
 - Reference launches, parents and items by UUID only: the `id` of a start
