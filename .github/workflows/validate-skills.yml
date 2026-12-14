@@ -26,5 +26,8 @@ jobs:
       - name: Validate the requirement catalog and its rendered copies
         run: python3 scripts/render_catalog.py --check
 
-      - name: Test the conformance report checker
+      - name: Check the rendered showcase
+        run: python3 scripts/render_showcase.py --check
+
+      - name: Unit tests
         run: python3 -m unittest discover -s tests -v

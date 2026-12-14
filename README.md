@@ -18,7 +18,7 @@ a plugin for Codex: both are named `reportportal`.
 | Skill | What it does |
 |---|---|
 | [`rp-reporter-audit`](skills/rp-reporter-audit) | Audits an existing reporter (an `agent-*`, a `client-*`, a CLI) against the ReportPortal reporter requirement catalog and writes a conformance report with a verdict and code evidence for every requirement. Read-only: changes no code, files nothing, needs no server. |
-| [`rp-reporter-build`](skills/rp-reporter-build) | *Draft.* Guides building or extending a reporter so it follows the same catalog. Today it carries the catalog only; the build workflow and the showcase suite come next. |
+| [`rp-reporter-build`](skills/rp-reporter-build) | *Draft.* Guides building or extending a reporter so it follows the same catalog, and checks what a reporter stored against the showcase: reference scenarios with expected trees captured from real servers. The build workflow comes next. |
 
 Both skills share one source of truth: the requirement catalog in
 [`catalog/`](catalog). Each requirement has a stable ID (`RPI-<AREA>-NNN`), a
@@ -32,6 +32,12 @@ or drops) lives in [`facts/`](facts): facts read in the service-api source at
 each supported release and, where marked, observed on a running server with
 [`scripts/probe_server.py`](scripts/probe_server.py). Requirements cite them
 by ID (`RPF-...`).
+
+The [`showcase/`](showcase) holds scenarios every reporter must reflect the
+same way (a test passes, fails, is skipped, is retried, ...). Their expected
+trees are captured on every supported release by a reference driver that
+sends what the catalog prescribes; each reporter keeps the matching tests in
+its own repository under `conformance/`.
 
 ### Test management (TMS)
 

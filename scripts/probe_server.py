@@ -235,7 +235,8 @@ class Server:
             if launch.get("status") == "IN_PROGRESS":
                 status, body = self.call("PUT", self.p("v1", f"launch/{launch_id}/stop"),
                                          {"endTime": now(), "status": "STOPPED"})
-                if status != 200:
+                # 406: the launch finished between the listing and the stop (its finish is asynchronous)
+                if status not in (200, 406):
                     raise ProbeError(f"stop launch {launch_id}: {status} {message(body)}")
                 stopped += 1
         report["stopped"] = stopped

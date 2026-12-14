@@ -1,0 +1,22 @@
+id: skipped
+title: A test skips itself at run time
+needs: []
+intent: >-
+  One test calls the framework's skip at run time with the reason
+  "showcase: skipped on purpose". The reporter runs with its default
+  settings, so the skip is an issue (to investigate).
+reference:
+  items:
+    - key: suite
+      name: skipped suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: skipped
+          type: STEP
+          status: SKIPPED
+          logs:
+            - {level: info, message: "showcase: skipped on purpose"}
+covers: [RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003]
+facts: [RPF-STATUS-003, RPF-STATUS-004]

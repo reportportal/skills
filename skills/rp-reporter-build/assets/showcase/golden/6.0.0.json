@@ -1,0 +1,131 @@
+{
+  "scenarios": {
+    "failed": {
+      "items": {
+        "test": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: before failure"
+            },
+            {
+              "level": "error",
+              "message": "showcase: expected 1, got 2"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 1
+        },
+        "executions": {
+          "failed": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "passed": {
+      "items": {
+        "test": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: passed"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
+      }
+    },
+    "retry-then-pass": {
+      "items": {
+        "test": {
+          "attempts": [
+            "FAILED",
+            "FAILED",
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: attempt passed"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
+      }
+    },
+    "skipped": {
+      "items": {
+        "test": {
+          "attempts": [
+            "SKIPPED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: skipped on purpose"
+            }
+          ],
+          "status": "SKIPPED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 1
+        },
+        "executions": {
+          "skipped": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    }
+  },
+  "service_api": "6.0.0"
+}

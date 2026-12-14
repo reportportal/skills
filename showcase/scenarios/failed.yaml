@@ -1,0 +1,23 @@
+id: failed
+title: A test fails an assertion
+needs: []
+intent: >-
+  One test logs "showcase: before failure" at level info, then fails an
+  assertion whose message is "showcase: expected 1, got 2". The reporter sends
+  the failure message as a log of level error on the failed item.
+reference:
+  items:
+    - key: suite
+      name: failed suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: failed
+          type: STEP
+          status: FAILED
+          logs:
+            - {level: info, message: "showcase: before failure"}
+            - {level: error, message: "showcase: expected 1, got 2"}
+covers: [RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003, RPI-LOG-006, RPI-LAUNCH-002]
+facts: [RPF-STATUS-003, RPF-ITEM-005, RPF-ITEM-006]

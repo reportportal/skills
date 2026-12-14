@@ -15,6 +15,7 @@ Canonical guide for people and AI agents changing this repository.
 | `facts/watch.yaml`, `scripts/watch_facts.py` | The last upstream release seen per repository, and the weekly check (`.github/workflows/facts-watch.yml`) that lists new releases and the facts whose evidence files they changed, in a pull request a maintainer merges. |
 | `facts/probes/<service-api>.json`, `scripts/compare_probes.py`, `scripts/bootstrap_sandbox.py` | Expected probe observations per service-api version, the comparison that normalises a run against them, and the setup of a throwaway server. `.github/workflows/live-probes.yml` starts the official compose of each supported release on the runner and fails on any difference. |
 | `scripts/probe_server.py` | Observes the server behaviour behind the facts on a sandbox project (`--list` shows the probes). Evidence for `verified_live`. |
+| `showcase/` (`scenarios/*.yaml`, `compare.yaml`, `golden/<service-api>.json`, `SCHEMA.md`) | Reference scenarios every reporter must reflect the same way, and their expected trees captured from real servers by `scripts/capture_showcase.py`. `scripts/render_showcase.py` validates them and renders them into `skills/rp-reporter-build/` (`assets/showcase/`, `references/showcase.md`), where `scripts/check_showcase.py` checks a reporter's launches. The test code per framework lives in each reporter's repository under `conformance/`, not here. |
 | `scripts/render_catalog.py` | Validates the catalog and renders it into `skills/rp-reporter-*/references/requirements*.md`. |
 | `scripts/validate_skills.py` | Checks every skill against the Agent Skills format. |
 | `evals/` | Scenario lists per skill, run by hand after a change. |
@@ -64,8 +65,9 @@ Canonical guide for people and AI agents changing this repository.
 python3 -m pip install pyyaml jsonschema
 python3 scripts/validate_skills.py
 python3 scripts/render_catalog.py --check
+python3 scripts/render_showcase.py --check
 python3 -m unittest discover -s tests
 ```
 
-All three run in CI on every pull request. After changing a skill, run its
+All four run in CI on every pull request. After changing a skill, run its
 scenarios in `evals/` and add a line to the results table there.
