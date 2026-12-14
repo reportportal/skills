@@ -13,13 +13,17 @@ substring, so `TestRetryThenPass` and `test_retry_then_pass` both match `retry t
 Containers above the test (suite, file, class) are free, also when one has the test's name; only
 the test items are compared, with the logs of their nested steps. A hook is found by its type
 (the exact BEFORE_*/AFTER_* type, else one of the same family), an instance of a parametrized test
-by its parameter values (else by its name followed by the value), a long name by its start.
+by its parameter values (else by its name followed by the value), a long name by its start
+followed only by the filler `x` (a `...` marker is ignored).
 
 | Scenario | Needs | Intent | Covers |
 |---|---|---|---|
+| `attachments` | attachments | One test "attachment" attaches a text file named "showcase.txt", whose content is exactly the 19 bytes "showcase attachment" (UTF-8, no line break), to a log "showcase: attachment" of level info, and passes. The reporter sends it as a multipart log (RPI-LOG-004). The check downloads the stored file: its content type, size and sha256 are reported, not judged, because RPI-LOG-004 is checked on the wire. | RPI-STATUS-002, RPI-LAUNCH-002 |
 | `failed` | - | One test logs "showcase: before failure" at level info, then fails an assertion whose message is "showcase: expected 1, got 2". The reporter sends the failure message as a log of level error on the failed item. | RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003, RPI-LOG-006, RPI-LAUNCH-002 |
 | `hook-failure` | hooks | A before-each hook (setup method, fixture, beforeEach) named "before each" fails with the message "showcase: setup failed"; the test "guarded" that it runs before never runs its body. The reporter reports the hook as its own item of type BEFORE_METHOD (or another BEFORE_* type the framework's hook maps to) with the failure message as a log of level error. The catalog lets the failure show either on the hook item or on the test it broke (RPI-ITEM-005), so the test's status and the counters are only reported. | RPI-ITEM-005, RPI-LOG-006 |
 | `interrupted` | - | Two tests run one after the other. "completed" logs "showcase: completed" at level info and passes. "interrupted" logs "showcase: waiting to be stopped" at level info and then sleeps for 60 seconds; while it sleeps, the conformance runner interrupts the run: it sends SIGINT to the test process (CTRL_BREAK on Windows), or, for a reporter that reads a result stream, kills the producer so that the stream ends. The reporter finishes the open items INTERRUPTED and then finishes the launch the normal way (RPI-FIN-003), so that nothing stays in progress, and exits non-zero (not compared). | RPI-FIN-003, RPI-STATUS-002 |
+| `long-names` | - | One test whose name is "long name" followed by the letter x, 2000 characters in all (separators and a leading "test" do not matter: test_long_name_xxx...), logs "showcase: long name" at level info and passes. The server refuses an item name over 1024 characters (RPF-LIMIT-002), so the reporter cuts it to at most 1024 before sending (RPI-LIMIT-001; a trailing "..." is recommended). The item is found by the start of its name followed only by x (a marker of punctuation is ignored; one with letters or digits, such as a hash, is not); its stored length is reported, not judged, because RPI-LIMIT-001 is checked on the wire. A name the server refused leaves the test missing, which fails. | RPI-STATUS-002, RPI-LAUNCH-002 |
+| `many-attributes` | - | The run is started with 300 launch attributes, given the way the reporter takes launch attributes from its user (settings, command line): showcase-1 ... showcase-300 with the value value-<n>, except showcase-1, whose value is 600 times the letter x. One test "many attributes" logs "showcase: many attributes" at level info and passes. The server refuses a request with more than 256 attributes (RPF-LIMIT-004), so the reporter keeps at most 256 (RPI-LIMIT-003) and shortens long values (RPI-LIMIT-004: 128 by convention; the server cuts at 512, RPF-LIMIT-005). How many of these attributes are kept depends on the reporter's own system attributes and the longest value on its cut: both are reported, not judged. A launch the server refused is missing, which fails. | RPI-STATUS-002, RPI-LAUNCH-002 |
 | `nested-steps` | nested-steps | One test "nested steps" runs two named steps inside it. Step "step one" logs "showcase: step one" at level info and passes; step "step two" fails with the message "showcase: step two failed", which fails the test. The reporter reports each step as a child item of the test with hasStats false (RPI-ITEM-004), so that only the test is counted in the statistics, and the failure message as a log of level error. | RPI-ITEM-004, RPI-STATUS-002, RPI-LOG-006 |
 | `panic` | - | One test "panic" logs "showcase: before the error" at level info, then raises an error that is not an assertion failure (a panic in Go, an uncaught exception elsewhere) with the message "showcase: unexpected error". The reporter finishes the test FAILED and sends the error message with its stack trace as a log of level error on the test. | RPI-STATUS-002, RPI-STATUS-003, RPI-LOG-006, RPI-LAUNCH-002 |
 | `parametrized` | parameters | One test takes the argument word and runs twice, with "alpha" and with "beta"; each instance logs "showcase: parametrized" at level info and passes. The reporter reports each instance as its own item with its argument in parameters (key: the argument name, or its position when the framework has none; value: "alpha" or "beta"). Name the test "parametrized": an instance is found by its parameter values, or else by a name that starts with the test name and carries the value (TestParametrized/alpha, test_parametrized[alpha]). | RPI-ID-004, RPI-STATUS-002 |
@@ -27,6 +31,7 @@ by its parameter values (else by its name followed by the value), a long name by
 | `retry-then-pass` | retries | One test fails on attempts 1 and 2 with the message "showcase: attempt failed", and on attempt 3 logs "showcase: attempt passed" at level info and passes; the framework runs it again inside the same run. Attempts 2 and 3 are started with retry true and retryOf naming the previous attempt (RPI-RETRY-001, RPI-RETRY-002), under the same parent, with the same name and uniqueId. | RPI-RETRY-001 |
 | `skipped` | - | One test calls the framework's skip at run time with the reason "showcase: skipped on purpose". The reporter runs with its default settings, so the skip is an issue (to investigate). | RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003 |
 | `timeout` | timeouts | One test "timeout" logs "showcase: waiting for the timeout" at level info, then sleeps for 30 seconds under a timeout of 1 second that the framework enforces (set on the test, or on the run where the framework has only that). The framework stops the test; the reporter finishes it INTERRUPTED, not FAILED (RPI-STATUS-005). The framework's own timeout message is not compared. | RPI-STATUS-005 |
+| `unicode` | - | One test named "unicode проверка 名前" (separators and a leading "test" do not matter: TestUnicode_проверка_名前, test_unicode_проверка_名前) logs "showcase: Привет, мир! 你好，世界" at level info, then fails an assertion whose message is "showcase: ожидалось 1, получено 2 — 期待 🚀". The reporter sends names and messages unchanged; the error message, which has a character outside the Basic Multilingual Plane, must come back as sent. | RPI-STATUS-002, RPI-STATUS-003, RPI-LOG-006, RPI-LAUNCH-002 |
 
 ## What is compared
 
@@ -57,11 +62,13 @@ leaves the outcome open, its own rule wins (`items.<key>.<field>` for one item):
 
 | Scenario | Field | Requirement | Level |
 |---|---|---|---|
+| `hook-failure` | `items.hook.attempts` | - | INFO |
 | `hook-failure` | `items.hook.hasStats` | - | INFO |
 | `hook-failure` | `items.hook.issue` | - | INFO |
 | `hook-failure` | `items.hook.missing` | - | INFO |
 | `hook-failure` | `items.hook.status` | RPI-ITEM-005 | SHOULD |
 | `hook-failure` | `items.hook.type` | RPI-ITEM-005 | SHOULD |
+| `hook-failure` | `items.hook.visible` | - | INFO |
 | `hook-failure` | `items.test.issue` | - | INFO |
 | `hook-failure` | `items.test.missing` | - | INFO |
 | `hook-failure` | `items.test.status` | - | INFO |
@@ -76,14 +83,21 @@ leaves the outcome open, its own rule wins (`items.<key>.<field>` for one item):
 | `interrupted` | `launch.executions` | RPI-FIN-003 | SHOULD |
 | `interrupted` | `launch.finished` | RPI-FIN-003 | SHOULD |
 | `interrupted` | `launch.status` | RPI-FIN-003 | SHOULD |
+| `nested-steps` | `items.one.attempts` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.one.hasStats` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.one.issue` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.one.missing` | RPI-ITEM-004 | SHOULD |
+| `nested-steps` | `items.one.status` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.one.type` | RPI-ITEM-004 | SHOULD |
+| `nested-steps` | `items.one.visible` | RPI-ITEM-004 | SHOULD |
+| `nested-steps` | `items.two.attempts` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.two.hasStats` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.two.issue` | RPI-ITEM-004 | SHOULD |
+| `nested-steps` | `items.two.logs.error` | - | INFO |
 | `nested-steps` | `items.two.missing` | RPI-ITEM-004 | SHOULD |
+| `nested-steps` | `items.two.status` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `items.two.type` | RPI-ITEM-004 | SHOULD |
+| `nested-steps` | `items.two.visible` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `launch.defects` | RPI-ITEM-004 | SHOULD |
 | `nested-steps` | `launch.executions` | RPI-ITEM-004 | SHOULD |
 | `parametrized` | `items.alpha.missing` | RPI-ID-004 | SHOULD |

@@ -1,5 +1,40 @@
 {
   "scenarios": {
+    "attachments": {
+      "items": {
+        "test": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "file": {
+                "contentType": "text/plain",
+                "name": "showcase.txt",
+                "sha256": "47fdcae4710c0a133c53078d7696c916594e4ff86bbfc6dbdd2cd8e3b69f723e",
+                "size": 19
+              },
+              "level": "info",
+              "message": "showcase: attachment"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
+      }
+    },
     "failed": {
       "items": {
         "test": {
@@ -121,6 +156,69 @@
           "total": 2
         },
         "status": "FAILED"
+      }
+    },
+    "long-names": {
+      "items": {
+        "test": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: long name"
+            }
+          ],
+          "nameLength": 1024,
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
+      }
+    },
+    "many-attributes": {
+      "items": {
+        "test": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: many attributes"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "attributes": {
+          "count": 254,
+          "longest": 128
+        },
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
       }
     },
     "nested-steps": {
@@ -395,6 +493,41 @@
       "launch": {
         "count": 1,
         "defects": {},
+        "executions": {
+          "failed": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "unicode": {
+      "items": {
+        "test": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: Привет, мир! 你好，世界"
+            },
+            {
+              "level": "error",
+              "message": "showcase: ожидалось 1, получено 2 — 期待 🚀"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 1
+        },
         "executions": {
           "failed": 1,
           "total": 1

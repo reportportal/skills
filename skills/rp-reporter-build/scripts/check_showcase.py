@@ -158,11 +158,15 @@ def candidates(name: str, items: list[dict], index: dict[int, dict], prefix: boo
     A container or a nested step with the same name (class TestFailed around test_failed,
     describe('failed') around it('failed')) is not the test: items that are ancestors of
     another match are dropped, and nested steps (hasStats false) when a counted match exists.
-    With prefix, a stored name that starts with `name` matches too (a long name the reporter cut).
+    With prefix, a stored name that starts with `name` matches too (a long name the reporter cut),
+    when only the filler "x" follows (a cut marker of punctuation, such as "...", is ignored).
     """
     want = slug(name)
-    found = [i for i in items if (slug(i.get("name") or "").startswith(want) if prefix
-                                  else slug(i.get("name") or "") == want)]
+
+    def match(stored: str) -> bool:
+        return stored.startswith(want) and set(stored[len(want):]) <= {"x"} if prefix else stored == want
+
+    found = [i for i in items if match(slug(i.get("name") or ""))]
     above = {a for i in found for a in ancestors(i, index)}
     found = [i for i in found if i.get("id") not in above]
     if any(i.get("hasStats") is not False for i in found):
@@ -175,7 +179,8 @@ def find(ref: dict, items: list[dict], index: dict[int, dict]) -> list[dict]:
 
     A hook (BEFORE_*/AFTER_*) is found by its type, since frameworks name hooks in their own way:
     the exact type, else a hook of the same family with the reference name, else any hook of that
-    family, else an item with the reference name (a hook reported as a STEP). An instance of a
+    family, else an item with the reference name (a hook reported as a STEP); among several hooks the
+    failed ones come last, so the tree shows a failed one. An instance of a
     parametrized test is found by its parameter values, else by its name followed by the values
     (TestParametrized/alpha, test_parametrized[alpha]). A long name is matched by its start.
     """
@@ -185,16 +190,18 @@ def find(ref: dict, items: list[dict], index: dict[int, dict]) -> list[dict]:
         for found in ([i for i in hooks if i.get("type") == ref["type"]],
                       [i for i in hooks if slug(i.get("name") or "") == slug(ref["name"])], hooks):
             if found:
-                return by_start(found)
+                return sorted(by_start(found), key=lambda i: i.get("status") == "FAILED")
         return candidates(ref["name"], items, index)
     if ref.get("parameters"):
         want = values(ref["parameters"])
         found = [i for i in items if i.get("parameters") and values(i["parameters"]) == want]
         if found:
             return by_start(found)
-        start = len(slug(ref["name"]))
-        return [i for i in candidates(ref["name"], items, index, prefix=True)
-                if all(slug(v) in slug(i.get("name") or "")[start:] for v in want)]
+        start = slug(ref["name"])
+        found = [i for i in items if slug(i.get("name") or "").startswith(start)
+                 and all(slug(v) in slug(i.get("name") or "")[len(start):] for v in want)]
+        above = {a for i in found for a in ancestors(i, index)}
+        return by_start([i for i in found if i.get("id") not in above])
     return candidates(ref["name"], items, index, prefix=bool(ref.get("length")))
 
 

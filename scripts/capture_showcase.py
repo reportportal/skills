@@ -271,8 +271,12 @@ def main(argv: list[str] | None = None) -> int:
         for sid in selected:
             if sid in errors:
                 continue
-            named, finished, items, logs = server.read(cs.launch_name(run_id, sid),
-                                                       files=cs.wants_files(scenarios[sid]))
+            try:
+                named, finished, items, logs = server.read(cs.launch_name(run_id, sid),
+                                                           files=cs.wants_files(scenarios[sid]))
+            except cs.CheckError as err:  # one scenario that cannot be read keeps the others' trees
+                errors[sid] = str(err)
+                continue
             if not named or not finished:
                 errors[sid] = "launch not found" if not named else "launch not finished"
                 continue

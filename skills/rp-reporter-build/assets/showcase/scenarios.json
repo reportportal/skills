@@ -80,6 +80,52 @@
   },
   "scenarios": [
     {
+      "id": "attachments",
+      "title": "A test attaches a file to a log",
+      "needs": [
+        "attachments"
+      ],
+      "intent": "One test \"attachment\" attaches a text file named \"showcase.txt\", whose content is exactly the 19 bytes \"showcase attachment\" (UTF-8, no line break), to a log \"showcase: attachment\" of level info, and passes. The reporter sends it as a multipart log (RPI-LOG-004). The check downloads the stored file: its content type, size and sha256 are reported, not judged, because RPI-LOG-004 is checked on the wire.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "attachments suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "attachment",
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: attachment",
+                    "file": {
+                      "name": "showcase.txt",
+                      "content": "showcase attachment"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-LAUNCH-002"
+      ],
+      "facts": [
+        "RPF-LOG-005",
+        "RPF-LOG-006",
+        "RPF-LOG-007"
+      ],
+      "compare": {}
+    },
+    {
       "id": "failed",
       "title": "A test fails an assertion",
       "needs": [],
@@ -173,6 +219,10 @@
         "RPF-STATUS-003"
       ],
       "compare": {
+        "items.hook.attempts": {
+          "requirement": null,
+          "level": "INFO"
+        },
         "items.hook.hasStats": {
           "requirement": null,
           "level": "INFO"
@@ -192,6 +242,10 @@
         "items.hook.type": {
           "requirement": "RPI-ITEM-005",
           "level": "SHOULD"
+        },
+        "items.hook.visible": {
+          "requirement": null,
+          "level": "INFO"
         },
         "items.test.issue": {
           "requirement": null,
@@ -305,6 +359,92 @@
       }
     },
     {
+      "id": "long-names",
+      "title": "A test name longer than the server accepts",
+      "needs": [],
+      "intent": "One test whose name is \"long name\" followed by the letter x, 2000 characters in all (separators and a leading \"test\" do not matter: test_long_name_xxx...), logs \"showcase: long name\" at level info and passes. The server refuses an item name over 1024 characters (RPF-LIMIT-002), so the reporter cuts it to at most 1024 before sending (RPI-LIMIT-001; a trailing \"...\" is recommended). The item is found by the start of its name followed only by x (a marker of punctuation is ignored; one with letters or digits, such as a hash, is not); its stored length is reported, not judged, because RPI-LIMIT-001 is checked on the wire. A name the server refused leaves the test missing, which fails.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "long names suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "long name",
+                "length": 2000,
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: long name"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-LAUNCH-002"
+      ],
+      "facts": [
+        "RPF-LIMIT-002",
+        "RPF-LIMIT-003"
+      ],
+      "compare": {}
+    },
+    {
+      "id": "many-attributes",
+      "title": "A launch with more attributes than the server accepts",
+      "needs": [],
+      "intent": "The run is started with 300 launch attributes, given the way the reporter takes launch attributes from its user (settings, command line): showcase-1 ... showcase-300 with the value value-<n>, except showcase-1, whose value is 600 times the letter x. One test \"many attributes\" logs \"showcase: many attributes\" at level info and passes. The server refuses a request with more than 256 attributes (RPF-LIMIT-004), so the reporter keeps at most 256 (RPI-LIMIT-003) and shortens long values (RPI-LIMIT-004: 128 by convention; the server cuts at 512, RPF-LIMIT-005). How many of these attributes are kept depends on the reporter's own system attributes and the longest value on its cut: both are reported, not judged. A launch the server refused is missing, which fails.",
+      "reference": {
+        "launch": {
+          "attributes": {
+            "count": 300,
+            "long": 600
+          }
+        },
+        "items": [
+          {
+            "key": "suite",
+            "name": "many attributes suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "many attributes",
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: many attributes"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-LAUNCH-002"
+      ],
+      "facts": [
+        "RPF-LIMIT-004",
+        "RPF-LIMIT-005",
+        "RPF-ATTR-001"
+      ],
+      "compare": {}
+    },
+    {
       "id": "nested-steps",
       "title": "A test with two nested steps, the second one fails",
       "needs": [
@@ -369,6 +509,10 @@
         "RPF-STATUS-003"
       ],
       "compare": {
+        "items.one.attempts": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
         "items.one.hasStats": {
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
@@ -381,7 +525,19 @@
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
         },
+        "items.one.status": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
         "items.one.type": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.one.visible": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.two.attempts": {
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
         },
@@ -393,11 +549,23 @@
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
         },
+        "items.two.logs.error": {
+          "requirement": null,
+          "level": "INFO"
+        },
         "items.two.missing": {
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
         },
+        "items.two.status": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
         "items.two.type": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.two.visible": {
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
         },
@@ -718,6 +886,51 @@
           "level": "SHOULD"
         }
       }
+    },
+    {
+      "id": "unicode",
+      "title": "Non-Latin names and messages",
+      "needs": [],
+      "intent": "One test named \"unicode проверка 名前\" (separators and a leading \"test\" do not matter: TestUnicode_проверка_名前, test_unicode_проверка_名前) logs \"showcase: Привет, мир! 你好，世界\" at level info, then fails an assertion whose message is \"showcase: ожидалось 1, получено 2 — 期待 🚀\". The reporter sends names and messages unchanged; the error message, which has a character outside the Basic Multilingual Plane, must come back as sent.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "unicode suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "unicode проверка 名前",
+                "type": "STEP",
+                "status": "FAILED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: Привет, мир! 你好，世界"
+                  },
+                  {
+                    "level": "error",
+                    "message": "showcase: ожидалось 1, получено 2 — 期待 🚀"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-STATUS-003",
+        "RPI-LOG-006",
+        "RPI-LAUNCH-002"
+      ],
+      "facts": [
+        "RPF-STATUS-003",
+        "RPF-LIMIT-003"
+      ],
+      "compare": {}
     }
   ]
 }

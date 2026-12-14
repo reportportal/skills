@@ -54,7 +54,7 @@ More fields of a reference item, each compared only where a scenario uses it:
 | `type: BEFORE_METHOD` (any `BEFORE_*`/`AFTER_*`) | A hook. Found by its type: the exact one, else the same family (a different hook type of the family is reported, not judged), else by name (a hook sent as a STEP). |
 | `hasStats: false` | A nested step (RPI-ITEM-004); its children are sent with `hasStats: false` too (RPF-ITEM-007). |
 | `parameters: [{key, value}]` | An instance of a parametrized test. Found by its parameter values, else by its name followed by the values. The tree keeps the parameters sorted (the server does not keep their order); the values are compared, the keys only reported. |
-| `length: 2000` | The test name is `name`, a space and `x` up to this many characters, over the item name limit (RPF-LIMIT-002). The driver cuts it to 1024 with a trailing `...` (RPI-LIMIT-001); the tree keeps `nameLength`, the stored length in UTF-16 units. |
+| `length: 2000` | The test name is `name`, a space and `x` up to this many characters, over the item name limit (RPF-LIMIT-002). The driver cuts it to 1024 with a trailing `...` (RPI-LIMIT-001); the tree keeps `nameLength`, the stored length in UTF-16 units. Found by the start of its name followed only by `x` (punctuation is ignored, so a `...` marker matches; a marker with letters or digits does not). |
 | `logs: [{level, message, file: {name, content}}]` | A log with a text attachment, sent as a multipart log (RPI-LOG-004). The tree keeps the stored file's name, content type, size and sha256, read from `/api/v1/data/<project>/<id>`. |
 
 And of the scenario's `reference`:
@@ -82,8 +82,8 @@ in the scenarios that ask for them, so the trees of the other scenarios did not
 change when they were added.
 
 The driver also sends the system attribute `agent` (RPI-ATTR-002) on every
-launch. The server does not return system attributes when a launch is read,
-so no tree can show it.
+launch. On service-api 6.0.0 the launch read-back (list, by id, by UUID) does
+not return system attributes, so no tree shows it there.
 
 Every compared field is mapped to a requirement whose `verify` includes `tree`,
 or to null. Requirements checked only on the wire (RPI-LIMIT-001, RPI-LIMIT-003,

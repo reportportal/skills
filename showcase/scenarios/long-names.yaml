@@ -1,0 +1,31 @@
+id: long-names
+title: A test name longer than the server accepts
+needs: []
+intent: >-
+  One test whose name is "long name" followed by the letter x, 2000
+  characters in all (separators and a leading "test" do not matter:
+  test_long_name_xxx...), logs "showcase: long name" at level info and
+  passes. The server refuses an item name over 1024 characters
+  (RPF-LIMIT-002), so the reporter cuts it to at most 1024 before sending
+  (RPI-LIMIT-001; a trailing "..." is recommended). The item is found by the
+  start of its name followed only by x (a marker of punctuation is ignored;
+  one with letters or digits, such as a hash, is not); its stored length is
+  reported, not judged, because
+  RPI-LIMIT-001 is checked on the wire. A name the server refused leaves the
+  test missing, which fails.
+reference:
+  items:
+    - key: suite
+      name: long names suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: long name
+          length: 2000
+          type: STEP
+          status: PASSED
+          logs:
+            - {level: info, message: "showcase: long name"}
+covers: [RPI-STATUS-002, RPI-LAUNCH-002]
+facts: [RPF-LIMIT-002, RPF-LIMIT-003]

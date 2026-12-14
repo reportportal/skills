@@ -33,7 +33,8 @@ reference:
 # What the tree can verify of RPI-FIN-003: the launch was finished and the
 # test that was running is INTERRUPTED. It cannot tell who closed that test:
 # finishing the launch closes open items as INTERRUPTED on the server
-# (RPF-LAUNCH-004). The exit code and the deadline are manual checks.
+# (RPF-LAUNCH-004; on 6.0.0 a launch finished with the test left open gave
+# this same tree). The exit code and the deadline are manual checks.
 compare:
   launch.finished: RPI-FIN-003
   launch.status: RPI-FIN-003

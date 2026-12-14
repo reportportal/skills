@@ -330,6 +330,13 @@ class RecordedReadbackTest(unittest.TestCase):
         self.assertEqual(set(found), {"items.one", "items.two"})
         self.assertEqual({d["requirement"] for d in found.values()}, {"RPI-ITEM-004"})
 
+    def test_nested_failure_logged_on_the_test(self) -> None:
+        def on_test(launch, items, logs):
+            test, step = named(items, "nested steps"), named(items, "step two")
+            logs.setdefault(test["id"], []).extend(logs.pop(step["id"]))
+        found = diffs_of("nested-steps", on_test)
+        self.assertEqual({(k, d["level"]) for k, d in found.items()}, {("items.two.logs", "INFO")})
+
     def test_hook_reported_as_a_step(self) -> None:
         def as_step(launch, items, logs):
             named(items, "before each").update(type="STEP", name="before_each")
@@ -341,6 +348,19 @@ class RecordedReadbackTest(unittest.TestCase):
             named(items, "before each").update(type="BEFORE_TEST", name="setUp")
         found = diffs_of("hook-failure", renamed)
         self.assertEqual({(k, d["level"]) for k, d in found.items()}, {("items.hook.type", "INFO")})
+
+    def test_several_hooks(self) -> None:
+        # one item per fixture: a passing BEFORE_SUITE, and the failing hook under another BEFORE_* type and name
+        def fixtures(launch, items, logs):
+            hook = named(items, "before each")
+            hook.update(type="BEFORE_TEST", name="db_fixture")
+            items.insert(0, {**hook, "id": 999, "name": "session", "type": "BEFORE_SUITE", "status": "PASSED",
+                             "issue": None, "startTime": "2000-01-01T00:00:00.000Z", "path": "999"})
+        found = diffs_of("hook-failure", fixtures)
+        self.assertNotIn("items.hook.status", found)
+        self.assertEqual({d["level"] for d in found.values()}, {"INFO"})
+        results = {"hook-failure": {"result": "differ", "differences": list(found.values())}}
+        self.assertEqual(cs.exit_code(results, strict=True), 0)
 
     def test_hook_failure_shown_on_the_test(self) -> None:
         # pytest without fixture items: no hook item, the guarded test fails with the setup error
@@ -406,6 +426,58 @@ class RecordedReadbackTest(unittest.TestCase):
                              set(found))
         summary = cs.summarise({"interrupted": res}, BY_ID, POLICY)
         self.assertEqual(summary["RPI-FIN-003"]["result"], "fail")
+
+    def test_long_name_cut_or_refused(self) -> None:
+        def own_cut(launch, items, logs):
+            test = next(i for i in items if i["type"] == "STEP")
+            test["name"] = "test_long_name_" + "x" * 985  # cut at 1000, unmarked
+        found = diffs_of("long-names", own_cut)
+        self.assertEqual({(k, d["level"]) for k, d in found.items()}, {("items.test.nameLength", "INFO")})
+
+        def refused(launch, items, logs):  # sent uncut: the server answered 400, the test is lost
+            items[:] = [i for i in items if i["type"] != "STEP"]
+            launch["statistics"]["executions"] = {}
+        found = diffs_of("long-names", refused)
+        self.assertEqual(found["items.test"]["level"], "MUST")
+
+    def test_attributes_kept_are_reported(self) -> None:
+        def more_system(launch, items, logs):
+            kept = [a for a in launch["attributes"] if a["key"] != "showcase-254"]
+            for a in kept:
+                if a["key"] == "showcase-1":
+                    a["value"] = "x" * 512  # not cut by the reporter: the server's cut
+            launch["attributes"] = kept
+        found = diffs_of("many-attributes", more_system)
+        self.assertEqual(found["launch.attributes"]["observed"], {"count": 253, "longest": 512})
+        self.assertEqual({d["level"] for d in found.values()}, {"INFO"})
+
+    def test_attachment_lost_or_changed(self) -> None:
+        def changed(launch, items, logs):
+            for entries in logs.values():
+                for g in entries:
+                    if "file" in g:
+                        g["file"] = {**g["file"], "size": 21, "sha256": "0" * 64}
+        found = diffs_of("attachments", changed)
+        self.assertEqual({(k, d["level"]) for k, d in found.items()}, {("items.test.logs.file", "INFO")})
+
+        def plain(launch, items, logs):
+            for entries in logs.values():
+                for g in entries:
+                    g.pop("file", None)
+        self.assertIn("items.test.logs.file", diffs_of("attachments", plain))
+
+    def test_unicode_mangled(self) -> None:
+        def message(launch, items, logs):
+            for entries in logs.values():
+                for g in entries:
+                    g["message"] = g["message"].encode("ascii", "replace").decode()
+        found = diffs_of("unicode", message)
+        self.assertEqual(found["items.test.logs"]["requirement"], "RPI-LOG-006")
+
+        def name(launch, items, logs):
+            test = next(i for i in items if i["type"] == "STEP")
+            test["name"] = test["name"].encode("ascii", "replace").decode()
+        self.assertEqual(diffs_of("unicode", name)["items.test"]["level"], "MUST")
 
 
 class CaptureTest(unittest.TestCase):

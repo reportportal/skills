@@ -1,20 +1,77 @@
 {
  "scenarios": {
+  "attachments": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3255,
+     "name": "attachments suite",
+     "parameters": [],
+     "path": "3255",
+     "startTime": "2026-12-14T17:27:17.021Z",
+     "status": "PASSED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3256,
+     "name": "attachment",
+     "parameters": [],
+     "parent": 3255,
+     "path": "3255.3256",
+     "startTime": "2026-12-14T17:27:17.028Z",
+     "status": "PASSED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "attachments"
+     }
+    ],
+    "statistics": {
+     "defects": {},
+     "executions": {
+      "passed": 1,
+      "total": 1
+     }
+    },
+    "status": "PASSED"
+   },
+   "logs": {
+    "3256": [
+     {
+      "file": {
+       "contentType": "text/plain",
+       "name": "showcase.txt",
+       "sha256": "47fdcae4710c0a133c53078d7696c916594e4ff86bbfc6dbdd2cd8e3b69f723e",
+       "size": 19
+      },
+      "id": 4411,
+      "level": "info",
+      "message": "showcase: attachment",
+      "time": "2026-12-14T17:27:17.036Z"
+     }
+    ]
+   }
+  },
   "failed": {
    "items": [
     {
      "hasStats": true,
-     "id": 3193,
+     "id": 3257,
      "name": "failed suite",
      "parameters": [],
-     "path": "3193",
-     "startTime": "2026-12-14T17:25:55.623Z",
+     "path": "3257",
+     "startTime": "2026-12-14T17:27:17.073Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3194,
+     "id": 3258,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -23,9 +80,9 @@
      },
      "name": "failed",
      "parameters": [],
-     "parent": 3193,
-     "path": "3193.3194",
-     "startTime": "2026-12-14T17:25:55.628Z",
+     "parent": 3257,
+     "path": "3257.3258",
+     "startTime": "2026-12-14T17:27:17.078Z",
      "status": "FAILED",
      "type": "STEP"
     }
@@ -52,18 +109,18 @@
     "status": "FAILED"
    },
    "logs": {
-    "3194": [
+    "3258": [
      {
-      "id": 4372,
+      "id": 4412,
       "level": "info",
       "message": "showcase: before failure",
-      "time": "2026-12-14T17:25:55.634Z"
+      "time": "2026-12-14T17:27:17.084Z"
      },
      {
-      "id": 4373,
+      "id": 4413,
       "level": "error",
       "message": "showcase: expected 1, got 2",
-      "time": "2026-12-14T17:25:55.639Z"
+      "time": "2026-12-14T17:27:17.089Z"
      }
     ]
    }
@@ -72,17 +129,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3195,
+     "id": 3259,
      "name": "hook suite",
      "parameters": [],
-     "path": "3195",
-     "startTime": "2026-12-14T17:25:55.665Z",
+     "path": "3259",
+     "startTime": "2026-12-14T17:27:17.114Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3196,
+     "id": 3260,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -91,15 +148,15 @@
      },
      "name": "before each",
      "parameters": [],
-     "parent": 3195,
-     "path": "3195.3196",
-     "startTime": "2026-12-14T17:25:55.670Z",
+     "parent": 3259,
+     "path": "3259.3260",
+     "startTime": "2026-12-14T17:27:17.119Z",
      "status": "FAILED",
      "type": "BEFORE_METHOD"
     },
     {
      "hasStats": true,
-     "id": 3197,
+     "id": 3261,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -108,9 +165,9 @@
      },
      "name": "guarded",
      "parameters": [],
-     "parent": 3195,
-     "path": "3195.3197",
-     "startTime": "2026-12-14T17:25:55.685Z",
+     "parent": 3259,
+     "path": "3259.3261",
+     "startTime": "2026-12-14T17:27:17.134Z",
      "status": "SKIPPED",
      "type": "STEP"
     }
@@ -137,12 +194,12 @@
     "status": "FAILED"
    },
    "logs": {
-    "3196": [
+    "3260": [
      {
-      "id": 4374,
+      "id": 4414,
       "level": "error",
       "message": "showcase: setup failed",
-      "time": "2026-12-14T17:25:55.675Z"
+      "time": "2026-12-14T17:27:17.124Z"
      }
     ]
    }
@@ -151,33 +208,33 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3198,
+     "id": 3262,
      "name": "interrupted suite",
      "parameters": [],
-     "path": "3198",
-     "startTime": "2026-12-14T17:25:55.715Z",
+     "path": "3262",
+     "startTime": "2026-12-14T17:27:17.159Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3199,
+     "id": 3263,
      "name": "completed",
      "parameters": [],
-     "parent": 3198,
-     "path": "3198.3199",
-     "startTime": "2026-12-14T17:25:55.720Z",
+     "parent": 3262,
+     "path": "3262.3263",
+     "startTime": "2026-12-14T17:27:17.164Z",
      "status": "PASSED",
      "type": "STEP"
     },
     {
      "hasStats": true,
-     "id": 3200,
+     "id": 3264,
      "name": "interrupted",
      "parameters": [],
-     "parent": 3198,
-     "path": "3198.3200",
-     "startTime": "2026-12-14T17:25:55.736Z",
+     "parent": 3262,
+     "path": "3262.3264",
+     "startTime": "2026-12-14T17:27:17.179Z",
      "status": "INTERRUPTED",
      "type": "STEP"
     }
@@ -200,20 +257,1138 @@
     "status": "FAILED"
    },
    "logs": {
-    "3199": [
+    "3263": [
      {
-      "id": 4375,
+      "id": 4415,
       "level": "info",
       "message": "showcase: completed",
-      "time": "2026-12-14T17:25:55.725Z"
+      "time": "2026-12-14T17:27:17.169Z"
      }
     ],
-    "3200": [
+    "3264": [
      {
-      "id": 4376,
+      "id": 4416,
       "level": "info",
       "message": "showcase: waiting to be stopped",
-      "time": "2026-12-14T17:25:55.742Z"
+      "time": "2026-12-14T17:27:17.184Z"
+     }
+    ]
+   }
+  },
+  "long-names": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3265,
+     "name": "long names suite",
+     "parameters": [],
+     "path": "3265",
+     "startTime": "2026-12-14T17:27:17.209Z",
+     "status": "PASSED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3266,
+     "name": "long name xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+     "parameters": [],
+     "parent": 3265,
+     "path": "3265.3266",
+     "startTime": "2026-12-14T17:27:17.214Z",
+     "status": "PASSED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "long-names"
+     }
+    ],
+    "statistics": {
+     "defects": {},
+     "executions": {
+      "passed": 1,
+      "total": 1
+     }
+    },
+    "status": "PASSED"
+   },
+   "logs": {
+    "3266": [
+     {
+      "id": 4417,
+      "level": "info",
+      "message": "showcase: long name",
+      "time": "2026-12-14T17:27:17.219Z"
+     }
+    ]
+   }
+  },
+  "many-attributes": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3267,
+     "name": "many attributes suite",
+     "parameters": [],
+     "path": "3267",
+     "startTime": "2026-12-14T17:27:17.273Z",
+     "status": "PASSED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3268,
+     "name": "many attributes",
+     "parameters": [],
+     "parent": 3267,
+     "path": "3267.3268",
+     "startTime": "2026-12-14T17:27:17.279Z",
+     "status": "PASSED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase-120",
+      "value": "value-120"
+     },
+     {
+      "key": "showcase-197",
+      "value": "value-197"
+     },
+     {
+      "key": "showcase-252",
+      "value": "value-252"
+     },
+     {
+      "key": "showcase-131",
+      "value": "value-131"
+     },
+     {
+      "key": "showcase-241",
+      "value": "value-241"
+     },
+     {
+      "key": "showcase-164",
+      "value": "value-164"
+     },
+     {
+      "key": "showcase-175",
+      "value": "value-175"
+     },
+     {
+      "key": "showcase-142",
+      "value": "value-142"
+     },
+     {
+      "key": "showcase-153",
+      "value": "value-153"
+     },
+     {
+      "key": "showcase-186",
+      "value": "value-186"
+     },
+     {
+      "key": "showcase-230",
+      "value": "value-230"
+     },
+     {
+      "key": "showcase-90",
+      "value": "value-90"
+     },
+     {
+      "key": "showcase-18",
+      "value": "value-18"
+     },
+     {
+      "key": "showcase-29",
+      "value": "value-29"
+     },
+     {
+      "key": "showcase-174",
+      "value": "value-174"
+     },
+     {
+      "key": "showcase-196",
+      "value": "value-196"
+     },
+     {
+      "key": "showcase-141",
+      "value": "value-141"
+     },
+     {
+      "key": "showcase-152",
+      "value": "value-152"
+     },
+     {
+      "key": "showcase-163",
+      "value": "value-163"
+     },
+     {
+      "key": "showcase-130",
+      "value": "value-130"
+     },
+     {
+      "key": "showcase-251",
+      "value": "value-251"
+     },
+     {
+      "key": "showcase-240",
+      "value": "value-240"
+     },
+     {
+      "key": "showcase-185",
+      "value": "value-185"
+     },
+     {
+      "key": "showcase-91",
+      "value": "value-91"
+     },
+     {
+      "key": "showcase-80",
+      "value": "value-80"
+     },
+     {
+      "key": "showcase-19",
+      "value": "value-19"
+     },
+     {
+      "key": "showcase-111",
+      "value": "value-111"
+     },
+     {
+      "key": "showcase-100",
+      "value": "value-100"
+     },
+     {
+      "key": "showcase-199",
+      "value": "value-199"
+     },
+     {
+      "key": "showcase-144",
+      "value": "value-144"
+     },
+     {
+      "key": "showcase-188",
+      "value": "value-188"
+     },
+     {
+      "key": "showcase-166",
+      "value": "value-166"
+     },
+     {
+      "key": "showcase-177",
+      "value": "value-177"
+     },
+     {
+      "key": "showcase-210",
+      "value": "value-210"
+     },
+     {
+      "key": "showcase-232",
+      "value": "value-232"
+     },
+     {
+      "key": "showcase-221",
+      "value": "value-221"
+     },
+     {
+      "key": "showcase-254",
+      "value": "value-254"
+     },
+     {
+      "key": "showcase-122",
+      "value": "value-122"
+     },
+     {
+      "key": "showcase-155",
+      "value": "value-155"
+     },
+     {
+      "key": "showcase-133",
+      "value": "value-133"
+     },
+     {
+      "key": "showcase-243",
+      "value": "value-243"
+     },
+     {
+      "key": "showcase-70",
+      "value": "value-70"
+     },
+     {
+      "key": "showcase-92",
+      "value": "value-92"
+     },
+     {
+      "key": "showcase-81",
+      "value": "value-81"
+     },
+     {
+      "key": "showcase-110",
+      "value": "value-110"
+     },
+     {
+      "key": "showcase-143",
+      "value": "value-143"
+     },
+     {
+      "key": "showcase-198",
+      "value": "value-198"
+     },
+     {
+      "key": "showcase-121",
+      "value": "value-121"
+     },
+     {
+      "key": "showcase-132",
+      "value": "value-132"
+     },
+     {
+      "key": "showcase-253",
+      "value": "value-253"
+     },
+     {
+      "key": "showcase-242",
+      "value": "value-242"
+     },
+     {
+      "key": "showcase-154",
+      "value": "value-154"
+     },
+     {
+      "key": "showcase-187",
+      "value": "value-187"
+     },
+     {
+      "key": "showcase-231",
+      "value": "value-231"
+     },
+     {
+      "key": "showcase-220",
+      "value": "value-220"
+     },
+     {
+      "key": "showcase-176",
+      "value": "value-176"
+     },
+     {
+      "key": "showcase-165",
+      "value": "value-165"
+     },
+     {
+      "key": "showcase-60",
+      "value": "value-60"
+     },
+     {
+      "key": "showcase-71",
+      "value": "value-71"
+     },
+     {
+      "key": "showcase-82",
+      "value": "value-82"
+     },
+     {
+      "key": "showcase-93",
+      "value": "value-93"
+     },
+     {
+      "key": "showcase-193",
+      "value": "value-193"
+     },
+     {
+      "key": "showcase-209",
+      "value": "value-209"
+     },
+     {
+      "key": "showcase-160",
+      "value": "value-160"
+     },
+     {
+      "key": "showcase-182",
+      "value": "value-182"
+     },
+     {
+      "key": "showcase-171",
+      "value": "value-171"
+     },
+     {
+      "key": "showcase-14",
+      "value": "value-14"
+     },
+     {
+      "key": "showcase-25",
+      "value": "value-25"
+     },
+     {
+      "key": "showcase-36",
+      "value": "value-36"
+     },
+     {
+      "key": "showcase-47",
+      "value": "value-47"
+     },
+     {
+      "key": "showcase-58",
+      "value": "value-58"
+     },
+     {
+      "key": "showcase-69",
+      "value": "value-69"
+     },
+     {
+      "key": "showcase",
+      "value": "many-attributes"
+     },
+     {
+      "key": "showcase-109",
+      "value": "value-109"
+     },
+     {
+      "key": "showcase-192",
+      "value": "value-192"
+     },
+     {
+      "key": "showcase-219",
+      "value": "value-219"
+     },
+     {
+      "key": "showcase-208",
+      "value": "value-208"
+     },
+     {
+      "key": "showcase-181",
+      "value": "value-181"
+     },
+     {
+      "key": "showcase-170",
+      "value": "value-170"
+     },
+     {
+      "key": "showcase-26",
+      "value": "value-26"
+     },
+     {
+      "key": "showcase-37",
+      "value": "value-37"
+     },
+     {
+      "key": "showcase-15",
+      "value": "value-15"
+     },
+     {
+      "key": "showcase-48",
+      "value": "value-48"
+     },
+     {
+      "key": "showcase-59",
+      "value": "value-59"
+     },
+     {
+      "key": "showcase-195",
+      "value": "value-195"
+     },
+     {
+      "key": "showcase-184",
+      "value": "value-184"
+     },
+     {
+      "key": "showcase-140",
+      "value": "value-140"
+     },
+     {
+      "key": "showcase-162",
+      "value": "value-162"
+     },
+     {
+      "key": "showcase-250",
+      "value": "value-250"
+     },
+     {
+      "key": "showcase-151",
+      "value": "value-151"
+     },
+     {
+      "key": "showcase-173",
+      "value": "value-173"
+     },
+     {
+      "key": "showcase-16",
+      "value": "value-16"
+     },
+     {
+      "key": "showcase-49",
+      "value": "value-49"
+     },
+     {
+      "key": "showcase-27",
+      "value": "value-27"
+     },
+     {
+      "key": "showcase-38",
+      "value": "value-38"
+     },
+     {
+      "key": "showcase-1",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..."
+     },
+     {
+      "key": "showcase-194",
+      "value": "value-194"
+     },
+     {
+      "key": "showcase-183",
+      "value": "value-183"
+     },
+     {
+      "key": "showcase-172",
+      "value": "value-172"
+     },
+     {
+      "key": "showcase-161",
+      "value": "value-161"
+     },
+     {
+      "key": "showcase-150",
+      "value": "value-150"
+     },
+     {
+      "key": "showcase-28",
+      "value": "value-28"
+     },
+     {
+      "key": "showcase-39",
+      "value": "value-39"
+     },
+     {
+      "key": "showcase-17",
+      "value": "value-17"
+     },
+     {
+      "key": "showcase-8",
+      "value": "value-8"
+     },
+     {
+      "key": "showcase-117",
+      "value": "value-117"
+     },
+     {
+      "key": "showcase-106",
+      "value": "value-106"
+     },
+     {
+      "key": "showcase-205",
+      "value": "value-205"
+     },
+     {
+      "key": "showcase-249",
+      "value": "value-249"
+     },
+     {
+      "key": "showcase-227",
+      "value": "value-227"
+     },
+     {
+      "key": "showcase-238",
+      "value": "value-238"
+     },
+     {
+      "key": "showcase-139",
+      "value": "value-139"
+     },
+     {
+      "key": "showcase-128",
+      "value": "value-128"
+     },
+     {
+      "key": "showcase-216",
+      "value": "value-216"
+     },
+     {
+      "key": "showcase-10",
+      "value": "value-10"
+     },
+     {
+      "key": "showcase-87",
+      "value": "value-87"
+     },
+     {
+      "key": "showcase-98",
+      "value": "value-98"
+     },
+     {
+      "key": "showcase-43",
+      "value": "value-43"
+     },
+     {
+      "key": "showcase-54",
+      "value": "value-54"
+     },
+     {
+      "key": "showcase-65",
+      "value": "value-65"
+     },
+     {
+      "key": "showcase-76",
+      "value": "value-76"
+     },
+     {
+      "key": "showcase-21",
+      "value": "value-21"
+     },
+     {
+      "key": "showcase-32",
+      "value": "value-32"
+     },
+     {
+      "key": "showcase-9",
+      "value": "value-9"
+     },
+     {
+      "key": "showcase-116",
+      "value": "value-116"
+     },
+     {
+      "key": "showcase-105",
+      "value": "value-105"
+     },
+     {
+      "key": "showcase-127",
+      "value": "value-127"
+     },
+     {
+      "key": "showcase-149",
+      "value": "value-149"
+     },
+     {
+      "key": "showcase-138",
+      "value": "value-138"
+     },
+     {
+      "key": "showcase-248",
+      "value": "value-248"
+     },
+     {
+      "key": "showcase-237",
+      "value": "value-237"
+     },
+     {
+      "key": "showcase-226",
+      "value": "value-226"
+     },
+     {
+      "key": "showcase-215",
+      "value": "value-215"
+     },
+     {
+      "key": "showcase-204",
+      "value": "value-204"
+     },
+     {
+      "key": "showcase-11",
+      "value": "value-11"
+     },
+     {
+      "key": "showcase-88",
+      "value": "value-88"
+     },
+     {
+      "key": "showcase-99",
+      "value": "value-99"
+     },
+     {
+      "key": "showcase-66",
+      "value": "value-66"
+     },
+     {
+      "key": "showcase-77",
+      "value": "value-77"
+     },
+     {
+      "key": "showcase-44",
+      "value": "value-44"
+     },
+     {
+      "key": "showcase-55",
+      "value": "value-55"
+     },
+     {
+      "key": "showcase-22",
+      "value": "value-22"
+     },
+     {
+      "key": "showcase-33",
+      "value": "value-33"
+     },
+     {
+      "key": "showcase-6",
+      "value": "value-6"
+     },
+     {
+      "key": "showcase-119",
+      "value": "value-119"
+     },
+     {
+      "key": "showcase-108",
+      "value": "value-108"
+     },
+     {
+      "key": "showcase-191",
+      "value": "value-191"
+     },
+     {
+      "key": "showcase-218",
+      "value": "value-218"
+     },
+     {
+      "key": "showcase-207",
+      "value": "value-207"
+     },
+     {
+      "key": "showcase-229",
+      "value": "value-229"
+     },
+     {
+      "key": "showcase-180",
+      "value": "value-180"
+     },
+     {
+      "key": "showcase-12",
+      "value": "value-12"
+     },
+     {
+      "key": "showcase-23",
+      "value": "value-23"
+     },
+     {
+      "key": "showcase-34",
+      "value": "value-34"
+     },
+     {
+      "key": "showcase-45",
+      "value": "value-45"
+     },
+     {
+      "key": "showcase-56",
+      "value": "value-56"
+     },
+     {
+      "key": "showcase-67",
+      "value": "value-67"
+     },
+     {
+      "key": "showcase-78",
+      "value": "value-78"
+     },
+     {
+      "key": "showcase-89",
+      "value": "value-89"
+     },
+     {
+      "key": "showcase-7",
+      "value": "value-7"
+     },
+     {
+      "key": "showcase-118",
+      "value": "value-118"
+     },
+     {
+      "key": "showcase-107",
+      "value": "value-107"
+     },
+     {
+      "key": "showcase-206",
+      "value": "value-206"
+     },
+     {
+      "key": "showcase-129",
+      "value": "value-129"
+     },
+     {
+      "key": "showcase-239",
+      "value": "value-239"
+     },
+     {
+      "key": "showcase-228",
+      "value": "value-228"
+     },
+     {
+      "key": "showcase-217",
+      "value": "value-217"
+     },
+     {
+      "key": "showcase-190",
+      "value": "value-190"
+     },
+     {
+      "key": "showcase-13",
+      "value": "value-13"
+     },
+     {
+      "key": "showcase-24",
+      "value": "value-24"
+     },
+     {
+      "key": "showcase-35",
+      "value": "value-35"
+     },
+     {
+      "key": "showcase-68",
+      "value": "value-68"
+     },
+     {
+      "key": "showcase-79",
+      "value": "value-79"
+     },
+     {
+      "key": "showcase-46",
+      "value": "value-46"
+     },
+     {
+      "key": "showcase-57",
+      "value": "value-57"
+     },
+     {
+      "key": "showcase-4",
+      "value": "value-4"
+     },
+     {
+      "key": "showcase-113",
+      "value": "value-113"
+     },
+     {
+      "key": "showcase-102",
+      "value": "value-102"
+     },
+     {
+      "key": "showcase-146",
+      "value": "value-146"
+     },
+     {
+      "key": "showcase-179",
+      "value": "value-179"
+     },
+     {
+      "key": "showcase-212",
+      "value": "value-212"
+     },
+     {
+      "key": "showcase-201",
+      "value": "value-201"
+     },
+     {
+      "key": "showcase-234",
+      "value": "value-234"
+     },
+     {
+      "key": "showcase-223",
+      "value": "value-223"
+     },
+     {
+      "key": "showcase-157",
+      "value": "value-157"
+     },
+     {
+      "key": "showcase-245",
+      "value": "value-245"
+     },
+     {
+      "key": "showcase-124",
+      "value": "value-124"
+     },
+     {
+      "key": "showcase-135",
+      "value": "value-135"
+     },
+     {
+      "key": "showcase-168",
+      "value": "value-168"
+     },
+     {
+      "key": "showcase-83",
+      "value": "value-83"
+     },
+     {
+      "key": "showcase-94",
+      "value": "value-94"
+     },
+     {
+      "key": "showcase-50",
+      "value": "value-50"
+     },
+     {
+      "key": "showcase-61",
+      "value": "value-61"
+     },
+     {
+      "key": "showcase-72",
+      "value": "value-72"
+     },
+     {
+      "key": "showcase-5",
+      "value": "value-5"
+     },
+     {
+      "key": "showcase-112",
+      "value": "value-112"
+     },
+     {
+      "key": "showcase-101",
+      "value": "value-101"
+     },
+     {
+      "key": "showcase-178",
+      "value": "value-178"
+     },
+     {
+      "key": "showcase-211",
+      "value": "value-211"
+     },
+     {
+      "key": "showcase-233",
+      "value": "value-233"
+     },
+     {
+      "key": "showcase-222",
+      "value": "value-222"
+     },
+     {
+      "key": "showcase-123",
+      "value": "value-123"
+     },
+     {
+      "key": "showcase-156",
+      "value": "value-156"
+     },
+     {
+      "key": "showcase-145",
+      "value": "value-145"
+     },
+     {
+      "key": "showcase-167",
+      "value": "value-167"
+     },
+     {
+      "key": "showcase-189",
+      "value": "value-189"
+     },
+     {
+      "key": "showcase-200",
+      "value": "value-200"
+     },
+     {
+      "key": "showcase-244",
+      "value": "value-244"
+     },
+     {
+      "key": "showcase-134",
+      "value": "value-134"
+     },
+     {
+      "key": "showcase-84",
+      "value": "value-84"
+     },
+     {
+      "key": "showcase-95",
+      "value": "value-95"
+     },
+     {
+      "key": "showcase-62",
+      "value": "value-62"
+     },
+     {
+      "key": "showcase-73",
+      "value": "value-73"
+     },
+     {
+      "key": "showcase-40",
+      "value": "value-40"
+     },
+     {
+      "key": "showcase-51",
+      "value": "value-51"
+     },
+     {
+      "key": "showcase-2",
+      "value": "value-2"
+     },
+     {
+      "key": "showcase-115",
+      "value": "value-115"
+     },
+     {
+      "key": "showcase-104",
+      "value": "value-104"
+     },
+     {
+      "key": "showcase-148",
+      "value": "value-148"
+     },
+     {
+      "key": "showcase-247",
+      "value": "value-247"
+     },
+     {
+      "key": "showcase-126",
+      "value": "value-126"
+     },
+     {
+      "key": "showcase-159",
+      "value": "value-159"
+     },
+     {
+      "key": "showcase-137",
+      "value": "value-137"
+     },
+     {
+      "key": "showcase-214",
+      "value": "value-214"
+     },
+     {
+      "key": "showcase-203",
+      "value": "value-203"
+     },
+     {
+      "key": "showcase-236",
+      "value": "value-236"
+     },
+     {
+      "key": "showcase-225",
+      "value": "value-225"
+     },
+     {
+      "key": "showcase-41",
+      "value": "value-41"
+     },
+     {
+      "key": "showcase-52",
+      "value": "value-52"
+     },
+     {
+      "key": "showcase-63",
+      "value": "value-63"
+     },
+     {
+      "key": "showcase-74",
+      "value": "value-74"
+     },
+     {
+      "key": "showcase-85",
+      "value": "value-85"
+     },
+     {
+      "key": "showcase-96",
+      "value": "value-96"
+     },
+     {
+      "key": "showcase-30",
+      "value": "value-30"
+     },
+     {
+      "key": "showcase-3",
+      "value": "value-3"
+     },
+     {
+      "key": "showcase-114",
+      "value": "value-114"
+     },
+     {
+      "key": "showcase-103",
+      "value": "value-103"
+     },
+     {
+      "key": "showcase-213",
+      "value": "value-213"
+     },
+     {
+      "key": "showcase-235",
+      "value": "value-235"
+     },
+     {
+      "key": "showcase-224",
+      "value": "value-224"
+     },
+     {
+      "key": "showcase-158",
+      "value": "value-158"
+     },
+     {
+      "key": "showcase-125",
+      "value": "value-125"
+     },
+     {
+      "key": "showcase-136",
+      "value": "value-136"
+     },
+     {
+      "key": "showcase-246",
+      "value": "value-246"
+     },
+     {
+      "key": "showcase-147",
+      "value": "value-147"
+     },
+     {
+      "key": "showcase-202",
+      "value": "value-202"
+     },
+     {
+      "key": "showcase-169",
+      "value": "value-169"
+     },
+     {
+      "key": "showcase-64",
+      "value": "value-64"
+     },
+     {
+      "key": "showcase-75",
+      "value": "value-75"
+     },
+     {
+      "key": "showcase-42",
+      "value": "value-42"
+     },
+     {
+      "key": "showcase-53",
+      "value": "value-53"
+     },
+     {
+      "key": "showcase-86",
+      "value": "value-86"
+     },
+     {
+      "key": "showcase-97",
+      "value": "value-97"
+     },
+     {
+      "key": "showcase-20",
+      "value": "value-20"
+     },
+     {
+      "key": "showcase-31",
+      "value": "value-31"
+     }
+    ],
+    "statistics": {
+     "defects": {},
+     "executions": {
+      "passed": 1,
+      "total": 1
+     }
+    },
+    "status": "PASSED"
+   },
+   "logs": {
+    "3268": [
+     {
+      "id": 4418,
+      "level": "info",
+      "message": "showcase: many attributes",
+      "time": "2026-12-14T17:27:17.285Z"
      }
     ]
    }
@@ -222,17 +1397,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3201,
+     "id": 3269,
      "name": "nested suite",
      "parameters": [],
-     "path": "3201",
-     "startTime": "2026-12-14T17:25:55.768Z",
+     "path": "3269",
+     "startTime": "2026-12-14T17:27:17.315Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3202,
+     "id": 3270,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -241,31 +1416,31 @@
      },
      "name": "nested steps",
      "parameters": [],
-     "parent": 3201,
-     "path": "3201.3202",
-     "startTime": "2026-12-14T17:25:55.773Z",
+     "parent": 3269,
+     "path": "3269.3270",
+     "startTime": "2026-12-14T17:27:17.320Z",
      "status": "FAILED",
      "type": "STEP"
     },
     {
      "hasStats": false,
-     "id": 3203,
+     "id": 3271,
      "name": "step one",
      "parameters": [],
-     "parent": 3202,
-     "path": "3201.3202.3203",
-     "startTime": "2026-12-14T17:25:55.778Z",
+     "parent": 3270,
+     "path": "3269.3270.3271",
+     "startTime": "2026-12-14T17:27:17.325Z",
      "status": "PASSED",
      "type": "STEP"
     },
     {
      "hasStats": false,
-     "id": 3204,
+     "id": 3272,
      "name": "step two",
      "parameters": [],
-     "parent": 3202,
-     "path": "3201.3202.3204",
-     "startTime": "2026-12-14T17:25:55.793Z",
+     "parent": 3270,
+     "path": "3269.3270.3272",
+     "startTime": "2026-12-14T17:27:17.341Z",
      "status": "FAILED",
      "type": "STEP"
     }
@@ -292,20 +1467,20 @@
     "status": "FAILED"
    },
    "logs": {
-    "3203": [
+    "3271": [
      {
-      "id": 4377,
+      "id": 4419,
       "level": "info",
       "message": "showcase: step one",
-      "time": "2026-12-14T17:25:55.783Z"
+      "time": "2026-12-14T17:27:17.331Z"
      }
     ],
-    "3204": [
+    "3272": [
      {
-      "id": 4378,
+      "id": 4420,
       "level": "error",
       "message": "showcase: step two failed",
-      "time": "2026-12-14T17:25:55.798Z"
+      "time": "2026-12-14T17:27:17.346Z"
      }
     ]
    }
@@ -314,17 +1489,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3205,
+     "id": 3273,
      "name": "panic suite",
      "parameters": [],
-     "path": "3205",
-     "startTime": "2026-12-14T17:25:55.828Z",
+     "path": "3273",
+     "startTime": "2026-12-14T17:27:17.378Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3206,
+     "id": 3274,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -333,9 +1508,9 @@
      },
      "name": "panic",
      "parameters": [],
-     "parent": 3205,
-     "path": "3205.3206",
-     "startTime": "2026-12-14T17:25:55.833Z",
+     "parent": 3273,
+     "path": "3273.3274",
+     "startTime": "2026-12-14T17:27:17.383Z",
      "status": "FAILED",
      "type": "STEP"
     }
@@ -362,18 +1537,18 @@
     "status": "FAILED"
    },
    "logs": {
-    "3206": [
+    "3274": [
      {
-      "id": 4379,
+      "id": 4421,
       "level": "info",
       "message": "showcase: before the error",
-      "time": "2026-12-14T17:25:55.838Z"
+      "time": "2026-12-14T17:27:17.388Z"
      },
      {
-      "id": 4380,
+      "id": 4422,
       "level": "error",
       "message": "showcase: unexpected error",
-      "time": "2026-12-14T17:25:55.843Z"
+      "time": "2026-12-14T17:27:17.393Z"
      }
     ]
    }
@@ -382,17 +1557,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3207,
+     "id": 3275,
      "name": "parametrized suite",
      "parameters": [],
-     "path": "3207",
-     "startTime": "2026-12-14T17:25:55.868Z",
+     "path": "3275",
+     "startTime": "2026-12-14T17:27:17.418Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3208,
+     "id": 3276,
      "name": "parametrized",
      "parameters": [
       {
@@ -400,15 +1575,15 @@
        "value": "alpha"
       }
      ],
-     "parent": 3207,
-     "path": "3207.3208",
-     "startTime": "2026-12-14T17:25:55.873Z",
+     "parent": 3275,
+     "path": "3275.3276",
+     "startTime": "2026-12-14T17:27:17.423Z",
      "status": "PASSED",
      "type": "STEP"
     },
     {
      "hasStats": true,
-     "id": 3209,
+     "id": 3277,
      "name": "parametrized",
      "parameters": [
       {
@@ -416,9 +1591,9 @@
        "value": "beta"
       }
      ],
-     "parent": 3207,
-     "path": "3207.3209",
-     "startTime": "2026-12-14T17:25:55.888Z",
+     "parent": 3275,
+     "path": "3275.3277",
+     "startTime": "2026-12-14T17:27:17.438Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -440,20 +1615,20 @@
     "status": "PASSED"
    },
    "logs": {
-    "3208": [
+    "3276": [
      {
-      "id": 4381,
+      "id": 4423,
       "level": "info",
       "message": "showcase: parametrized",
-      "time": "2026-12-14T17:25:55.878Z"
+      "time": "2026-12-14T17:27:17.428Z"
      }
     ],
-    "3209": [
+    "3277": [
      {
-      "id": 4382,
+      "id": 4424,
       "level": "info",
       "message": "showcase: parametrized",
-      "time": "2026-12-14T17:25:55.893Z"
+      "time": "2026-12-14T17:27:17.443Z"
      }
     ]
    }
@@ -462,22 +1637,22 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3210,
+     "id": 3278,
      "name": "passed suite",
      "parameters": [],
-     "path": "3210",
-     "startTime": "2026-12-14T17:25:55.918Z",
+     "path": "3278",
+     "startTime": "2026-12-14T17:27:17.468Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3211,
+     "id": 3279,
      "name": "passed",
      "parameters": [],
-     "parent": 3210,
-     "path": "3210.3211",
-     "startTime": "2026-12-14T17:25:55.923Z",
+     "parent": 3278,
+     "path": "3278.3279",
+     "startTime": "2026-12-14T17:27:17.473Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -499,12 +1674,12 @@
     "status": "PASSED"
    },
    "logs": {
-    "3211": [
+    "3279": [
      {
-      "id": 4383,
+      "id": 4425,
       "level": "info",
       "message": "showcase: passed",
-      "time": "2026-12-14T17:25:55.928Z"
+      "time": "2026-12-14T17:27:17.478Z"
      }
     ]
    }
@@ -513,37 +1688,37 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3212,
+     "id": 3280,
      "name": "retry suite",
      "parameters": [],
-     "path": "3212",
-     "startTime": "2026-12-14T17:25:55.953Z",
+     "path": "3280",
+     "startTime": "2026-12-14T17:27:17.503Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3215,
+     "id": 3283,
      "name": "retry then pass",
      "parameters": [],
-     "parent": 3212,
-     "path": "3212.3215",
+     "parent": 3280,
+     "path": "3280.3283",
      "retries": [
       {
        "attributes": [],
        "codeRef": "showcase/test",
-       "endTime": "2026-12-14T17:25:55.968Z",
+       "endTime": "2026-12-14T17:27:17.518Z",
        "hasChildren": false,
        "hasNestedSteps": false,
        "hasStats": true,
-       "id": 3213,
+       "id": 3281,
        "name": "retry then pass",
        "parameters": [
         {}
        ],
-       "parent": 3212,
+       "parent": 3280,
        "patternTemplates": [],
-       "startTime": "2026-12-14T17:25:55.958Z",
+       "startTime": "2026-12-14T17:27:17.508Z",
        "statistics": {
         "defects": {},
         "executions": {}
@@ -553,23 +1728,23 @@
        "testCaseId": "showcase/test",
        "type": "STEP",
        "uniqueId": "showcase-test",
-       "uuid": "a9fb9676-7f1e-42ff-84b3-c0025f233593"
+       "uuid": "c38dbb4a-4520-4d5a-a01f-a0669ef321c9"
       },
       {
        "attributes": [],
        "codeRef": "showcase/test",
-       "endTime": "2026-12-14T17:25:55.984Z",
+       "endTime": "2026-12-14T17:27:17.533Z",
        "hasChildren": false,
        "hasNestedSteps": false,
        "hasStats": true,
-       "id": 3214,
+       "id": 3282,
        "name": "retry then pass",
        "parameters": [
         {}
        ],
-       "parent": 3212,
+       "parent": 3280,
        "patternTemplates": [],
-       "startTime": "2026-12-14T17:25:55.973Z",
+       "startTime": "2026-12-14T17:27:17.523Z",
        "statistics": {
         "defects": {},
         "executions": {}
@@ -579,10 +1754,10 @@
        "testCaseId": "showcase/test",
        "type": "STEP",
        "uniqueId": "showcase-test",
-       "uuid": "565bd53f-428c-4428-8832-87a7a37304f2"
+       "uuid": "dc2eb083-f84a-4f31-a54f-8a3e8f3796e8"
       }
      ],
-     "startTime": "2026-12-14T17:25:55.991Z",
+     "startTime": "2026-12-14T17:27:17.538Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -604,12 +1779,12 @@
     "status": "PASSED"
    },
    "logs": {
-    "3215": [
+    "3283": [
      {
-      "id": 4386,
+      "id": 4428,
       "level": "info",
       "message": "showcase: attempt passed",
-      "time": "2026-12-14T17:25:55.998Z"
+      "time": "2026-12-14T17:27:17.543Z"
      }
     ]
    }
@@ -618,17 +1793,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3216,
+     "id": 3284,
      "name": "skipped suite",
      "parameters": [],
-     "path": "3216",
-     "startTime": "2026-12-14T17:25:56.023Z",
+     "path": "3284",
+     "startTime": "2026-12-14T17:27:17.568Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3217,
+     "id": 3285,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -637,9 +1812,9 @@
      },
      "name": "skipped",
      "parameters": [],
-     "parent": 3216,
-     "path": "3216.3217",
-     "startTime": "2026-12-14T17:25:56.028Z",
+     "parent": 3284,
+     "path": "3284.3285",
+     "startTime": "2026-12-14T17:27:17.573Z",
      "status": "SKIPPED",
      "type": "STEP"
     }
@@ -666,12 +1841,12 @@
     "status": "FAILED"
    },
    "logs": {
-    "3217": [
+    "3285": [
      {
-      "id": 4387,
+      "id": 4429,
       "level": "info",
       "message": "showcase: skipped on purpose",
-      "time": "2026-12-14T17:25:56.033Z"
+      "time": "2026-12-14T17:27:17.578Z"
      }
     ]
    }
@@ -680,22 +1855,22 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3218,
+     "id": 3286,
      "name": "timeout suite",
      "parameters": [],
-     "path": "3218",
-     "startTime": "2026-12-14T17:25:56.061Z",
+     "path": "3286",
+     "startTime": "2026-12-14T17:27:17.603Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3219,
+     "id": 3287,
      "name": "timeout",
      "parameters": [],
-     "parent": 3218,
-     "path": "3218.3219",
-     "startTime": "2026-12-14T17:25:56.066Z",
+     "parent": 3286,
+     "path": "3286.3287",
+     "startTime": "2026-12-14T17:27:17.608Z",
      "status": "INTERRUPTED",
      "type": "STEP"
     }
@@ -717,12 +1892,80 @@
     "status": "FAILED"
    },
    "logs": {
-    "3219": [
+    "3287": [
      {
-      "id": 4388,
+      "id": 4430,
       "level": "info",
       "message": "showcase: waiting for the timeout",
-      "time": "2026-12-14T17:25:56.071Z"
+      "time": "2026-12-14T17:27:17.613Z"
+     }
+    ]
+   }
+  },
+  "unicode": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3288,
+     "name": "unicode suite",
+     "parameters": [],
+     "path": "3288",
+     "startTime": "2026-12-14T17:27:17.638Z",
+     "status": "FAILED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3289,
+     "issue": {
+      "autoAnalyzed": false,
+      "externalSystemIssues": [],
+      "ignoreAnalyzer": false,
+      "issueType": "ti001"
+     },
+     "name": "unicode проверка 名前",
+     "parameters": [],
+     "parent": 3288,
+     "path": "3288.3289",
+     "startTime": "2026-12-14T17:27:17.643Z",
+     "status": "FAILED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "unicode"
+     }
+    ],
+    "statistics": {
+     "defects": {
+      "to_investigate": {
+       "ti001": 1,
+       "total": 1
+      }
+     },
+     "executions": {
+      "failed": 1,
+      "total": 1
+     }
+    },
+    "status": "FAILED"
+   },
+   "logs": {
+    "3289": [
+     {
+      "id": 4431,
+      "level": "info",
+      "message": "showcase: Привет, мир! 你好，世界",
+      "time": "2026-12-14T17:27:17.648Z"
+     },
+     {
+      "id": 4432,
+      "level": "error",
+      "message": "showcase: ожидалось 1, получено 2 — 期待 🚀",
+      "time": "2026-12-14T17:27:17.653Z"
      }
     ]
    }
