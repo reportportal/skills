@@ -56,15 +56,17 @@ PUT /api/v2/{project}/item/{itemUuid}
 
 - `launchUuid` is required on `/api/v2` (RPI-ASYNC-003, RPF-ASYNC-003).
 - Status by type (RPF-STATUS-002, RPF-STATUS-005):
-  - SUITE, STORY, TEST, SCENARIO, BEFORE_SUITE, AFTER_SUITE with children:
-    omit it; the server computes FAILED when any child is not PASSED, INFO
-    or WARN, else PASSED. Send one only when the user forces it
+  - SUITE, STORY, TEST, SCENARIO, BEFORE_SUITE, AFTER_SUITE: omit it; the
+    server computes FAILED when any direct child is not PASSED, INFO or
+    WARN, else PASSED (also PASSED with no children, such as a suite whose
+    tests were all filtered out). Send one only when the user forces it
     (RPI-STATUS-008).
-  - The same types without children carry their own outcome: a
+  - Except an item of these types that stands for an outcome of its own: a
     BEFORE_SUITE / AFTER_SUITE hook reported as its own item, a unit that
-    could not run. Send that status (a failed hook FAILED): without one the
-    server computes PASSED from no children and the failure disappears
-    (RPF-STATUS-005, RPI-STATUS-008, RPI-ITEM-005, RPI-ITEM-006).
+    could not run. Send that status, with or without children (a failed
+    hook FAILED, also over passing nested steps): the server computes only
+    from the children and the failure would disappear (RPF-STATUS-005,
+    RPI-STATUS-008, RPI-ITEM-005, RPI-ITEM-006).
   - STEP and the method/class/group/test hooks: always send one, also for a
     STEP that holds STEPs (a test with subtests). For such a parent derive it
     from its children with the server's rule above; never PASSED by default.

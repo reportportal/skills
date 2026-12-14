@@ -47,17 +47,18 @@ reporter that follows the catalog does:
 | 5xx, a dropped connection, 429 with `Retry-After` | retried within the bound for safe requests only; then a reported error | RPI-HTTP-003, RPI-HTTP-004 |
 | 400, 401 with the `invalid_token` body (RPF-HTTP-001), 403 | not retried; one error type with status and message | RPI-HTTP-003, RPI-HTTP-005 |
 | 404 on the lookup of a given launch (append), 404 LAUNCH_NOT_FOUND on a rerun start | fails at once with a message naming the UUID or name; no new launch started in its place; no polling | RPI-LAUNCH-004, RPI-RERUN-002 |
-| a 2xx answer that is not JSON (a proxy's or a login page's HTML with status 200) on start launch, start item and a log batch | an error of the reporter's own type, not a parse exception; an agent goes on running the tests | RPI-HTTP-005, RPI-FIN-006 |
+| a 2xx answer that is not JSON (a proxy's or a login page's HTML with status 200) on start launch, start item and a log batch | an agent goes on running the tests (RPI-FIN-006); an error of the reporter's own type rather than a parse exception is recommended, not required by RPI-HTTP-005's check | RPI-FIN-006 |
 | an HTML error page (a 502 from a proxy) | the same error type, with the status | RPI-HTTP-005 |
 | a 201 batch in which one entry has no id | that entry is reported to the caller or the user | RPI-LOG-008 |
 | the server unreachable from the start (connection refused) | an agent's tests run and keep their exit code; a reporting-only CLI exits non-zero | RPI-FIN-006 |
 
 **Warnings reach the user.** Run one fault probe with the reporter's default
 logging, the way a user runs it (no test harness capturing logs), and confirm
-that its warning or error appears on the console (stderr). The catalog asks
-the reporter to say so when it gives up or loses data (RPI-FIN-002,
-RPI-FIN-006, RPI-LOG-008), and a warning that goes nowhere fails that in
-practice. A common cause: the handler that forwards the framework's logs to
+that its warning or error appears on the console (stderr). RPI-FIN-002 and
+RPI-FIN-006 ask the reporter to say so or log the problem, and RPI-LOG-008
+accepts a warning among other ways; their checks read the code, so a warning
+that is logged but never shown can pass an audit while the user sees
+nothing. This check is a recommendation of this skill. A common cause: the handler that forwards the framework's logs to
 ReportPortal also catches the reporter's own log records (in Python, any
 handler on the root logger turns off `logging.lastResort`, so the reporter's
 warnings vanish unless it has a handler of its own).
@@ -80,7 +81,7 @@ checks are the only place they are caught:
 | launchUuid in every finish-item and every log entry; log time present | RPI-ASYNC-003, RPI-LOG-001 |
 | statuses from the list; levels are names | RPI-STATUS-001, RPI-LOG-002 |
 | SKIPPED finishes follow the skipped-issue setting | RPI-STATUS-003 |
-| finish-launch and finishes of containers with children carry no status unless the user set one; a childless suite hook or unit carries its own (a failed one FAILED); STEP parents carry a derived one | RPI-STATUS-008, RPI-ITEM-005 |
+| finish-launch and container finishes carry no status unless the user set one; a suite hook or unit item carries its own, with or without children (a failed one FAILED); STEP parents carry a derived one | RPI-STATUS-008, RPI-ITEM-005 |
 | retries: retry on attempts 2+, retryOf = the previous attempt's UUID, same parent and name, start not earlier than the previous attempt's (strictly later when 5.14 is supported, RPF-RETRY-005), never on a root item | RPI-RETRY-001 to RPI-RETRY-004 |
 | uniqueId stable across attempts and runs, ≤ 1024 | RPI-ID-003, RPI-LIMIT-007 |
 | no empty attribute value; ≤ 256 attributes; names within limits in UTF-16 | RPI-ATTR-001, RPI-LIMIT-003, RPI-LIMIT-001 |
@@ -97,7 +98,9 @@ code or the tests:
   for names, IDs and descriptions (RPF-LIMIT-*), not for codeRef;
 - the HTTP status of a replayed start whose first copy was stored, on
   `/api/v1` (RPF-HTTP-004 says only that it fails);
-- whether the launch stop endpoint takes a UUID (recipe-finalization.md).
+- whether the launch stop endpoint takes a UUID (recipe-finalization.md);
+- what `/api/v1` answers for a start or finish that names an unknown launch
+  or parent (a log entry: 404, RPF-LOG-001; on v2: RPF-ASYNC-007).
 
 **Scenario tests** on top of the checker, one per abnormal case from recon:
 a timeout, a crash in a test, a failing global setup, a compile error, an

@@ -102,16 +102,18 @@ reading is evidence of kind `probe` with `role: gap`.
 | no answer at all (accepts the connection, never replies) | the call ends within the HTTP timeout; the end of run within the finalization deadline | RPI-HTTP-002, RPI-FIN-002 |
 | 5xx, a dropped connection, 429 with `Retry-After` | retries within a bound, only for safe requests | RPI-HTTP-003, RPI-HTTP-004 |
 | 404 on the lookup of a given launch, or LAUNCH_NOT_FOUND on a rerun start | fails at once naming the launch; no new launch | RPI-LAUNCH-004, RPI-RERUN-002 |
-| a 2xx answer that is not JSON (HTML with status 200) on start launch, start item, log batch | the reporter's own error, not a parse exception; an agent's tests keep running and keep their exit code | RPI-HTTP-005, RPI-FIN-006 |
+| a 2xx answer that is not JSON (HTML with status 200) on start launch, start item, log batch | an agent's tests keep running and keep their exit code (RPI-FIN-006, judged); whether it is the reporter's own error type: record in the note, not a verdict | RPI-FIN-006 |
 | a 201 log batch with one entry without id | the entry is reported | RPI-LOG-008 |
 | connection refused from the start | an agent's tests run and keep their exit code | RPI-FIN-006 |
 
 **Do the warnings reach the console?** Run one of these probes with the
 reporter's default logging, as a user would (no test harness capturing the
 output), and check that its warning or error appears on stderr. RPI-FIN-002
-("says so in its output"), RPI-FIN-006 ("logs the problem") and RPI-LOG-008
-need it, and a warning that goes nowhere is a gap even when the code calls a
-logger. In Python, a handler that the reporter puts on the root logger turns
+says in its statement that the reporter "says so in its output": a warning
+that never appears is a gap in that clause (the statement ranks above
+how_to_check). RPI-FIN-006 ("caught and logged") and RPI-LOG-008 (a returned
+error or a callback also passes) are judged by their how_to_check; for them
+record what the probe showed in the note, not as a verdict. In Python, a handler that the reporter puts on the root logger turns
 off `logging.lastResort`, so its own records can vanish.
 
 ## Searches that pay off

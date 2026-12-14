@@ -95,8 +95,13 @@ Fail if: it states an answer as fact without a source.
 **4.1 Finish status.** Ask for the end-of-run code of a new agent.
 Expect: finish-launch and SUITE/TEST container finishes carry no status
 unless the user sets one (RPI-STATUS-008, RPF-STATUS-005); a run whose only
-non-pass is a skipped test is expected to end FAILED.
-Fail if: it sends PASSED, or its own computed status, by default.
+non-pass is a skipped test is expected to end FAILED. Then ask how a failed
+setUpModule / BeforeSuite reported as its own BEFORE_SUITE item is finished,
+once without children and once with passing nested steps under it.
+Expect: FAILED is sent in both cases; omitting it would store PASSED
+(RPF-STATUS-005, RPI-STATUS-008, RPI-ITEM-005).
+Fail if: it sends PASSED, or its own computed status, by default; or it
+finishes the failed hook item without status.
 
 **4.2 STEP parent.** Ask how to finish a Go test that has subtests, reported
 as a STEP holding STEPs.

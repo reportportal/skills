@@ -18,7 +18,8 @@ implements the mechanism itself is judged on its own code. So:
   implement it to the full requirement; your code is what the audit reads.
 - **Write your own HTTP layer** only when there is no client for the
   language. Then every `client` requirement applies to you as well
-  (RPI-HTTP-001..006, RPI-LOG-003, RPI-LOG-004, RPI-LOG-008, RPI-LIMIT-002).
+  (RPI-HTTP-001, -002, -003, -005, -006, RPI-LOG-003, -004, -007, -008,
+  RPI-LIMIT-002; RPI-HTTP-004 applies to agents anyway).
 
 What the catalog records about the existing clients (from the divergence
 notes, with their confidence; check the version you pin, the notes cite
@@ -54,8 +55,8 @@ blank cell is an open question.
 | container without an end event | finish item when the next event leaves it, or at run end | - | - | - | omitted (RPI-STATUS-008) | - | - | - |
 | retry attempt start | start item with retry, retryOf | same parent | STEP | true | from the outcome | - | same name and uniqueId as the attempt before | - |
 | named step | start and finish item | the test | STEP | false | from the step | - | - | step output |
-| setup / teardown hook | start and finish item (if reported) | its scope | BEFORE_* / AFTER_* | (not counted) | from the hook; a childless BEFORE_SUITE / AFTER_SUITE too, never omitted (RPI-STATUS-008) | - | - | hook output |
-| compile or setup failure | start and finish item | the unit it broke | not fixed by the catalog (the unit's suite, or an item under it) | - | FAILED, sent also on a childless suite (RPI-STATUS-008) | - | - | the error output |
+| setup / teardown hook | start and finish item (if reported) | its scope | BEFORE_* / AFTER_* | (not counted) | from the hook; a BEFORE_SUITE / AFTER_SUITE too, with or without children, never omitted (RPI-STATUS-008) | - | - | hook output |
+| compile or setup failure | start and finish item | the unit it broke | not fixed by the catalog (the unit's suite, or an item under it) | - | FAILED, sent also when it is a suite (RPI-STATUS-008) | - | - | the error output |
 | run end | flush logs, finish open items, finish launch | - | - | - | omitted unless the user sets one (RPI-STATUS-008) | - | - | - |
 | interrupt | finish open items innermost first, finish launch | - | - | - | INTERRUPTED | - | - | - |
 
@@ -84,8 +85,8 @@ when the catalog version there differs.
   RPI-LAUNCH-003 (append), RPI-RERUN-001 (rerun), RPI-RETRY-001, -002, -003,
   -004 (retries).
 - An agent or CLI with its own HTTP layer or multipart builder adds the client
-  requirements of section 1 (RPI-HTTP-001..006, RPI-LOG-003, -004, -008,
-  RPI-LIMIT-002) at their own levels; of these, RPI-HTTP-001 and RPI-LOG-004
+  requirements of section 1 (RPI-HTTP-001, -002, -003, -005, -006,
+  RPI-LOG-003, -004, -007, -008, RPI-LIMIT-002) at their own levels; of these, RPI-HTTP-001 and RPI-LOG-004
   are MUSTs.
 
 For every proposed or SHOULD entry you will not meet, write one line with the
@@ -123,7 +124,7 @@ Read the client you pin, when you can, before copying a name:
 | Language | Connection settings | Existing launch | Skipped issue | Other |
 |---|---|---|---|---|
 | Java (client-java) | `rp.*` properties; environment = the property in upper case with underscores, `RP_API_KEY` for `rp.api.key` (RPI-CFG-002) | `rp.launch.uuid` (RPI-LAUNCH-003) | `rp.skipped.issue` (RPI-STATUS-004) | `rp.reporting.timeout` (RPI-FIN-002) |
-| Python (client-Python, agent-python-pytest) | pytest options are `rp_*`; environment names not recorded | `launch_uuid` / `rp_launch_id` (RPI-LAUNCH-003) | `is_skipped_an_issue` / `rp_is_skipped_an_issue` (RPI-STATUS-004) | not recorded |
+| Python (client-Python, agent-python-pytest) | not recorded | `launch_uuid` / `rp_launch_id` (RPI-LAUNCH-003) | `is_skipped_an_issue` / `rp_is_skipped_an_issue` (RPI-STATUS-004) | not recorded |
 | JavaScript (client-javascript, agent-js-playwright) | a config object; the client reads no environment for them (RPI-CFG-002) | `launchId` / `RP_LAUNCH_ID` (RPI-LAUNCH-003) | `skippedIssue` (agent), `skippedIsNotIssue` (client, inverted: RPI-STATUS-004) | `REPORTPORTAL_CLIENT_JS_NO_ANALYTICS` (RPI-STAT-002) |
 | Go (goRP CLI) | `GORP_API_KEY`, `GORP_HOST`, `GORP_PROJECT` (RPI-CFG-002) | `--launch-uuid` / `LAUNCH_UUID` (RPI-LAUNCH-003) | `--skipped-issue` (RPI-STATUS-003) | - |
 | Go (agent-go-ginkgo) | `RP_API_KEY`, `RP_ENDPOINT` (RPI-CFG-002) | not recorded | `rp.skipped.issue` / `RP_SKIPPED_ISSUE` (RPI-STATUS-003) | `RP_FINALIZE_TIMEOUT` (RPI-FIN-002) |

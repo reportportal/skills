@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- Catalog 0.8.1: RPI-HTTP-004 no longer calls a replayed start "recognised": it cannot create a second entity (RPF-HTTP-004) but its answer is an error when the first copy was stored. RPI-STATUS-008 asks for no status only on containers with children; a childless suite hook or unit (a failed BEFORE_SUITE, a unit that could not run) is finished with its own outcome, which the server could not compute (RPF-STATUS-005) and RPI-ITEM-005 asks to keep visible.
+- Catalog 0.8.1: RPI-HTTP-004 no longer calls a replayed start "recognised": it cannot create a second entity (RPF-HTTP-004) but its answer is an error when the first copy was stored. RPI-STATUS-008 exempts container items that stand for an outcome of their own (a BEFORE_SUITE/AFTER_SUITE hook item, a unit that could not run): they are finished with that outcome, with or without children, because the server computes only from the children (RPF-STATUS-005) and RPI-ITEM-005 asks to keep a failed hook visible.
 
 - Catalog 0.8.1 also counts an API an agent offers to tests (a step helper) toward its capabilities. Showcase 0.2.1: the interrupted scenario asks for the framework's default interrupt mode and a "now sleeping" marker; hook-failure says a FAILED guarded test is fine; a manifest's `provides` counts the reporter's own API; `check_showcase.py` lists the informational values (name length, stored file, kept attributes) under `reported`, also for a matching scenario.
 
