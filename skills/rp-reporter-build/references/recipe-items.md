@@ -114,7 +114,7 @@ PUT /api/v2/{project}/item/{itemUuid}
 
 | Field | Rule | Requirement |
 |---|---|---|
-| codeRef | the test's location from names or repository-relative paths plus the test name; the same on every machine; also on containers that map to code | RPI-ID-001 |
+| codeRef | the test's location from names or repository-relative paths plus the test name; the same on every machine; also on containers that map to code. No fact gives a length limit for codeRef (or says there is none): check or probe it before you bound it, and say that any bound you pick is your choice | RPI-ID-001 |
 | testCaseId | stable across runs, different for different tests; derived from codeRef plus parameter values by default; an explicit ID from the user replaces it as is; nothing run-specific | RPI-ID-002 |
 | uniqueId | optional (the server generates one, RPF-ID-001); when sent, identical for all attempts of a test under the same parent and free of anything run-specific; at most 1024, shortened with a hash | RPI-ID-003, RPI-LIMIT-007, RPI-LIMIT-006 |
 | parameters | one item per instance, each argument as `{key, value}`; key = argument name or position; value = string form | RPI-ID-004 |
@@ -133,6 +133,10 @@ PUT /api/v2/{project}/item/{itemUuid}
   edited (agent-go-ginkgo, RPI-ID-001 partial).
 - Absolute paths, temp directories, worker numbers or timestamps in any ID
   (RPI-ID-001, RPI-ID-002, RPI-ID-003).
+- A parameter or subtest value put into an ID through the language's default
+  string form, which can carry a memory address (Python's
+  `<object at 0x7f...>`, Java's `Object@1b6d3586`): run-specific
+  (RPI-ID-002).
 - A uniqueId that differs between attempts (a counter, a random UUID): the
   server cannot group retries (RPI-ID-003, RPF-RETRY-004).
 - No way for the user to give an explicit test case ID when the framework

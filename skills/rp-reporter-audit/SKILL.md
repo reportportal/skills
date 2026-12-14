@@ -189,8 +189,11 @@ Do the whole catalog. A report that stops after the interesting findings
 cannot be compared with other reports.
 
 **Offline probes.** When a `how_to_check` asks to feed the reporter or to run
-something, you may run the framework, the reporter, or the repository's own
-mock-server tests on a scratch copy, never in the audited checkout. A mock
+something, and for the standard fault probes in
+[references/audit-method.md](references/audit-method.md) (a hang, 5xx, 404 on
+a lookup, a 2xx answer that is not JSON, a log entry without id, and whether
+a warning reaches the console in a default run), you may run the framework,
+the reporter, or the repository's own mock-server tests on a scratch copy, never in the audited checkout. A mock
 server on the loopback interface (127.0.0.1, `httptest`) is allowed; a real
 ReportPortal server or any other network endpoint is not. A probe runs the
 audited project's code, which may pick up the user's real settings, so run it
@@ -198,7 +201,9 @@ in a clean environment: a temporary `HOME`, no inherited ReportPortal
 settings (unset `RP_*`, `GORP_*`, `REPORTPORTAL_*` and the reporter's own
 variables; no `reportportal.properties`, `~/.gorp` or similar in the scratch
 copy), and the endpoint set explicitly to the loopback mock or to an address
-that cannot be reached, such as `http://127.0.0.1:9`. Disable usage
+that cannot be reached, such as `http://127.0.0.1:9`. Use the runtime
+version the project declares (a cleaned `PATH` can pick an older system
+interpreter) and record it. Disable usage
 analytics in every probe (`AGENT_NO_ANALYTICS=1`, plus the reporter's own
 switch if it has another). Record what you ran and what you saw as evidence
 `kind: probe` (no `location`; the command and output go in `detail`), set

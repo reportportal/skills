@@ -27,13 +27,40 @@ accepts the request:
   sent, as a rerun can answer (RPF-RERUN-002), so a reporter that ignores the
   response is caught (RPI-LAUNCH-001, RPI-RERUN-001);
 - finish requests → 2xx;
-- multipart log → 201 with one result per entry;
+- multipart log → 201 with one result per entry. The envelope recorded by
+  the probes of the reportportal/skills repository (service-api 5.14.0,
+  5.15.7 and 6.0.0, `/api/v1`, one entry with a file) is
+  `{"responses": [{...}]}`, one object per entry; the probe comparison drops
+  run-specific fields such as `id`, so the field names inside a saved entry,
+  and the whole shape of a failed one, are not recorded: take them from your
+  client's model, or check them on the sandbox before the parser relies on
+  them;
 - `GET .../launch/uuid/{uuid}` → 200 or 404 as the test needs.
 
-It also offers faults: a 5xx, a 429 with `Retry-After`, a dropped connection,
-a request that never gets an answer, a 404 LAUNCH_NOT_FOUND on a rerun start,
-a 201 batch in which one entry has no id, a 401 with the `invalid_token` body
-(RPF-HTTP-001), an HTML error page.
+It also offers faults. Run the standard fault probes below against every
+entry point (each hook of an agent, each command of a CLI); each names what a
+reporter that follows the catalog does:
+
+| Fault | Expected | Requirement |
+|---|---|---|
+| a request that never gets an answer | the call fails within the HTTP timeout; the end of run within the finalization deadline | RPI-HTTP-002, RPI-FIN-002 |
+| 5xx, a dropped connection, 429 with `Retry-After` | retried within the bound for safe requests only; then a reported error | RPI-HTTP-003, RPI-HTTP-004 |
+| 400, 401 with the `invalid_token` body (RPF-HTTP-001), 403 | not retried; one error type with status and message | RPI-HTTP-003, RPI-HTTP-005 |
+| 404 on the lookup of a given launch (append), 404 LAUNCH_NOT_FOUND on a rerun start | fails at once with a message naming the UUID or name; no new launch started in its place; no polling | RPI-LAUNCH-004, RPI-RERUN-002 |
+| a 2xx answer that is not JSON (a proxy's or a login page's HTML with status 200) on start launch, start item and a log batch | an error of the reporter's own type, not a parse exception; an agent goes on running the tests | RPI-HTTP-005, RPI-FIN-006 |
+| an HTML error page (a 502 from a proxy) | the same error type, with the status | RPI-HTTP-005 |
+| a 201 batch in which one entry has no id | that entry is reported to the caller or the user | RPI-LOG-008 |
+| the server unreachable from the start (connection refused) | an agent's tests run and keep their exit code; a reporting-only CLI exits non-zero | RPI-FIN-006 |
+
+**Warnings reach the user.** Run one fault probe with the reporter's default
+logging, the way a user runs it (no test harness capturing logs), and confirm
+that its warning or error appears on the console (stderr). The catalog asks
+the reporter to say so when it gives up or loses data (RPI-FIN-002,
+RPI-FIN-006, RPI-LOG-008), and a warning that goes nowhere fails that in
+practice. A common cause: the handler that forwards the framework's logs to
+ReportPortal also catches the reporter's own log records (in Python, any
+handler on the root logger turns off `logging.lastResort`, so the reporter's
+warnings vanish unless it has a handler of its own).
 
 **The checker** runs over the recording of every test, not only the tests
 written for a requirement. On `/api/v2` a real server answers 2xx to most
@@ -60,6 +87,17 @@ checks are the only place they are caught:
 | `agent` system attribute on every launch start | RPI-ATTR-002 |
 | multipart: `json_request_part` is an array; file names equal `file.name` | RPI-LOG-004 |
 | no log or batch request repeated; no start without uuid repeated | RPI-HTTP-004 |
+
+**Gaps in the facts.** Some server behaviour a reporter meets has no fact
+yet; check or probe it on the sandbox, never put a guessed number into the
+code or the tests:
+
+- the fields of a failed entry in the multipart log response (above);
+- a length limit for codeRef, or that there is none: the facts give limits
+  for names, IDs and descriptions (RPF-LIMIT-*), not for codeRef;
+- the HTTP status of a replayed start whose first copy was stored, on
+  `/api/v1` (RPF-HTTP-004 says only that it fails);
+- whether the launch stop endpoint takes a UUID (recipe-finalization.md).
 
 **Scenario tests** on top of the checker, one per abnormal case from recon:
 a timeout, a crash in a test, a failing global setup, a compile error, an
@@ -88,7 +126,12 @@ Follow the "The showcase" section of SKILL.md. Practical points:
 ## 3. The audit
 
 Run `rp-reporter-audit` on the finished code at a fixed commit. It needs a
-clean checkout and produces `<repo>.conformance.json` and `.md`. Pass the
+clean checkout: commit first and audit that commit (or a clone of it), and do
+not edit tracked files until its `check_report.py` has run, because the
+checker reads the cited lines from the checkout. It produces
+`<repo>.conformance.json` and `.md`, by default outside the repository (the
+audit skill says where), so they do not mix with the showcase tests in
+`conformance/`. Pass the
 showcase report along: it is evidence of kind `tree` for the requirements its
 compared fields check.
 

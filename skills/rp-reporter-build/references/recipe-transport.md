@@ -93,7 +93,10 @@ Consequences for the design:
   and `message` when the body has them, and the request; 401 bodies and
   non-JSON answers (a proxy's HTML page) use the same type (RPI-HTTP-005,
   RPF-HTTP-002). Callers can then tell 404 LAUNCH_NOT_FOUND from a
-  server outage without parsing text.
+  server outage without parsing text. A proxy or login page can also answer
+  200 with HTML: a success answer whose body is not the expected JSON is the
+  same error, not a parse exception that escapes into the framework
+  (RPI-FIN-006).
 - **Generated clients:** keep the upstream OpenAPI document unchanged and
   make generator workarounds in a scripted, documented preprocessing step;
   report API description bugs upstream (RPI-HTTP-006).
@@ -120,7 +123,7 @@ retried within the bound, 400, 401, 403 and 404 are not; a start with a
 client uuid is replayed with the same uuid, a start without uuid, a rerun
 start and a log batch are not; a canceled context stops the wait; the error
 value carries status, errorCode and message for a JSON error and for an HTML
-body; the recorder checks the order and time invariants above for every
+body (also one with status 200); the recorder checks the order and time invariants above for every
 recorded run, including the abnormal streams from recon.
 
 Showcase: see "What is compared" in showcase.md; whatever is not listed there needs the unit tests and the audit. A broken invariant often shows up there only indirectly,

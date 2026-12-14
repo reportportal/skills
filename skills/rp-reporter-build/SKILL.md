@@ -36,8 +36,9 @@ first message.
   [references/facts.md](references/facts.md) lists what each service-api
   version does (`RPF-...`). When the code depends on server behaviour the
   facts do not cover, say so and either keep it configurable or ask the user
-  to check it on a sandbox (the reportportal/skills repository has a probe
-  script for that). Never fill the gap with a guess.
+  to check it on a sandbox with a request or two (the probe script of the
+  reportportal/skills repository is not part of this skill). The known gaps
+  are listed in references/verification.md. Never fill a gap with a guess.
 - **Levels.** Implement every MUST that applies to the kind and capabilities.
   Implement `proposed` entries at their target level unless the user decides
   otherwise, and tell the user where you deviate from one.
@@ -120,8 +121,10 @@ Three stages, in order; each catches what the one before cannot. Details in
 
 1. **Unit tests against a fake HTTP server** that records every request and
    asserts the invariants of the requirements (fields, order, times, limits),
-   with fault injection (5xx, 429, a multipart entry without id, 404 on a
-   lookup, a server that never answers) and, for stream CLIs, broken streams.
+   with the standard fault probes (5xx, 429, a multipart entry without id,
+   404 on a lookup, a server that never answers, a 2xx answer that is not
+   JSON), a check that the reporter's warnings reach the console in a default
+   run, and, for stream CLIs, broken streams.
    On `/api/v2` a real server answers 2xx before it checks order, parents and
    times (RPF-ASYNC-001, RPF-ASYNC-002), so those invariants are proved here
    or nowhere.

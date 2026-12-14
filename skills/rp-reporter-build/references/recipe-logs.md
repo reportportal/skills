@@ -64,6 +64,8 @@ Content-Type: image/png
 
 The facts establish one result per entry, an id or an error (RPF-LOG-005);
 take the exact field names from your client's model or a recorded response.
+The envelope recorded so far and what it does not show: verification.md,
+the fake server's answers.
 
 - `json_request_part` holds a JSON **array**, also for one entry
   (RPI-LOG-004, RPF-LOG-005).

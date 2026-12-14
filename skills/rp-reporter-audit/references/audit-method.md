@@ -55,6 +55,13 @@ unpublished commit, keep plain paths and set `commit_published: false`.
 - Lifecycle: the `client` module of `reportportal_client` (`RPClient`, `start_launch`,
   `start_test_item`, ...), async variants under `aio/`.
 - HTTP: `requests` session with urllib3 `Retry`, `aiohttp` for async.
+- An agent without client-Python (standard library only): HTTP in
+  `urllib.request` or `http.client`; read its `logging` setup (see the
+  warnings probe above). For unittest, the hooks are `TestResult` methods
+  (`startTestRun`/`stopTestRun`, `startTest`/`stopTest`, `addSuccess`,
+  `addFailure`, `addError`, `addSkip`, `addSubTest`, `addExpectedFailure`,
+  `addUnexpectedSuccess`); class and module fixture errors arrive as
+  `addError` on an `_ErrorHolder` without `startTest`.
 
 ### .NET (client-dotnet / commons-net, agent-net-*)
 
@@ -82,6 +89,30 @@ unpublished commit, keep plain paths and set `commit_published: false`.
   package `fail`. To check how a stream reporter handles timeouts, panics,
   packages without tests and build failures, capture real streams with toy
   packages on a scratch copy (an offline probe).
+
+## Standard offline fault probes
+
+Run these when you probe (SKILL.md, "Offline probes"), against a loopback
+mock server, on each entry point. They are the ones `rp-reporter-build`
+asks a reporter's own unit tests to cover; a probe that contradicts the code
+reading is evidence of kind `probe` with `role: gap`.
+
+| Fault the mock answers with | What to look for | Requirement |
+|---|---|---|
+| no answer at all (accepts the connection, never replies) | the call ends within the HTTP timeout; the end of run within the finalization deadline | RPI-HTTP-002, RPI-FIN-002 |
+| 5xx, a dropped connection, 429 with `Retry-After` | retries within a bound, only for safe requests | RPI-HTTP-003, RPI-HTTP-004 |
+| 404 on the lookup of a given launch, or LAUNCH_NOT_FOUND on a rerun start | fails at once naming the launch; no new launch | RPI-LAUNCH-004, RPI-RERUN-002 |
+| a 2xx answer that is not JSON (HTML with status 200) on start launch, start item, log batch | the reporter's own error, not a parse exception; an agent's tests keep running and keep their exit code | RPI-HTTP-005, RPI-FIN-006 |
+| a 201 log batch with one entry without id | the entry is reported | RPI-LOG-008 |
+| connection refused from the start | an agent's tests run and keep their exit code | RPI-FIN-006 |
+
+**Do the warnings reach the console?** Run one of these probes with the
+reporter's default logging, as a user would (no test harness capturing the
+output), and check that its warning or error appears on stderr. RPI-FIN-002
+("says so in its output"), RPI-FIN-006 ("logs the problem") and RPI-LOG-008
+need it, and a warning that goes nowhere is a gap even when the code calls a
+logger. In Python, a handler that the reporter puts on the root logger turns
+off `logging.lastResort`, so its own records can vanish.
 
 ## Searches that pay off
 
