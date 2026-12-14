@@ -1,0 +1,122 @@
+# Recipe: logs and attachments
+
+Implements RPI-LOG-001 to RPI-LOG-008. Full text: requirements-log.md.
+Server facts: RPF-LOG-*, RPF-HTTP-003, RPF-ASYNC-008 in facts.md. Request
+conventions as in recipe-launch.md.
+
+## A log entry
+
+```
+{
+  "launchUuid": "<launch UUID>",
+  "itemUuid": "<item UUID; absent for a log of the launch itself>",
+  "time": "2026-12-14T10:00:01.250Z",
+  "level": "error",
+  "message": "AssertionError: expected 1, got 2\n<stack trace>",
+  "file": {"name": "screenshot-1.png"}        (only with an attachment)
+}
+```
+
+- `time` and `launchUuid` always (RPI-LOG-001, RPF-LOG-001). `time` is when
+  the message was produced, not when the batch is sent; it is not before the
+  item's start (RPI-ASYNC-004).
+- `level` is a name: trace, debug, info, warn, error, fatal (RPI-LOG-002).
+  Map every framework or logger level explicitly (WARNING → warn, CRITICAL
+  → fatal) and state the default for unknown ones. A library offers all six
+  as constants (RPI-LOG-007).
+
+**Why names:** from service-api 5.15.0 unknown names and numbers are stored
+as UNKNOWN, ranked above FATAL (RPF-LOG-002, RPF-LOG-004); on the 5.14 line
+numbers were taken as levels (RPF-LOG-003), so numeric levels break on
+upgrade. The name also has a length and character rule, confirmed for
+5.15.7 and 6.0.0 (RPF-LOG-002); the six built-in names meet it.
+
+## Sending: batches and multipart
+
+A client library sends logs in batches: flush at a count, at a payload size,
+and at the latest when the item or launch is finished (RPI-LOG-003). The
+batch request is multipart:
+
+```
+POST /api/v2/{project}/log
+Content-Type: multipart/form-data; boundary=B
+
+--B
+Content-Disposition: form-data; name="json_request_part"
+Content-Type: application/json
+
+[ {entry 1}, {entry 2 with "file": {"name": "screenshot-1.png"}} ]
+--B
+Content-Disposition: form-data; name="file"; filename="screenshot-1.png"
+Content-Type: image/png
+
+<bytes>
+--B--
+
+→ 201 with one result per entry: an id, or an error message
+```
+
+The facts establish one result per entry, an id or an error (RPF-LOG-005);
+take the exact field names from your client's model or a recorded response.
+
+- `json_request_part` holds a JSON **array**, also for one entry
+  (RPI-LOG-004, RPF-LOG-005).
+- Each attachment part's file name equals its entry's `file.name`
+  (RPI-LOG-004); take both from one variable. The part name is not checked by
+  the server (RPF-LOG-006); `file` and an `application/json` json part are
+  what all clients send (recorded, not judged).
+- An entry whose file part is missing is not saved while the batch still
+  answers 201 (RPF-LOG-007). Read the per-entry results and surface every
+  entry without an id to the caller or the user (RPI-LOG-008). On `/api/v1`
+  an id does not prove the log was stored: it is written after the answer
+  (RPF-ASYNC-008).
+- Never replay a log or batch request automatically: the server does not
+  de-duplicate logs, also with a client uuid (RPI-HTTP-004, RPF-HTTP-003).
+- Before the finish-launch request, flush every buffered log and wait for the
+  answers; a library that buffers offers a flush or close that returns only
+  after sending (RPI-LOG-005).
+
+**Common mistakes**
+
+- One request per log line (client-javascript, RPI-LOG-003).
+- A single JSON object instead of an array in `json_request_part`
+  (RPI-LOG-004; the server does not convert it, RPF-LOG-005).
+- Two attachments with the same file name in one batch (recorded for goRP in
+  the divergence of RPI-LOG-004): make names unique per batch.
+- Too many parts: with Tomcat's limit of 50 parts, goRP saw a 500 on 6.0.0
+  for 50 attachments in one request (divergence of RPI-LOG-003, confirmed);
+  bound attachments per batch below that, or send them in their own
+  requests.
+- A size limit that counts message bytes only and ignores attachments
+  (agent-go-ginkgo, recorded in RPI-LOG-003).
+- Only the HTTP status checked, so lost entries go unnoticed (RPI-LOG-008).
+- TRACE or WARNING silently sent as INFO or as an unknown name
+  (agent-go-ginkgo, RPI-LOG-002); a CLI level flag sent unvalidated (goRP).
+
+## The failure log
+
+When a test fails, send the failure message, and the stack trace when the
+framework records one, as an `error` log on the failed item, or on the
+innermost open step (RPI-LOG-006). Send it before the item's finish.
+
+**Common mistakes**
+
+- Only message and location, without the stack trace or panic value the
+  framework records (agent-go-ginkgo, RPI-LOG-006 partial).
+- The error level only for some failure kinds or input formats: goRP raises
+  `t.Error` output to ERROR only with Go 1.27's OutputType, and a panic line
+  stays INFO (RPI-LOG-006, confirmed).
+
+## Verify
+
+Fake-server unit tests: every entry has `time` and `launchUuid`; levels on
+the wire are names, with a test per framework level; 25 logs give the
+expected number of batches; the json part is an array also for one entry;
+attachment file names equal `file.name`; a fake 201 with one entry lacking an
+id makes the reporter surface that entry; a 500 or a dropped connection on a
+log request is not replayed; no log request follows the finish-launch
+request; a failing test produces an error-level log with message and trace on
+that item.
+
+Showcase: see "What is compared" in showcase.md; whatever is not listed there needs the unit tests and the audit. At spec 0.1.0 the `failed` scenario checks the error log
+(RPI-LOG-006, `item.logs.error`) and `item.logs` is informational.
