@@ -78,8 +78,14 @@ POST /api/v2/{project}/launch          (or /api/v1)
 
 ```
 PUT /api/v2/{project}/launch/{launchUuid}/finish
-{"endTime": "2026-12-14T10:05:00.000Z", "status": "<optional, a known status>"}
+{"endTime": "2026-12-14T10:05:00.000Z"}
 ```
+
+Leave `status` out: the server then computes it, FAILED as soon as a root
+item is anything but PASSED, INFO or WARN (RPF-STATUS-005). Send one only
+when the user sets it explicitly, or STOPPED on the give-up path
+(RPI-STATUS-008, RPI-FIN-004); a status in the request replaces the computed
+one.
 
 Exactly one finish, with `endTime`, after the finishes of all items and after
 the logs were delivered (RPI-LAUNCH-002, RPI-LOG-005). The end time is not
@@ -87,6 +93,9 @@ earlier than the start (RPI-ASYNC-004).
 
 **Common mistakes**
 
+- Sending PASSED, or a status the reporter computed, by default: a run whose
+  only non-pass is a skipped test then shows PASSED where the server would
+  compute FAILED (goRP, RPI-STATUS-008, confirmed).
 - Finishing with items still open: the server closes them with the launch's
   end time and its own status choice (RPF-LAUNCH-004), so their real results
   are lost.

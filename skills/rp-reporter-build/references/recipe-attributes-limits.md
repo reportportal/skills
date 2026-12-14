@@ -2,8 +2,13 @@
 
 Implements RPI-ATTR-001 to RPI-ATTR-003 and RPI-LIMIT-001 to RPI-LIMIT-007.
 Full text: requirements-attr.md, requirements-limit.md. Server facts:
-RPF-ATTR-001, RPF-LIMIT-* in facts.md. Request conventions as in
-recipe-launch.md.
+RPF-ATTR-001, RPF-LIMIT-* in facts.md.
+
+Request shapes: paths are relative to the endpoint (`https://rp.example.com`)
+and `{project}` is the project setting, URL-encoded; times are ISO-8601 UTC
+with milliseconds, as the reportportal/skills probes send (keep your client's
+format; precision: the divergence note of RPI-ASYNC-004); fields not shown
+are optional or outside the catalog.
 
 ## Attributes
 

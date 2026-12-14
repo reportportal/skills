@@ -3,8 +3,13 @@
 Implements RPI-FIN-001 to RPI-FIN-006, RPI-PAR-001, RPI-PAR-002 and
 RPI-STAT-001 to RPI-STAT-003. Full text: requirements-fin.md,
 requirements-par.md, requirements-stat.md. Server facts: RPF-LAUNCH-003,
-RPF-LAUNCH-004, RPF-ITEM-002, RPF-PAR-001 in facts.md. Request conventions as
-in recipe-launch.md.
+RPF-LAUNCH-004, RPF-ITEM-002, RPF-PAR-001 in facts.md.
+
+Request shapes: paths are relative to the endpoint (`https://rp.example.com`)
+and `{project}` is the project setting, URL-encoded; times are ISO-8601 UTC
+with milliseconds, as the reportportal/skills probes send (keep your client's
+format; precision: the divergence note of RPI-ASYNC-004); fields not shown
+are optional or outside the catalog.
 
 ## Normal end of run
 
@@ -37,7 +42,8 @@ on SIGINT / SIGTERM / broken input (first time):
   exit: a stream CLI non-zero (RPI-FIN-003); a wrapper with the child's code
         or 128 + signal (RPI-FIN-005); an agent leaves the exit code to the
         framework (RPI-FIN-006)
-on give-up (finalization failed, passed its deadline, or a second interrupt):
+on give-up (the tests never ran, finalization failed or passed its deadline,
+          or a second interrupt):
   one last attempt: PUT launch/{launchUuid}/finish {"endTime": ..., "status": "STOPPED"}   (RPI-FIN-004)
   exit
 ```
@@ -93,8 +99,8 @@ Only with the capability `parallel` (RPI-PAR-001, RPI-PAR-002).
 
 **Why it matters:** a finished launch still accepts items and logs
 (RPF-PAR-001). A worker that finishes the launch early closes the others'
-open items with its own end time (RPF-LAUNCH-004); their later items are
-stored IN_PROGRESS and never closed, and their own finish-launch is refused
+open items with its own end time (RPF-LAUNCH-004); their later items were
+observed stored IN_PROGRESS, and their own finish-launch is refused
 (RPF-LAUNCH-003). Nothing tells the client.
 
 ## Usage statistics
@@ -104,7 +110,9 @@ stored IN_PROGRESS and never closed, and their own finish-launch is refused
   `client_version`, `interpreter`, and `agent_name`, `agent_version` when
   known, and a random client ID kept in `~/.rp/rp.properties` (`client.id`)
   (RPI-STAT-001). Take the measurement settings from your language's client;
-  they are not in the catalog.
+  they are not in the catalog. In a language with no client to take them from,
+  ask the user for them (the maintainers own the property); without them, send
+  no event and record RPI-STAT-001 as not met, with that reason.
 - Send nothing when `AGENT_NO_ANALYTICS` is set to any value (RPI-STAT-002).
 - Never hold up reporting or the command's output for it: run it in the
   background with a timeout of a few seconds, join it at the end at most for

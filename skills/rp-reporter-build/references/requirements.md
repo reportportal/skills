@@ -2,9 +2,9 @@
 
 # ReportPortal reporter requirements: index
 
-Catalog version: 0.6.0
+Catalog version: 0.7.0
 
-76 requirements: 30 MUST, 45 SHOULD, 1 MAY.
+77 requirements: 30 MUST, 46 SHOULD, 1 MAY.
 The full text of each area (statement, rationale, how to check, evidence, known divergences)
 is in requirements-<area>.md, for example requirements-cfg.md. Read the area files one
 at a time.
@@ -73,6 +73,7 @@ capability the subject lacks is `not_applicable`, not failed.
 | RPI-STATUS-005 | SHOULD → SHOULD | proposed | agent, cli | timeouts | all | tree, static | Finish a test that timed out as INTERRUPTED |
 | RPI-STATUS-006 | SHOULD → SHOULD | proposed | client, cli |  | all | static | Refuse an unknown status given as text before sending it |
 | RPI-STATUS-007 | SHOULD → SHOULD | proposed | agent, cli |  | all | tree, static | By default treat tests that never ran like any other skip |
+| RPI-STATUS-008 | SHOULD → MUST | proposed | agent, cli |  | all | tree, wire, static | Finish the launch and containers without a status unless the user sets one |
 | **RETRY** | | | | | | | **Retries of a test inside one run**: requirements-retry.md |
 | RPI-RETRY-001 | MUST | uniform-convention | agent, cli | retries | all | tree, wire | Report each re-execution of a failed test as a retry of the same item |
 | RPI-RETRY-002 | MUST | server-enforced | client, cli, agent | retries | all | wire, static | Spell the link retryOf and point it at the latest attempt |

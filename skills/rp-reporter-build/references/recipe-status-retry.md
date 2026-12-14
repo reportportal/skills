@@ -2,8 +2,13 @@
 
 Implements RPI-STATUS-001 to RPI-STATUS-007 and RPI-RETRY-001 to
 RPI-RETRY-004. Full text: requirements-status.md, requirements-retry.md.
-Server facts: RPF-STATUS-*, RPF-RETRY-* in facts.md. Request conventions as
-in recipe-launch.md.
+Server facts: RPF-STATUS-*, RPF-RETRY-* in facts.md.
+
+Request shapes: paths are relative to the endpoint (`https://rp.example.com`)
+and `{project}` is the project setting, URL-encoded; times are ISO-8601 UTC
+with milliseconds, as the reportportal/skills probes send (keep your client's
+format; precision: the divergence note of RPI-ASYNC-004); fields not shown
+are optional or outside the catalog.
 
 ## Status mapping
 
@@ -92,7 +97,9 @@ attempt 3:  POST item/{parentUuid} {..., "retry": true, "retryOf": "A2"}  → id
   (RPI-RETRY-002, RPF-RETRY-001, RPF-RETRY-003).
 - Send the retry's start after the previous attempt's start was answered (you
   need its UUID anyway), with a startTime not earlier than the previous one
-  (RPI-RETRY-003).
+  (RPI-RETRY-003). When the 5.14 line is supported make it strictly later
+  (add 1 ms if the clock gives the same value): there the new attempt becomes
+  the main item only when it starts later (RPF-RETRY-005).
 - Never `retry: true` on a root item: 400 on v1, parked on v2 with everything
   under it (RPI-RETRY-004, RPF-RETRY-001). A container that runs again is
   reused or reported again as a container.
@@ -124,7 +131,7 @@ status; a status flag value outside the list sends nothing; with the setting
 false every SKIPPED finish carries NOT_ISSUE and the launch has
 `skippedIssue=false`; with the default none does; for a test that fails twice
 and passes, three starts under the same parent with the same name and
-uniqueId, `retry` on 2 and 3, `retryOf` = the previous attempt's UUID, non-decreasing start times, and no root start with `retry`.
+uniqueId, `retry` on 2 and 3, `retryOf` = the previous attempt's UUID, start times later than the previous attempt's, and no root start with `retry`.
 
 Showcase: see "What is compared" in showcase.md; whatever is not listed there needs the unit tests and the audit. At spec 0.1.0, `failed`, `passed` and `skipped` cover
 RPI-STATUS-002 and RPI-STATUS-003, and `retry-then-pass` covers RPI-RETRY-001.

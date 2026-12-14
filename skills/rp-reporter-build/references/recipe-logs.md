@@ -1,8 +1,13 @@
 # Recipe: logs and attachments
 
 Implements RPI-LOG-001 to RPI-LOG-008. Full text: requirements-log.md.
-Server facts: RPF-LOG-*, RPF-HTTP-003, RPF-ASYNC-008 in facts.md. Request
-conventions as in recipe-launch.md.
+Server facts: RPF-LOG-*, RPF-HTTP-003, RPF-ASYNC-008 in facts.md.
+
+Request shapes: paths are relative to the endpoint (`https://rp.example.com`)
+and `{project}` is the project setting, URL-encoded; times are ISO-8601 UTC
+with milliseconds, as the reportportal/skills probes send (keep your client's
+format; precision: the divergence note of RPI-ASYNC-004); fields not shown
+are optional or outside the catalog.
 
 ## A log entry
 
@@ -18,8 +23,9 @@ conventions as in recipe-launch.md.
 ```
 
 - `time` and `launchUuid` always (RPI-LOG-001, RPF-LOG-001). `time` is when
-  the message was produced, not when the batch is sent; it is not before the
-  item's start (RPI-ASYNC-004).
+  the message was produced, not when the batch is sent. Keeping it inside the
+  item's time window is advice, not a catalog rule (RPI-ASYNC-004 covers item
+  and launch times only).
 - `level` is a name: trace, debug, info, warn, error, fatal (RPI-LOG-002).
   Map every framework or logger level explicitly (WARNING → warn, CRITICAL
   → fatal) and state the default for unknown ones. A library offers all six

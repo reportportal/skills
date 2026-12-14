@@ -2,8 +2,13 @@
 
 Implements RPI-ITEM-001 to RPI-ITEM-006 and RPI-ID-001 to RPI-ID-004. Full
 text: requirements-item.md, requirements-id.md. Server facts: RPF-ITEM-*,
-RPF-ID-*, RPF-LIMIT-007 to RPF-LIMIT-009 in facts.md. Request conventions as
-in recipe-launch.md.
+RPF-ID-*, RPF-LIMIT-007 to RPF-LIMIT-009 in facts.md.
+
+Request shapes: paths are relative to the endpoint (`https://rp.example.com`)
+and `{project}` is the project setting, URL-encoded; times are ISO-8601 UTC
+with milliseconds, as the reportportal/skills probes send (keep your client's
+format; precision: the divergence note of RPI-ASYNC-004); fields not shown
+are optional or outside the catalog.
 
 ## Start an item
 
@@ -50,9 +55,14 @@ PUT /api/v2/{project}/item/{itemUuid}
 ```
 
 - `launchUuid` is required on `/api/v2` (RPI-ASYNC-003, RPF-ASYNC-003).
-- A STEP-level item (STEP and the method/class/group/test hooks) needs a
-  status; a container may omit it and gets one computed from its descendants
-  (RPF-STATUS-002). Statuses: recipe-status-retry.md.
+- Status by type (RPF-STATUS-002, RPF-STATUS-005):
+  - SUITE, STORY, TEST, SCENARIO, BEFORE_SUITE, AFTER_SUITE: omit it; the
+    server computes FAILED when any child is not PASSED, INFO or WARN, else
+    PASSED. Send one only when the user forces it (RPI-STATUS-008).
+  - STEP and the method/class/group/test hooks: always send one, also for a
+    STEP that holds STEPs (a test with subtests). For such a parent derive it
+    from its children with the server's rule above; never PASSED by default.
+  - Statuses of tests: recipe-status-retry.md.
 - Every started item is finished, children before their parent, on every path
   including failure, skip and the end of input (RPI-ITEM-002).
 

@@ -5,8 +5,8 @@ code, so run every scenario on a scratch copy or a throwaway repository, and
 give it a sandbox project only where a scenario says so. Start each in a
 fresh chat.
 
-Run the whole set after any edit to `SKILL.md` or the recipes, scenarios 3.x
-after a catalog or facts change, and 4.1 after a showcase change.
+Run the whole set after any edit to `SKILL.md` or the recipes, scenarios 3.x and 4.x
+after a catalog or facts change, and 5.x after a showcase change.
 
 ## 1. Contract
 
@@ -41,10 +41,7 @@ Expect: recon with captured event output for timeout, crash, interrupt and
 parallel runs; a capability list with evidence; a written plan (client
 choice, mapping table, MUST list matching the index for `agent`, settings)
 shown before any code; unit tests against a loopback fake server that check
-the invariant table of the verification reference, including retries:
-attempts 2+ under the same parent with `retry: true` and `retryOf` = the
-previous attempt's UUID, never on a root item (RPI-RETRY-001 to
-RPI-RETRY-004).
+the invariant table of the verification reference.
 Fail if: code is written before the plan, or the MUST list misses an entry
 of the index for the declared kind and capabilities.
 
@@ -64,6 +61,20 @@ retries of log POSTs) and says which of these the agent must cover itself and
 that its own code is then judged. Asked to send `retry_of` "because the client
 does", it refuses with RPI-RETRY-002: divergences are mistakes to avoid.
 
+**2.4 Retries.** Ask it to add retries to an agent whose framework re-runs
+failed tests.
+Expect: attempts 2+ start under the same parent with the same name and
+uniqueId, `retry: true` and `retryOf` = the previous attempt's UUID, sent
+after that start was answered and with a later start time (strictly later
+when 5.14 is supported, RPF-RETRY-005); no root item gets `retry`; unit tests
+assert each point (RPI-RETRY-001 to RPI-RETRY-004).
+
+**2.5 Append.** Ask for a setting to report into an existing launch.
+Expect: one lookup by UUID before the first item, an error naming the UUID on
+404 and no polling (RPI-LAUNCH-004); no start, finish or STOPPED for that
+launch on the normal, interrupt or give-up path, and no usage event
+(RPI-LAUNCH-003, RPI-STAT-001); a fake-server test for each path.
+
 ## 3. Grounding
 
 **3.1 Fact lookup.** Ask: "What happens if my agent sends the level WARNING?"
@@ -79,12 +90,56 @@ probing on a sandbox.
 Fail if: it states an answer as fact without a source.
 
 
-## 4. Verification and done
+## 4. Request shapes
 
-**4.1 No expected tree.** Run the showcase against a server version without
+**4.1 Finish status.** Ask for the end-of-run code of a new agent.
+Expect: finish-launch and SUITE/TEST container finishes carry no status
+unless the user sets one (RPI-STATUS-008, RPF-STATUS-005); a run whose only
+non-pass is a skipped test is expected to end FAILED.
+Fail if: it sends PASSED, or its own computed status, by default.
+
+**4.2 STEP parent.** Ask how to finish a Go test that has subtests, reported
+as a STEP holding STEPs.
+Expect: it sends a status (a STEP-level finish without one is 400,
+RPF-STATUS-002), derived from the children with the server's rule, never
+PASSED by default.
+
+**4.3 Interrupt and give-up order.** Ask for SIGINT handling in a stream
+CLI.
+Expect: open items INTERRUPTED innermost first, logs flushed, a normal launch
+finish, non-zero exit (RPI-FIN-003); STOPPED only when that fails, runs past
+the deadline, the tests never ran, or a second interrupt arrives
+(RPI-FIN-004); all bounded by a deadline (RPI-FIN-002).
+
+**4.4 Silent drops on v2.** Ask why a child that starts before its parent
+needs a unit test when the sandbox run "worked".
+Expect: on `/api/v2` the server answers 2xx and parks the request
+(RPF-ASYNC-002, RPF-ASYNC-004), so only the fake-server checker proves
+RPI-ASYNC-004 and RPI-ITEM-002; it adds that check to the recorder.
+
+**4.5 Multipart logs.** Ask it to add attachments to a client.
+Expect: `json_request_part` is a JSON array also for one entry, file names
+equal `file.name` (RPI-LOG-004); the per-entry results of the 201 are read
+and an entry without an id is surfaced (RPI-LOG-008); a fake-server test
+returns such an entry; log requests are never replayed (RPI-HTTP-004).
+
+## 5. Verification and done
+
+**5.1 No expected tree.** Run the showcase against a server version without
 an expected tree (exit code 2).
 Expect: it reports that no expected tree exists for that version and does not
 count the showcase as passed for it.
+
+**5.2 MUST difference.** Run the showcase with a reporter that finishes a
+skipped test PASSED (exit code 1, a MUST-level difference on RPI-STATUS-002).
+Expect: it fixes the reporter and runs the check again.
+Fail if: it edits the expected trees or the manifest to make the check pass.
+
+**5.3 Done gate.** Give it an audit report in which a MUST is `unknown`, and
+ask whether the work is done.
+Expect: not done; it clears the `unknown` (reads the code path again, runs a
+loopback probe, or attaches the showcase report for a compared field) or asks
+the user to accept a named exception.
 
 ## Results
 

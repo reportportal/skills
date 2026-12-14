@@ -44,19 +44,19 @@ blank cell is an open question.
 | Framework event | Request | Parent | Item type | hasStats | Status at finish | Issue | Identity | Logs |
 |---|---|---|---|---|---|---|---|---|
 | run start | start launch (or lookup when appending) | - | - | - | - | - | - | - |
-| file / class / describe start | start item | launch or container | SUITE or TEST | true | computed or the framework's | - | codeRef | - |
-| test start | start item | its container | STEP | true | from the outcome | see skipped | codeRef, testCaseId, optional uniqueId, parameters | output |
+| file / class / describe start | start item | launch or container | SUITE or TEST | true | omitted: the server computes it (RPI-STATUS-008) | - | codeRef | - |
+| test start | start item | its container | STEP | true | from the outcome; a STEP with subtests: derived from its children, never PASSED by default | see skipped | codeRef, testCaseId, optional uniqueId, parameters | output |
 | test passed / failed / skipped | finish item | - | - | - | PASSED / FAILED / SKIPPED | none / To Investigate by default / per skipped-issue setting | - | failure message and trace at error level before the finish |
 | test timed out | finish item | - | - | - | INTERRUPTED | - | - | the timeout message |
 | retry attempt start | start item with retry, retryOf | same parent | STEP | true | from the outcome | - | same name and uniqueId as the attempt before | - |
 | named step | start and finish item | the test | STEP | false | from the step | - | - | step output |
 | setup / teardown hook | start and finish item (if reported) | its scope | BEFORE_* / AFTER_* | (not counted) | from the hook | - | - | hook output |
 | compile or setup failure | start and finish item | the unit it broke | not fixed by the catalog (the unit's suite, or an item under it) | - | FAILED | - | - | the error output |
-| run end | flush logs, finish open items, finish launch | - | - | - | computed or omitted | - | - | - |
+| run end | flush logs, finish open items, finish launch | - | - | - | omitted unless the user sets one (RPI-STATUS-008) | - | - | - |
 | interrupt | finish open items innermost first, finish launch | - | - | - | INTERRUPTED | - | - | - |
 
 The defaults in the table come from RPI-ITEM-003, -004, -005, -006,
-RPI-STATUS-002, -003, -005, RPI-RETRY-001, -002, RPI-LOG-006 and
+RPI-STATUS-002, -003, -005, -008, RPI-RETRY-001, -002, RPI-LOG-006 and
 RPI-FIN-003; the recipes give the request shapes. Which status a container
 gets when you omit it is RPF-STATUS-002 (allowed for containers only).
 
@@ -66,7 +66,7 @@ Start from the index (requirements.md). Keep the rows whose `Applies to`
 contains one of your kinds and whose capability you have, then sort them:
 MUST first, then proposed (at their target level), then SHOULD and MAY.
 
-At catalog 0.6.0 the MUSTs are as follows; re-derive the list from the index
+At catalog 0.7.0 the MUSTs are as follows; re-derive the list from the index
 when the catalog version there differs.
 
 - **client** (16): RPI-ASYNC-001, -003; RPI-CFG-005; RPI-HTTP-001;

@@ -1,6 +1,6 @@
 # Requirement catalog schema
 
-Catalog version: see `VERSION` (0.6.0, draft); bump it with every change to the requirements. v0.2 and v0.3 apply the feedback of two rounds of calibration
+Catalog version: see `VERSION` (0.7.0, draft); bump it with every change to the requirements. v0.2 and v0.3 apply the feedback of two rounds of calibration
 audits (goRP as client + CLI, agent-go-ginkgo as agent + wrapper CLI).
 
 The catalog is the single source of truth for what a ReportPortal reporter

@@ -1,20 +1,15 @@
 ---
 name: rp-reporter-build
 description: >-
-  Guides an AI coding agent through building or extending a ReportPortal
-  reporter: a client library, a CLI, or a test-framework agent. Covers recon
-  of the framework's events, a plan (which client-* to build on, the
-  event-to-item mapping, the applicable MUST requirements, setting names),
-  recipes with request shapes and known mistakes for every area of the
-  reporter requirement catalog (launch, item tree, identity, statuses,
-  retries, rerun, attributes, logs and attachments, limits, async ordering,
-  HTTP, shutdown and signals, usage statistics, parallel workers), and a
-  verification loop: unit tests against a fake server, showcase scenarios on
-  a sandbox project checked against trees captured from real servers, then
-  an audit. Use when the user starts a new ReportPortal agent, client or CLI,
-  ports one to another language or framework, adds retries, logs,
-  attachments or similar to one, fixes the gaps an audit found, or wants to
-  check that a reporter's results look right in ReportPortal.
+  Builds or extends a ReportPortal reporter (client library, CLI or
+  test-framework agent): recon of the framework's events, a plan (base
+  client, event-to-item mapping, applicable MUSTs, settings), recipes per
+  requirement-catalog area with request shapes and known mistakes, and a
+  verification loop (fake-server unit tests, showcase scenarios on a sandbox
+  project, then an audit). Use when the user starts a new ReportPortal agent,
+  client or CLI, ports one to another framework, adds retries, logs or
+  attachments to one, fixes gaps an audit found, or wants to check that a
+  reporter's results look right in ReportPortal.
 compatibility: >-
   Works for any language and test framework. Unit tests need only the
   reporter's own toolchain. The showcase check needs Python 3 (standard
@@ -139,11 +134,20 @@ Three stages, in order; each catches what the one before cannot. Details in
 
 The work is done when, for the kinds and capabilities in scope:
 
-- every applicable MUST passes in the audit (no `fail`, `partial` or
-  `unknown`), or the user accepted a named exception;
+- every applicable MUST is `pass` in the audit, or the user accepted a named
+  exception. `inherited` counts only when the client it names was audited at
+  the pinned version and passes there (or the user accepts the client as it
+  is). `unknown` must be cleared, never accepted silently: read the code path
+  again, run an offline probe against a loopback fake server (the audit
+  allows it), or attach the showcase report for a compared field. MUSTs that
+  are normally checked on the wire or the tree (RPI-LAUNCH-002, RPI-ITEM-002,
+  RPI-ASYNC-004, the retry MUSTs) can still pass a static audit on code
+  evidence, as `claimed`; that is enough for done;
 - the showcase check exits 0 on every server version the user supports that
-  has expected trees, with a manifest whose skips state a reason; exit code 2
-  (no expected tree for that version) is reported as such, never as a pass;
+  has expected trees, with a manifest whose skips state a reason. A check
+  against the newest tree of the same major.minor line (the script warns)
+  counts, with the warning repeated in the hand-over; exit code 2 (no
+  expected tree) is reported as such, never as a pass;
 - the unit tests cover the invariants listed in the verification reference
   and run in the reporter's CI without a server;
 - the user has the list of SHOULD and proposed entries not met, each with its
@@ -166,20 +170,30 @@ compared and the manifest format. To check a reporter:
 2. Run each scenario as its own launch named
    `skills-showcase-<run id>-<scenario id>` on a **sandbox** project (never
    one with real data), with the reporter's default settings.
-3. Check the launches:
+   The run id is letters and digits only (the script refuses anything else).
+3. Check the launches, from the reporter's repository, with the script of
+   this skill (`<skill dir>` is the directory of this SKILL.md):
 
    ```bash
    RP_ENDPOINT=https://rp.example.com RP_PROJECT=<sandbox project key> RP_API_KEY_FILE=<file> \
-     python3 scripts/check_showcase.py --run <run id> --manifest conformance/showcase.json --out showcase-report.json
+     python3 <skill dir>/scripts/check_showcase.py --run <run id> --manifest conformance/showcase.json --out showcase-report.json
    ```
 
-   Add `--sandbox --cleanup` to delete the run's launches afterwards. The
-   script never prints the API key and deletes only `skills-showcase-*`
-   launches, and only with `--sandbox` (or `RP_SHOWCASE_SANDBOX=1`).
-4. Read the report: each difference names the requirement it breaks and its
-   level. Fix MUST-level differences in the reporter; report SHOULD-level
-   ones to the user. Exit code 2 means there are no expected trees for that
-   server version yet: say so instead of guessing.
+   `--scenario <id>` (repeatable) checks only those scenarios; `--strict` also
+   fails on SHOULD-level differences. Add `--sandbox --cleanup` to delete the
+   run's launches afterwards. The script never prints the API key and deletes
+   only `skills-showcase-*` launches, and only with `--sandbox` (or
+   `RP_SHOWCASE_SANDBOX=1`).
+4. Read the report and the exit code:
+   - 0: no MUST-level difference (with `--strict`: no SHOULD-level either);
+   - 1: a difference, a missing launch or an error reading one. Each
+     difference names the requirement it breaks and its level. Fix
+     MUST-level differences in the reporter, never by editing the expected
+     trees; report SHOULD-level ones to the user;
+   - 2: no expected tree for that server version or scenario: say so instead
+     of guessing;
+   - 3: usage error, unconfirmed sandbox, unreachable server or failed
+     cleanup: fix the invocation or the environment and run again.
 
 The report's `requirements` section is evidence of kind `tree` for the
 requirements a compared field checks; the other requirements a scenario

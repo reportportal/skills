@@ -2,8 +2,13 @@
 
 Implements RPI-ASYNC-001 to RPI-ASYNC-005 and RPI-HTTP-001 to RPI-HTTP-006.
 Full text: requirements-async.md, requirements-http.md. Server facts:
-RPF-ASYNC-*, RPF-HTTP-* in facts.md. Request conventions as in
-recipe-launch.md.
+RPF-ASYNC-*, RPF-HTTP-* in facts.md.
+
+Request shapes: paths are relative to the endpoint (`https://rp.example.com`)
+and `{project}` is the project setting, URL-encoded; times are ISO-8601 UTC
+with milliseconds, as the reportportal/skills probes send (keep your client's
+format; precision: the divergence note of RPI-ASYNC-004); fields not shown
+are optional or outside the catalog.
 
 ## v1 and v2: what a 2xx means
 

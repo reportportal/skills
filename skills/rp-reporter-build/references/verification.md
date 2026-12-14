@@ -53,7 +53,8 @@ checks are the only place they are caught:
 | launchUuid in every finish-item and every log entry; log time present | RPI-ASYNC-003, RPI-LOG-001 |
 | statuses from the list; levels are names | RPI-STATUS-001, RPI-LOG-002 |
 | SKIPPED finishes follow the skipped-issue setting | RPI-STATUS-003 |
-| retries: retry on attempts 2+, retryOf = the previous attempt's UUID, same parent and name, non-decreasing start, never on a root item | RPI-RETRY-001 to RPI-RETRY-004 |
+| finish-launch and container finishes carry no status unless the user set one; STEP parents carry a derived one | RPI-STATUS-008 |
+| retries: retry on attempts 2+, retryOf = the previous attempt's UUID, same parent and name, start not earlier than the previous attempt's (strictly later when 5.14 is supported, RPF-RETRY-005), never on a root item | RPI-RETRY-001 to RPI-RETRY-004 |
 | uniqueId stable across attempts and runs, ≤ 1024 | RPI-ID-003, RPI-LIMIT-007 |
 | no empty attribute value; ≤ 256 attributes; names within limits in UTF-16 | RPI-ATTR-001, RPI-LIMIT-003, RPI-LIMIT-001 |
 | `agent` system attribute on every launch start | RPI-ATTR-002 |
@@ -74,7 +75,8 @@ Follow the "The showcase" section of SKILL.md. Practical points:
 - Run it on each server version the user supports that has expected trees
   (showcase.md lists them). Exit code 2 means there is no expected tree for
   that version: report it, do not count it as a pass.
-- Use a fresh run id per attempt, and `--sandbox --cleanup` once the report
+- Use a fresh run id per attempt (letters and digits only; the checker
+  refuses anything else), and `--sandbox --cleanup` once the report
   is read, so the sandbox does not fill up.
 - A difference names its requirement and level. MUST differences are bugs to
   fix and re-run; SHOULD differences go to the user. `INFO` differences never
