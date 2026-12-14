@@ -12,8 +12,8 @@ description: >-
   missing, or wants a conformance or consistency report across agents.
 compatibility: >-
   Needs read access to the reporter's source (a local checkout, or GitHub via
-  the gh CLI) and Python 3 for the report checker. No ReportPortal server is
-  needed.
+  the gh CLI) and Python 3 with the jsonschema package for the report checker
+  (python3 -m pip install jsonschema). No ReportPortal server is needed.
 ---
 
 # ReportPortal reporter audit
@@ -23,8 +23,9 @@ repository, never opens issues or pull requests, and never sends anything to
 a ReportPortal server.
 
 Say so in your first message, so the user knows what they agreed to. When
-there is no interactive user (a subagent or a CI run), put the same sentence
-at the top of the report.
+there is no interactive user (a subagent or a CI run), the same sentence
+belongs at the top of the report: `check_report.py --render` puts it there,
+so do not repeat it in the JSON.
 
 The yardstick is the requirement catalog in `references/`:
 [references/requirements.md](references/requirements.md) is the index (one
@@ -136,9 +137,14 @@ judging any requirement:
 
 - repository, commit, whether the commit is published, and version (an
   untagged commit is `<last tag>+<short sha>`; a repository without tags is
-  `untagged`);
+  `untagged`). A local repository without a remote is `local/<directory
+  name>` with `commit_published: false`;
 - kind: `client`, `cli`, `agent`, or several. An agent repository that ships
-  a wrapper binary (it launches the test runner) is `agent` and `cli`;
+  a wrapper binary (it runs the test runner as a child process) is `agent`
+  and `cli`. A launcher that runs the framework in its own process
+  (`python -m <package>`, a main function that calls the framework's runner)
+  is part of the agent, not a `cli`: RPI-FIN-005 and RPI-ASYNC-005 do not
+  apply to it;
 - language and, for agents, the framework and its versions;
 - for agents, the client it is built on and its version: client-only
   requirements are judged there;
@@ -148,7 +154,11 @@ judging any requirement:
   requests.
 
 Work from a local clone at the fixed commit: the checker verifies every cited
-line against it (`--repo`). If you only have GitHub access, clone the
+line against it (`--repo`), and warns when the checkout's HEAD is not the
+report's commit or a cited file has uncommitted changes. To audit a working
+copy that someone is still changing (your own build), commit first and audit
+that commit, or a clone of it; nothing tracked is edited until
+`check_report.py` has run. If you only have GitHub access, clone the
 repository into a scratch directory first (`gh repo clone <owner>/<repo>
 <dir> -- --filter=blob:none`, then `git -C <dir> checkout <sha>`); `gh search
 code` searches the default branch, not the pinned commit, so never cite its
@@ -211,6 +221,18 @@ switch if it has another). Record what you ran and what you saw as evidence
 Without probes, judge from the code and say in the note that the requirement
 is normally checked on the wire or the tree.
 
+**Showcase reports.** A report of `check_showcase.py` (from
+`rp-reporter-build`) on a sandbox server is evidence of kind `tree`, with no
+`location`; `detail` names the report file, the run id, the scenario, the
+service-api version and the commit the reporter was run from. It counts only
+for the requirements in the report's `requirements` section (the compared
+fields), and only for that scenario at default settings: it never outweighs
+a code gap on another path or setting. When the run was made at the audited
+commit, set `environment.method` to `static+dynamic`, and those verdicts may
+be `confidence: verified`; otherwise, or when you cannot tell, keep
+`claimed`. The other requirements a scenario mentions still need code
+evidence.
+
 ### 4. Write and check the report
 
 Start from a skeleton that lists every requirement with its level and class,
@@ -224,8 +246,10 @@ python3 scripts/check_report.py --skeleton > <repo-name>.conformance.json
 Fill it in, keeping the file name `<repo-name>.conformance.json` (for example
 `agent-python-pytest.conformance.json`) and the shape of
 [assets/report.schema.json](assets/report.schema.json). Put it where the user
-asks; by default in a `conformance/` folder in the current working directory,
-never inside the audited repository. The folder may hold other reports: leave
+asks; by default in an `rp-audit/` folder in the current working directory,
+or next to the audited repository (in its parent directory) when the working
+directory is inside it. Never put it inside the audited repository: a
+reporter keeps its showcase tests there in `conformance/`. The folder may hold other reports: leave
 them alone. Evidence read in a dependency (the client an agent uses) is
 `kind: dependency`, with the module and version and the path inside it in
 `location`.

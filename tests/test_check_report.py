@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s tests   (needs jsonschema)
 from __future__ import annotations
 
 import copy
+import subprocess
 import importlib.util
 import tempfile
 import unittest
@@ -53,6 +54,26 @@ class CheckReportTest(unittest.TestCase):
 
     def test_valid_report_passes(self) -> None:
         self.assertEqual(self.errors(self.report), [])
+
+    def test_commit_warnings(self) -> None:
+        self.assertIn("not the root of a git checkout", cr.commit_warnings(self.report, self.repo)[0])
+        g = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@example.com",
+             "-c", "commit.gpgsign=false"]
+        subprocess.run(g + ["init", "-q"], check=True)
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["commit", "-qm", "x"], check=True)
+        head = subprocess.run(g + ["rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+        warned = cr.commit_warnings(self.report, self.repo)  # the fixture cites commit abcdef0
+        self.assertEqual(len(warned), 1)
+        self.assertIn("audits abcdef0", warned[0])
+        r = copy.deepcopy(self.report)
+        r["subject"]["commit"] = head[:7]
+        self.assertEqual(cr.commit_warnings(r, self.repo), [])
+        (self.repo / "src/main.go").write_text("package main\nfunc main() {}\n// edited\n", encoding="utf-8")
+        (self.repo / "notes.md").write_text("not cited\n", encoding="utf-8")
+        warned = cr.commit_warnings(r, self.repo)
+        self.assertEqual(warned, ["cited files have uncommitted changes: src/main.go"])
+        self.assertEqual(self.errors(r), [])  # a warning, never an error
 
     def test_render_works(self) -> None:
         self.assertIn("# Conformance report: example/reporter", cr.render(self.report))

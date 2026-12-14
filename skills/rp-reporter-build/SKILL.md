@@ -56,7 +56,9 @@ Establish, and confirm with the user when it is not obvious:
 
 - the **kind** or kinds: `client` (a library that knows no framework), `cli`
   (single-request commands, a stream command that replays events, or a
-  wrapper that runs the tests as a child process), `agent` (framework hooks).
+  wrapper that runs the tests as a child process), `agent` (framework hooks;
+  a launcher that runs the framework in the same process, such as
+  `python -m <package>`, is part of the agent, not a `cli`).
   A repository can be several; each entry point is judged;
 - **new or extending**. When extending a reporter that exists, run
   `rp-reporter-audit` on it first, or ask for its last report, and work from

@@ -7,6 +7,8 @@
 
 - Catalog 0.8.1 also counts an API an agent offers to tests (a step or attach helper) toward its capabilities. Showcase 0.2.1: the interrupted scenario asks for the framework's default interrupt mode and a "now sleeping" marker; hook-failure says a FAILED guarded test is fine; a manifest's `provides` counts the reporter's own API; `check_showcase.py` lists the informational values (name length, stored file, kept attributes) under `reported`, also for a matching scenario.
 
+- `rp-reporter-audit`: reports go to `rp-audit/` outside the audited repository by default (no clash with a reporter's `conformance/` showcase tests); `check_report.py` warns when the checkout is not at the audited commit or cited files are modified; how to cite a showcase report, how to name a local repository, and that an in-process launcher is part of the agent; jsonschema named in `compatibility`.
+
 ### Added
 - `rp-reporter-build` is a full workflow skill: scope, framework recon, a plan shown before any code, recipes per catalog area with request shapes, common mistakes and how to verify, a fake-server test guide, the showcase on a sandbox, and the audit as the last step; `evals/rp-reporter-build.md`.
 - Catalog 0.7.0 and 0.8.0: RPI-STATUS-008 (finish the launch and containers without status), RPI-LOG-009 (attachments stored unchanged), RPI-ITEM-007 (names and messages without loss), all proposed; fact RPF-STATUS-005 (how the server computes a status); RPI-LIMIT-001/003 now checked in the tree, RPI-ATTR-002 no longer.
