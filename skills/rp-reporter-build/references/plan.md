@@ -48,6 +48,10 @@ blank cell is an open question.
 | test start | start item | its container | STEP | true | from the outcome; a STEP with subtests: derived from its children, never PASSED by default | see skipped | codeRef, testCaseId, optional uniqueId, parameters | output |
 | test passed / failed / skipped | finish item | - | - | - | PASSED / FAILED / SKIPPED | none / To Investigate by default / per skipped-issue setting | - | failure message and trace at error level before the finish |
 | test timed out | finish item | - | - | - | INTERRUPTED | - | - | the timeout message |
+| expected failure / unexpected success | finish item | - | - | - | your decision; no requirement covers it (recipe-status-retry.md) | - | - | the reason |
+| teardown failure after the test's outcome | finish item once, after the last event; or an AFTER_* item | - | AFTER_* if separate | - | the test keeps FAILED; a failure after PASSED stays visible (RPI-ITEM-005) | - | - | the teardown error |
+| test that never gets an outcome event (not an interrupt) | finish item | - | - | - | with children: derived (RPI-STATUS-008); else INTERRUPTED when its unit ended, otherwise FAILED; never PASSED | - | - | what is known |
+| container without an end event | finish item when the next event leaves it, or at run end | - | - | - | omitted (RPI-STATUS-008) | - | - | - |
 | retry attempt start | start item with retry, retryOf | same parent | STEP | true | from the outcome | - | same name and uniqueId as the attempt before | - |
 | named step | start and finish item | the test | STEP | false | from the step | - | - | step output |
 | setup / teardown hook | start and finish item (if reported) | its scope | BEFORE_* / AFTER_* | (not counted) | from the hook; a childless BEFORE_SUITE / AFTER_SUITE too, never omitted (RPI-STATUS-008) | - | - | hook output |
@@ -69,18 +73,20 @@ MUST first, then proposed (at their target level), then SHOULD and MAY.
 At catalog 0.8.1 the MUSTs are as follows; re-derive the list from the index
 when the catalog version there differs.
 
-- **client** (16): RPI-ASYNC-001, -003; RPI-CFG-005; RPI-HTTP-001;
+- **client** (13 always, 16 with every capability): RPI-ASYNC-001, -003; RPI-CFG-005; RPI-HTTP-001;
   RPI-ITEM-001; RPI-LAUNCH-001; RPI-LIMIT-001, -003; RPI-LOG-001, -002, -004,
   -005; RPI-STATUS-001; with a capability: RPI-LAUNCH-003 (append),
   RPI-RERUN-001 (rerun), RPI-RETRY-002 (retries).
-- **cli** and **agent** (28 each, the same list): RPI-ASYNC-001, -003, -004;
+- **cli** and **agent** (the same list: 22 always, 28 with every capability): RPI-ASYNC-001, -003, -004;
   RPI-ATTR-001, -002; RPI-CFG-001, -005; RPI-FIN-001; RPI-ID-003;
   RPI-ITEM-001, -002; RPI-LAUNCH-001, -002; RPI-LIMIT-001, -003, -007;
   RPI-LOG-001, -002, -005; RPI-STATUS-001, -002, -003; with a capability:
   RPI-LAUNCH-003 (append), RPI-RERUN-001 (rerun), RPI-RETRY-001, -002, -003,
   -004 (retries).
 - An agent or CLI with its own HTTP layer or multipart builder adds the client
-  MUSTs it implements itself (RPI-HTTP-001, RPI-LOG-004).
+  requirements of section 1 (RPI-HTTP-001..006, RPI-LOG-003, -004, -008,
+  RPI-LIMIT-002) at their own levels; of these, RPI-HTTP-001 and RPI-LOG-004
+  are MUSTs.
 
 For every proposed or SHOULD entry you will not meet, write one line with the
 reason, for the hand-over.

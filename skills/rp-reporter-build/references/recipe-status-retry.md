@@ -25,12 +25,34 @@ recon:
 | never started (filtered, deselected) | not reported, or SKIPPED | RPI-STATUS-002, RPI-STATUS-007 |
 | stopped by a timeout; still open when its unit ended | INTERRUPTED | RPI-STATUS-005 |
 | still open when the run was interrupted | INTERRUPTED | RPI-FIN-003 |
+| expected failure (a test marked to fail that fails), unexpected success (it passes) | not fixed by the catalog: decide in the plan and tell the user | none (see below) |
+| a teardown or after-hook failure after the test already had an outcome | the test keeps a FAILED it had; a failure after PASSED stays visible, on an AFTER_* item or on the test | RPI-STATUS-005, RPI-ITEM-005 |
+| a test with children that gets no outcome of its own (a test whose subtests carry the results) | derived from its children with the server's rule; never PASSED by default | RPI-STATUS-008 |
+| any other test whose outcome never arrives, run not interrupted | finished by the reporter, never PASSED by assumption; INTERRUPTED when its unit ended without a result (RPI-STATUS-005), else FAILED | RPI-ITEM-002, RPI-STATUS-002 |
 | anything else | FAILED or an error; never PASSED | RPI-STATUS-002 |
 
 - An outcome the reporter does not know never becomes PASSED, neither on the
   item nor in a container or launch status the reporter computes from its
   children (RPI-STATUS-002). A stream reporter that meets an action it has no
   branch for says so (a warning at least) and does not drop it.
+- **Expected failure and unexpected success** (unittest `expectedFailure`,
+  pytest `xfail`/`xpass`, Jest `test.failing`): no requirement maps them,
+  and the only record is a divergence of RPI-STATUS-002 without a verdict
+  (agent-js-playwright: an expected-to-fail test that fails ends PASSED). A
+  suggestion of this skill: follow the framework's own verdict on the run
+  (does it count the outcome as a failure?), so the launch agrees with the
+  exit code, log the reason on the item, and list the choice in the
+  hand-over as not covered by the catalog.
+- **A second outcome for the same test** (a teardown that fails after the
+  test passed or failed): send one finish per item (RPI-ITEM-002), so hold
+  the test's finish until the framework's last event for it, or report the
+  teardown as its own AFTER_* item (RPI-ITEM-005). A FAILED never becomes
+  anything else (RPI-STATUS-005: "FAILED, whatever happened later").
+- **Containers without an end event** (a framework with no class-end or
+  module-end hook): close a container when the next event shows that it is
+  over (the next test belongs to another class) or at the end of the run,
+  after its last child and with an end time not before that child's
+  (RPI-ITEM-002, RPI-ASYNC-004), without status (RPI-STATUS-008).
 - A CLI that takes a status as text parses it against the list and refuses
   anything else before sending; a library that takes strings offers a parse
   function (RPI-STATUS-006).
