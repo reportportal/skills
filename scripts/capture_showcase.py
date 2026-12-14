@@ -21,10 +21,13 @@ scenarios); run scripts/render_showcase.py afterwards. --record stores the raw
 read-backs (the fields the checker uses) for unit tests.
 
 The driver writes into RP_PROJECT, so it needs --sandbox (or
-RP_SHOWCASE_SANDBOX=1). At the end it deletes this run's launches and every
-other launch named "skills-showcase-*" (--keep leaves this run's launches).
-Exit codes: 0 same, 1 different or a scenario failed to run, 2 no golden yet
-(or scenarios without an expected tree), 3 cleanup failed.
+RP_SHOWCASE_SANDBOX=1). At the start and the end it deletes this run's
+launches (--keep leaves them) and leftovers of other runs named
+"skills-showcase-*": finished ones older than 30 minutes and any older than a
+day. A reporter run being checked on the same sandbox is left alone.
+Exit codes: 0 same, 1 different or a scenario failed to run (also when some
+scenarios have no expected tree yet), 2 no golden yet or only scenarios
+without an expected tree, 3 usage error, unreachable server or failed cleanup.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ import importlib.util
 import json
 import os
 import sys
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -206,6 +210,39 @@ def compare_golden(golden: dict, captured: dict) -> tuple[dict[str, list[str]], 
     return diffs, new
 
 
+RANK = {0: 0, 2: 1, 1: 2, 3: 3}  # 3 (usage, cleanup) > 1 (difference, failed scenario) > 2 (warning) > 0
+STALE = 30 * 60  # seconds: another run's finished launch older than this is a leftover
+ABANDONED = 24 * 3600  # seconds: another run's launch still IN_PROGRESS after this is a leftover too
+
+
+def shown(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def worse(a: int, b: int) -> int:
+    """The exit code that wins: a difference is never hidden behind the warning 2."""
+    return a if RANK[a] >= RANK[b] else b
+
+
+def sweepable(launches: list[dict], own: str, now: float, keep: bool = False) -> list[dict]:
+    """Launches a capture may delete: this run's (unless keep), and leftovers of other runs, which are
+    finished and older than STALE, or older than ABANDONED. Another run's live or recent launch (a
+    reporter being checked on the same sandbox) is never touched."""
+    out = []
+    for launch in launches:
+        if launch["name"].startswith(own):
+            if not keep:
+                out.append(launch)
+            continue
+        age = now - cs.instant(launch.get("startTime"))
+        if age > ABANDONED or (age > STALE and launch.get("status") != "IN_PROGRESS"):
+            out.append(launch)
+    return out
+
+
 RECORDED_ITEM = ("id", "name", "type", "status", "hasStats", "startTime", "path", "parent", "issue", "retries",
                  "parameters")
 RECORDED_LOG = ("id", "time", "level", "message", "file")
@@ -242,16 +279,21 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit as err:  # argparse exits 2, which means "no golden yet" here
         return 0 if err.code == 0 else 3
     if not (args.sandbox or os.environ.get("RP_SHOWCASE_SANDBOX") == "1"):
-        sys.exit("error: the driver writes to RP_PROJECT and deletes skills-showcase-* launches there; "
-                 "confirm it is a sandbox project with --sandbox or RP_SHOWCASE_SANDBOX=1")
+        print("error: the driver writes to RP_PROJECT and deletes skills-showcase-* launches there; "
+              "confirm it is a sandbox project with --sandbox or RP_SHOWCASE_SANDBOX=1", file=sys.stderr)
+        return 3
     scenarios = load_scenarios()
     selected = args.scenario or list(scenarios)
     unknown = [s for s in selected if s not in scenarios]
     if unknown:
-        sys.exit(f"error: unknown scenario(s): {', '.join(unknown)}")
-
-    server = cs.Server()
-    version = server.service_api()
+        print(f"error: unknown scenario(s): {', '.join(unknown)}", file=sys.stderr)
+        return 3
+    try:
+        server = cs.Server()
+        version = server.service_api()
+    except (cs.CheckError, OSError) as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 3
     if not version:
         print("error: /api/info gives no service-api version", file=sys.stderr)
         return 3
@@ -261,8 +303,9 @@ def main(argv: list[str] | None = None) -> int:
     readbacks: dict = {"service_api": version, "scenarios": {}}
     errors: dict = {}
     code = 0
+    own = cs.launch_name(run_id, "")
     try:
-        server.delete(server.launches(cs.PREFIX))  # leftovers of earlier runs
+        server.delete(sweepable(server.launches(cs.PREFIX), own, time.time()))  # leftovers of earlier runs
         for sid in selected:
             try:
                 driver.scenario(run_id, scenarios[sid])
@@ -286,9 +329,8 @@ def main(argv: list[str] | None = None) -> int:
         errors["(run)"] = str(err)
     finally:
         try:
-            # this run's launches unless --keep, and leftovers of other runs either way
-            server.delete([launch for launch in server.launches(cs.PREFIX)
-                           if not (args.keep and launch["name"].startswith(cs.launch_name(run_id, "")))])
+            # this run's launches unless --keep, and stale leftovers of other runs
+            server.delete(sweepable(server.launches(cs.PREFIX), own, time.time(), keep=args.keep))
         except (cs.CheckError, OSError) as err:
             print(f"error: cleanup failed: {err}", file=sys.stderr)
             code = 3
@@ -302,7 +344,7 @@ def main(argv: list[str] | None = None) -> int:
     lines = [f"### Showcase, service-api {version} (run {run_id})", ""]
     if errors:  # a broken capture fails, also where no expected trees exist yet (exit 2 is only a warning)
         lines += ["Scenarios that failed to run: " + ", ".join(f"`{k}` ({v})" for k, v in errors.items()), ""]
-        code = max(code, 1)
+        code = worse(code, 1)
     elif args.write:
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists():  # a partial capture keeps the other scenarios that still exist
@@ -310,27 +352,27 @@ def main(argv: list[str] | None = None) -> int:
             captured["scenarios"] = {**{k: v for k, v in old.items() if k in scenarios}, **captured["scenarios"]}
         target.write_text(json.dumps(captured, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
                           encoding="utf-8")
-        lines.append(f"wrote {target.relative_to(ROOT)}; run scripts/render_showcase.py")
+        lines.append(f"wrote {shown(target)}; run scripts/render_showcase.py")
     elif not target.exists():
         lines.append(f"No expected trees for service-api {version} yet. Review the capture, then store it with "
                      "`python3 scripts/capture_showcase.py --sandbox --write`.")
-        code = max(code, 2)
+        code = worse(code, 2)
     else:
         golden = json.loads(target.read_text(encoding="utf-8"))
         diffs, new = compare_golden(golden, captured)
         if new:
-            lines += [f"No expected trees in `{target.relative_to(ROOT)}` yet for: {', '.join(new)}. Review the "
+            lines += [f"No expected trees in `{shown(target)}` yet for: {', '.join(new)}. Review the "
                       "capture, then store it with `python3 scripts/capture_showcase.py --sandbox --write`.", ""]
-            code = max(code, 2)
+            code = worse(code, 2)
         if diffs:
-            lines += [f"**Differences** from `{target.relative_to(ROOT)}`. The server may have changed behaviour: "
+            lines += [f"**Differences** from `{shown(target)}`. The server may have changed behaviour: "
                       "check the facts the scenarios cite before updating the expected trees.", "", "```"]
             for found in diffs.values():
                 lines += found
             lines.append("```")
-            code = max(code, 1)
+            code = worse(code, 1)
         else:
-            lines.append(f"Same as `{target.relative_to(ROOT)}` ({len(captured['scenarios']) - len(new)} scenarios).")
+            lines.append(f"Same as `{shown(target)}` ({len(captured['scenarios']) - len(new)} scenarios).")
     text = "\n".join(lines) + "\n"
     print(text)
     if args.summary:

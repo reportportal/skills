@@ -71,6 +71,15 @@
       }
     },
     "hook-failure": {
+      "either": {
+        "failed": true,
+        "logs": [
+          {
+            "level": "error",
+            "message": "showcase: setup failed"
+          }
+        ]
+      },
       "items": {
         "hook": {
           "attempts": [
@@ -511,7 +520,7 @@
           "logs": [
             {
               "level": "info",
-              "message": "showcase: Привет, мир! 你好，世界"
+              "message": "showcase: Привет, мир! 你好，世界, café"
             },
             {
               "level": "error",

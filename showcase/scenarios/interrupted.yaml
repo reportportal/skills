@@ -34,15 +34,17 @@ reference:
 # test that was running is INTERRUPTED. It cannot tell who closed that test:
 # finishing the launch closes open items as INTERRUPTED on the server
 # (RPF-LAUNCH-004; on 6.0.0 a launch finished with the test left open gave
-# this same tree). The exit code and the deadline are manual checks.
+# this same tree: tests/fixtures/showcase-readback-6.0.0-left-open.json). The
+# exit code and the deadline are manual checks. A lost result of the test that
+# had completed, or a PASSED for the interrupted test or the launch, is a lost
+# or wrong result (RPI-STATUS-002), not a matter of the interrupt.
 compare:
   launch.finished: RPI-FIN-003
-  launch.status: RPI-FIN-003
+  launch.status: {requirement: RPI-FIN-003, except: [PASSED]}
   launch.executions: RPI-FIN-003
   launch.defects: RPI-FIN-003
-  items.completed.missing: RPI-FIN-003
   items.interrupted.missing: RPI-FIN-003
-  items.interrupted.status: RPI-FIN-003
+  items.interrupted.status: {requirement: RPI-FIN-003, except: [PASSED]}
   items.interrupted.issue: RPI-FIN-003
 covers: [RPI-FIN-003, RPI-STATUS-002]
 facts: [RPF-LAUNCH-003, RPF-LAUNCH-004, RPF-STATUS-003]

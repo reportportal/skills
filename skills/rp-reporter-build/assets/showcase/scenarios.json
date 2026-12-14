@@ -1,6 +1,14 @@
 {
   "version": "0.2.0",
   "policy": {
+    "either.failed": {
+      "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    },
+    "either.logs.error": {
+      "requirement": "RPI-LOG-006",
+      "level": "SHOULD"
+    },
     "item.attempts": {
       "requirement": "RPI-RETRY-001",
       "level": "MUST"
@@ -73,6 +81,10 @@
       "requirement": "RPI-LAUNCH-002",
       "level": "MUST"
     },
+    "launch.missing": {
+      "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    },
     "launch.status": {
       "requirement": "RPI-STATUS-002",
       "level": "MUST"
@@ -114,10 +126,7 @@
           }
         ]
       },
-      "covers": [
-        "RPI-STATUS-002",
-        "RPI-LAUNCH-002"
-      ],
+      "covers": [],
       "facts": [
         "RPF-LOG-005",
         "RPF-LOG-006",
@@ -207,6 +216,10 @@
               }
             ]
           }
+        ],
+        "either": [
+          "hook",
+          "test"
         ]
       },
       "covers": [
@@ -219,6 +232,14 @@
         "RPF-STATUS-003"
       ],
       "compare": {
+        "either.failed": {
+          "requirement": "RPI-ITEM-005",
+          "level": "SHOULD"
+        },
+        "either.logs.error": {
+          "requirement": "RPI-LOG-006",
+          "level": "SHOULD"
+        },
         "items.hook.attempts": {
           "requirement": null,
           "level": "INFO"
@@ -231,13 +252,17 @@
           "requirement": null,
           "level": "INFO"
         },
+        "items.hook.logs.error": {
+          "requirement": null,
+          "level": "INFO"
+        },
         "items.hook.missing": {
           "requirement": null,
           "level": "INFO"
         },
         "items.hook.status": {
-          "requirement": "RPI-ITEM-005",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.hook.type": {
           "requirement": "RPI-ITEM-005",
@@ -269,7 +294,14 @@
         },
         "launch.status": {
           "requirement": "RPI-ITEM-005",
-          "level": "SHOULD"
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
         }
       }
     },
@@ -324,10 +356,6 @@
         "RPF-STATUS-003"
       ],
       "compare": {
-        "items.completed.missing": {
-          "requirement": "RPI-FIN-003",
-          "level": "SHOULD"
-        },
         "items.interrupted.issue": {
           "requirement": "RPI-FIN-003",
           "level": "SHOULD"
@@ -338,7 +366,14 @@
         },
         "items.interrupted.status": {
           "requirement": "RPI-FIN-003",
-          "level": "SHOULD"
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
         },
         "launch.defects": {
           "requirement": "RPI-FIN-003",
@@ -354,7 +389,14 @@
         },
         "launch.status": {
           "requirement": "RPI-FIN-003",
-          "level": "SHOULD"
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
         }
       }
     },
@@ -362,7 +404,7 @@
       "id": "long-names",
       "title": "A test name longer than the server accepts",
       "needs": [],
-      "intent": "One test whose name is \"long name\" followed by the letter x, 2000 characters in all (separators and a leading \"test\" do not matter: test_long_name_xxx...), logs \"showcase: long name\" at level info and passes. The server refuses an item name over 1024 characters (RPF-LIMIT-002), so the reporter cuts it to at most 1024 before sending (RPI-LIMIT-001; a trailing \"...\" is recommended). The item is found by the start of its name followed only by x (a marker of punctuation is ignored; one with letters or digits, such as a hash, is not); its stored length is reported, not judged, because RPI-LIMIT-001 is checked on the wire. A name the server refused leaves the test missing, which fails.",
+      "intent": "One test whose name is \"long name\" followed by the letter x, 2000 characters in all (separators and a leading \"test\" do not matter: test_long_name_xxx...), logs \"showcase: long name\" at level info and passes. The server refuses an item name over 1024 characters (RPF-LIMIT-002), so the reporter cuts it to at most 1024 before sending (RPI-LIMIT-001; a trailing \"...\" is recommended). The item is found by the start of its name and at least 64 of the x (a framework prefix before it and a marker of up to 16 letters or digits after it, such as a hash, are fine); its stored length is reported, not judged, because RPI-LIMIT-001 is checked on the wire. A name the server refused leaves the test missing, which fails.",
       "reference": {
         "items": [
           {
@@ -388,10 +430,7 @@
           }
         ]
       },
-      "covers": [
-        "RPI-STATUS-002",
-        "RPI-LAUNCH-002"
-      ],
+      "covers": [],
       "facts": [
         "RPF-LIMIT-002",
         "RPF-LIMIT-003"
@@ -402,7 +441,7 @@
       "id": "many-attributes",
       "title": "A launch with more attributes than the server accepts",
       "needs": [],
-      "intent": "The run is started with 300 launch attributes, given the way the reporter takes launch attributes from its user (settings, command line): showcase-1 ... showcase-300 with the value value-<n>, except showcase-1, whose value is 600 times the letter x. One test \"many attributes\" logs \"showcase: many attributes\" at level info and passes. The server refuses a request with more than 256 attributes (RPF-LIMIT-004), so the reporter keeps at most 256 (RPI-LIMIT-003) and shortens long values (RPI-LIMIT-004: 128 by convention; the server cuts at 512, RPF-LIMIT-005). How many of these attributes are kept depends on the reporter's own system attributes and the longest value on its cut: both are reported, not judged. A launch the server refused is missing, which fails.",
+      "intent": "The run is started with 300 launch attributes, given the way the reporter takes launch attributes from its user (settings, command line): showcase-1 ... showcase-300 with the value value-<n>, except showcase-1, whose value is 600 times the letter x. One test \"many attributes\" logs \"showcase: many attributes\" at level info and passes. The server refuses a request with more than 256 attributes (RPF-LIMIT-004), so the reporter keeps at most 256 (RPI-LIMIT-003) and shortens long values (RPI-LIMIT-004: 128 by convention; the server cuts at 512, RPF-LIMIT-005). How many of these attributes are kept depends on the reporter's own system attributes and the longest value on its cut: the check reports, for information, when they are out of the server's bounds (1 to 256 kept, values up to 512) and when the server refused the launch.",
       "reference": {
         "launch": {
           "attributes": {
@@ -433,16 +472,18 @@
           }
         ]
       },
-      "covers": [
-        "RPI-STATUS-002",
-        "RPI-LAUNCH-002"
-      ],
+      "covers": [],
       "facts": [
         "RPF-LIMIT-004",
         "RPF-LIMIT-005",
         "RPF-ATTR-001"
       ],
-      "compare": {}
+      "compare": {
+        "launch.missing": {
+          "requirement": null,
+          "level": "INFO"
+        }
+      }
     },
     {
       "id": "nested-steps",
@@ -510,44 +551,44 @@
       ],
       "compare": {
         "items.one.attempts": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.one.hasStats": {
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
         },
         "items.one.issue": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.one.missing": {
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
         },
         "items.one.status": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.one.type": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.one.visible": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.two.attempts": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.two.hasStats": {
           "requirement": "RPI-ITEM-004",
           "level": "SHOULD"
         },
         "items.two.issue": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.two.logs.error": {
           "requirement": null,
@@ -558,16 +599,16 @@
           "level": "SHOULD"
         },
         "items.two.status": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.two.type": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "items.two.visible": {
-          "requirement": "RPI-ITEM-004",
-          "level": "SHOULD"
+          "requirement": null,
+          "level": "INFO"
         },
         "launch.defects": {
           "requirement": "RPI-ITEM-004",
@@ -614,7 +655,6 @@
       },
       "covers": [
         "RPI-STATUS-002",
-        "RPI-STATUS-003",
         "RPI-LOG-006",
         "RPI-LAUNCH-002"
       ],
@@ -631,7 +671,7 @@
       "needs": [
         "parameters"
       ],
-      "intent": "One test takes the argument word and runs twice, with \"alpha\" and with \"beta\"; each instance logs \"showcase: parametrized\" at level info and passes. The reporter reports each instance as its own item with its argument in parameters (key: the argument name, or its position when the framework has none; value: \"alpha\" or \"beta\"). Name the test \"parametrized\": an instance is found by its parameter values, or else by a name that starts with the test name and carries the value (TestParametrized/alpha, test_parametrized[alpha]).",
+      "intent": "One test takes the argument word and runs twice, with \"alpha\" and with \"beta\"; each instance logs \"showcase: parametrized\" at level info and passes. The reporter reports each instance as its own item with its argument in parameters (key: the argument name, or its position when the framework has none; value: \"alpha\" or \"beta\"). Name the test \"parametrized\": an instance is found by its parameter values (more parameters, such as an index, and quotes around a value are fine), else by a name that starts with the test name and carries the value (TestParametrized/alpha, test_parametrized[alpha]), else by its order among the items with the test's name.",
       "reference": {
         "items": [
           {
@@ -694,6 +734,10 @@
           "level": "SHOULD"
         },
         "items.beta.missing": {
+          "requirement": "RPI-ID-004",
+          "level": "SHOULD"
+        },
+        "launch.executions": {
           "requirement": "RPI-ID-004",
           "level": "SHOULD"
         }
@@ -871,7 +915,14 @@
         },
         "items.test.status": {
           "requirement": "RPI-STATUS-005",
-          "level": "SHOULD"
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
         },
         "launch.defects": {
           "requirement": "RPI-STATUS-005",
@@ -883,7 +934,14 @@
         },
         "launch.status": {
           "requirement": "RPI-STATUS-005",
-          "level": "SHOULD"
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
         }
       }
     },
@@ -891,7 +949,7 @@
       "id": "unicode",
       "title": "Non-Latin names and messages",
       "needs": [],
-      "intent": "One test named \"unicode проверка 名前\" (separators and a leading \"test\" do not matter: TestUnicode_проверка_名前, test_unicode_проверка_名前) logs \"showcase: Привет, мир! 你好，世界\" at level info, then fails an assertion whose message is \"showcase: ожидалось 1, получено 2 — 期待 🚀\". The reporter sends names and messages unchanged; the error message, which has a character outside the Basic Multilingual Plane, must come back as sent.",
+      "intent": "One test named \"unicode café проверка 名前\" (separators and a leading \"test\" do not matter: TestUnicode_café_проверка_名前; names are compared in NFC, so a decomposed é matches) logs \"showcase: Привет, мир! 你好，世界, café\" at level info, then fails an assertion whose message is \"showcase: ожидалось 1, получено 2 — 期待 🚀\". The reporter sends names and messages unchanged; the error message, which has a character outside the Basic Multilingual Plane, must come back as sent.",
       "reference": {
         "items": [
           {
@@ -902,13 +960,13 @@
             "children": [
               {
                 "key": "test",
-                "name": "unicode проверка 名前",
+                "name": "unicode café проверка 名前",
                 "type": "STEP",
                 "status": "FAILED",
                 "logs": [
                   {
                     "level": "info",
-                    "message": "showcase: Привет, мир! 你好，世界"
+                    "message": "showcase: Привет, мир! 你好，世界, café"
                   },
                   {
                     "level": "error",
@@ -920,12 +978,7 @@
           }
         ]
       },
-      "covers": [
-        "RPI-STATUS-002",
-        "RPI-STATUS-003",
-        "RPI-LOG-006",
-        "RPI-LAUNCH-002"
-      ],
+      "covers": [],
       "facts": [
         "RPF-STATUS-003",
         "RPF-LIMIT-003"

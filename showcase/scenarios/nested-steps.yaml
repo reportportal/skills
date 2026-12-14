@@ -34,27 +34,27 @@ reference:
               status: FAILED
               logs:
                 - {level: error, message: "showcase: step two failed"}
-# Steps sent as ordinary STEP items are counted as tests of their own: the
-# counters and the steps' fields then break RPI-ITEM-004. The failure message
-# is judged on the test, which sees its steps' logs; on which of the two it is
-# logged is only reported.
+# RPI-ITEM-004 asks for child items with hasStats false: judged are the steps'
+# presence and hasStats, and the counters, which count steps sent as ordinary
+# STEP items as tests of their own. The steps' other fields are recorded. The
+# failure message is judged on the test, which sees its steps' logs.
 compare:
   launch.executions: RPI-ITEM-004
   launch.defects: RPI-ITEM-004
   items.one.missing: RPI-ITEM-004
-  items.one.visible: RPI-ITEM-004
-  items.one.attempts: RPI-ITEM-004
-  items.one.status: RPI-ITEM-004
   items.one.hasStats: RPI-ITEM-004
-  items.one.type: RPI-ITEM-004
-  items.one.issue: RPI-ITEM-004
+  items.one.visible: null
+  items.one.attempts: null
+  items.one.status: null
+  items.one.type: null
+  items.one.issue: null
   items.two.missing: RPI-ITEM-004
-  items.two.visible: RPI-ITEM-004
-  items.two.attempts: RPI-ITEM-004
-  items.two.status: RPI-ITEM-004
   items.two.hasStats: RPI-ITEM-004
-  items.two.type: RPI-ITEM-004
-  items.two.issue: RPI-ITEM-004
+  items.two.visible: null
+  items.two.attempts: null
+  items.two.status: null
+  items.two.type: null
+  items.two.issue: null
   items.two.logs.error: null
 covers: [RPI-ITEM-004, RPI-STATUS-002, RPI-LOG-006]
 facts: [RPF-ITEM-005, RPF-ITEM-006, RPF-ITEM-007, RPF-STATUS-003]

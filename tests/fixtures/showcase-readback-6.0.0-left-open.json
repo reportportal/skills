@@ -1,0 +1,77 @@
+{
+ "note": "interrupted, the running test and its suite left open when the launch was finished (RPF-LAUNCH-004)",
+ "scenarios": {
+  "interrupted": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3328,
+     "name": "interrupted suite",
+     "parameters": [],
+     "path": "3328",
+     "startTime": "2026-12-14T17:44:24.090Z",
+     "status": "FAILED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3329,
+     "name": "completed",
+     "parameters": [],
+     "parent": 3328,
+     "path": "3328.3329",
+     "startTime": "2026-12-14T17:44:24.097Z",
+     "status": "PASSED",
+     "type": "STEP"
+    },
+    {
+     "hasStats": true,
+     "id": 3330,
+     "name": "interrupted",
+     "parameters": [],
+     "parent": 3328,
+     "path": "3328.3330",
+     "startTime": "2026-12-14T17:44:24.116Z",
+     "status": "INTERRUPTED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "interrupted"
+     }
+    ],
+    "statistics": {
+     "defects": {},
+     "executions": {
+      "failed": 1,
+      "passed": 1,
+      "total": 2
+     }
+    },
+    "status": "FAILED"
+   },
+   "logs": {
+    "3329": [
+     {
+      "id": 4456,
+      "level": "info",
+      "message": "showcase: completed",
+      "time": "2026-12-14T17:44:24.104Z"
+     }
+    ],
+    "3330": [
+     {
+      "id": 4457,
+      "level": "info",
+      "message": "showcase: waiting to be stopped",
+      "time": "2026-12-14T17:44:24.123Z"
+     }
+    ]
+   }
+  }
+ },
+ "service_api": "6.0.0"
+}

@@ -41,10 +41,11 @@ LOG_FIELDS = {"level", "message", "file"}
 STATUSES = {"PASSED", "FAILED", "SKIPPED", "INTERRUPTED", "STOPPED", "CANCELLED", "INFO", "WARN"}
 TYPES = {"SUITE", "STORY", "TEST", "SCENARIO", "STEP", "BEFORE_CLASS", "BEFORE_GROUPS", "BEFORE_METHOD",
          "BEFORE_SUITE", "BEFORE_TEST", "AFTER_CLASS", "AFTER_GROUPS", "AFTER_METHOD", "AFTER_SUITE", "AFTER_TEST"}
-LAUNCH_FIELDS = {"finished", "count", "status", "executions", "defects", "attributes"}
+LAUNCH_FIELDS = {"missing", "finished", "count", "status", "executions", "defects", "attributes"}
 ITEM_COMPARED = {"missing", "visible", "attempts", "status", "issue", "type", "hasStats", "nameLength",
                  "parameters", "parameters.keys", "logs.error", "logs", "logs.file"}
-COMPARED = {f"launch.{f}" for f in LAUNCH_FIELDS} | {f"item.{f}" for f in ITEM_COMPARED}
+COMPARED = {f"launch.{f}" for f in LAUNCH_FIELDS} | {f"item.{f}" for f in ITEM_COMPARED} \
+    | {"either.failed", "either.logs.error"}
 NAME_LIMIT = 1024  # RPF-LIMIT-002
 
 
@@ -79,8 +80,13 @@ def resolve(field: str, rid, reqs: dict[str, dict], where: str, errors: list[str
     return {"requirement": rid, "level": req["level"]}
 
 
-def scenario_compare(sid: str, src, keys: set[str], reqs: dict[str, dict], errors: list[str]) -> dict:
-    """A scenario's own rules: launch.<field>, item.<field> (all its items) or items.<key>.<field>."""
+def scenario_compare(sid: str, src, keys: set[str], reqs: dict[str, dict], errors: list[str],
+                     policy: dict | None = None) -> dict:
+    """A scenario's own rules: launch.<field>, item.<field> (all its items) or items.<key>.<field>.
+
+    A rule is a requirement, null, or {requirement: <id or null>, except: [<observed values>]}: for
+    those observed values (PASSED, say) the rule of compare.yaml applies instead.
+    """
     out = {}
     if not isinstance(src, dict):
         errors.append(f"{sid}: compare must be a mapping")
@@ -95,7 +101,17 @@ def scenario_compare(sid: str, src, keys: set[str], reqs: dict[str, dict], error
             errors.append(f"{sid}: compare: unknown field {path} (launch.<field>, item.<field> or "
                           "items.<key>.<field> of a compared item)")
             continue
+        exceptions = None
+        if isinstance(rid, dict):
+            if set(rid) != {"requirement", "except"} or not isinstance(rid["except"], list) or not rid["except"]:
+                errors.append(f"{sid}: compare: {path}: a mapping rule is {{requirement, except: [values]}}")
+                continue
+            rid, exceptions = rid["requirement"], rid["except"]
         rule = resolve(path, rid, reqs, f"{sid}: compare", errors)
+        if rule and exceptions:
+            general = path if path in COMPARED else f"item.{parts[2]}"
+            rule["except"] = {"values": exceptions, **((policy or {}).get(general)
+                                                       or {"requirement": None, "level": "INFO"})}
         if rule:
             out[path] = rule
     return out
@@ -178,15 +194,17 @@ def build(errors: list[str]) -> tuple[dict, dict[str, dict]]:
         sid = s.get("id")
         if sid != path.stem or not ID.match(str(sid)):
             errors.append(f"{path.name}: id must be the file name in kebab-case")
-        for field in ("title", "intent", "reference", "covers"):
+        for field in ("title", "intent", "reference"):
             if not s.get(field):
                 errors.append(f"{sid}: missing {field}")
+        if not isinstance(s.get("covers"), list):  # [] for a scenario that judges no requirement yet
+            errors.append(f"{sid}: covers is a list of requirements (may be empty)")
         extra = set(s) - {"id", "title", "needs", "intent", "reference", "covers", "facts", "compare"}
         if extra:
             errors.append(f"{sid}: unknown field(s) {sorted(extra)}")
         reference = s.get("reference") or {}
-        if set(reference) - {"items", "launch"}:
-            errors.append(f"{sid}: reference has items and may have launch")
+        if set(reference) - {"items", "launch", "either"}:
+            errors.append(f"{sid}: reference has items and may have launch and either")
         launch = reference.get("launch")
         if launch is not None:
             attrs = (launch or {}).get("attributes") if isinstance(launch, dict) else None
@@ -195,7 +213,10 @@ def build(errors: list[str]) -> tuple[dict, dict[str, dict]]:
                 errors.append(f"{sid}: reference.launch is {{attributes: {{count: <n>, long: <characters>}}}}")
         items = reference.get("items") or []
         keys = {i.get("key") for i in checker_keyed(items)}
-        own = scenario_compare(sid, s.get("compare") or {}, keys, reqs, errors)
+        either = reference.get("either")
+        if either is not None and (not isinstance(either, list) or len(either) < 2 or set(either) - keys):
+            errors.append(f"{sid}: reference.either lists two or more keys of compared items")
+        own = scenario_compare(sid, s.get("compare") or {}, keys, reqs, errors, policy)
         checked = {r.get("requirement") for r in {**policy, **own}.values()}
         for need in s.get("needs") or []:
             if need not in NEEDS:
@@ -242,13 +263,14 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
         + (", ".join(sorted(f"`{n[:-5]}`" for n in goldens)) or "none yet") + ".",
         "",
         "Write each test from its intent. Use the names and messages exactly as given: the check matches",
-        "item names without regard to case, spaces, underscores and a leading `test`, and log messages by",
-        "substring, so `TestRetryThenPass` and `test_retry_then_pass` both match `retry then pass`.",
+        "item names in NFC without regard to case, spaces, underscores and a leading `test`, and log",
+        "messages by substring, so `TestRetryThenPass` and `test_retry_then_pass` both match `retry then pass`.",
         "Containers above the test (suite, file, class) are free, also when one has the test's name; only",
-        "the test items are compared, with the logs of their nested steps. A hook is found by its type",
-        "(the exact BEFORE_*/AFTER_* type, else one of the same family), an instance of a parametrized test",
-        "by its parameter values (else by its name followed by the value), a long name by its start",
-        "followed only by the filler `x` (a `...` marker is ignored).",
+        "the test items are compared, with the logs of their nested steps. A hook is found by its",
+        "BEFORE_*/AFTER_* type and status (a passing hook of another type is not the failed one), an",
+        "instance of a parametrized test by its parameter values (else by its name followed by the value,",
+        "else by its order), a cut long name by the test name followed by at least 64 of its `x` (a framework",
+        "prefix before it and a marker of up to 16 letters or digits after it are fine).",
         "",
         "| Scenario | Needs | Intent | Covers |",
         "|---|---|---|---|",
@@ -256,7 +278,7 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
     for s in spec["scenarios"]:
         intent = " ".join(str(s["intent"]).split()).replace("|", "\\|")
         needs = ", ".join(s.get("needs") or []) or "-"
-        lines.append(f"| `{s['id']}` | {needs} | {intent} | {', '.join(s['covers'])} |")
+        lines.append(f"| `{s['id']}` | {needs} | {intent} | {', '.join(s['covers']) or '- (informational)'} |")
     lines += [
         "",
         "## What is compared",
@@ -276,7 +298,12 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
             "| Scenario | Field | Requirement | Level |",
             "|---|---|---|---|",
         ]
-        lines += [f"| `{sid}` | `{path}` | {rule['requirement'] or '-'} | {rule['level']} |" for sid, path, rule in own]
+        for sid, path, rule in own:
+            level = rule["level"]
+            if rule.get("except"):
+                ex = rule["except"]
+                level += f"; observed {', '.join(ex['values'])}: {ex['requirement'] or '-'} {ex['level']}"
+            lines.append(f"| `{sid}` | `{path}` | {rule['requirement'] or '-'} | {level} |")
     lines += [
         "",
         "`INFO` differences are reported and never fail. A requirement counts as passed only through a",

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import importlib.util
 import json
+import os
+import tempfile
+import unicodedata
 import subprocess
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -252,6 +257,11 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(rules["items.test.status"], {"requirement": "RPI-STATUS-005", "level": "SHOULD"})
         self.assertEqual(rules["items.test.nameLength"]["level"], "INFO")
+        rules = render.scenario_compare("x", {"items.test.status": {"requirement": "RPI-STATUS-005",
+                                                                    "except": ["PASSED"]}},
+                                        {"test"}, reqs, errors, POLICY)
+        self.assertEqual(rules["items.test.status"]["except"],
+                         {"values": ["PASSED"], "requirement": "RPI-STATUS-002", "level": "MUST"})
         render.scenario_compare("x", {"items.test.nameLength": "RPI-LIMIT-001", "items.other.status": None,
                                       "item.colour": None}, {"test"}, reqs, errors)
         self.assertEqual(len(errors), 3, errors)
@@ -292,9 +302,26 @@ class RecordedReadbackTest(unittest.TestCase):
         def dropped(launch, items, logs):
             for i in items:
                 i["parameters"] = []
-        found = diffs_of("parametrized", dropped)
+        found = diffs_of("parametrized", dropped)  # found by their order among items with the test's name
         self.assertEqual({d["requirement"] for d in found.values()}, {"RPI-ID-004"})
-        self.assertIn("items.alpha", found)
+        self.assertEqual(set(found), {"items.alpha.parameters", "items.beta.parameters"})
+
+        def collapsed(launch, items, logs):  # both runs reported as one item without parameters
+            items[:] = [i for i in items if not (i["parameters"] and i["parameters"][0]["value"] == "beta")]
+            for i in items:
+                i["parameters"] = []
+            launch["statistics"]["executions"] = {"total": 1, "passed": 1}
+        found = diffs_of("parametrized", collapsed)
+        self.assertEqual(found["launch.executions"]["requirement"], "RPI-ID-004")
+        self.assertEqual(found["items.beta"]["requirement"], "RPI-ID-004")
+        self.assertEqual({d["level"] for d in found.values()}, {"SHOULD"})
+
+    def test_parameters_extra_and_quoted(self) -> None:
+        def extra(launch, items, logs):
+            for n, i in enumerate(i for i in items if i["parameters"]):
+                i["parameters"] = [{"key": "word", "value": repr(i["parameters"][0]["value"])},
+                                   {"key": "index", "value": str(n)}]
+        self.assertEqual(diffs_of("parametrized", extra), {})
 
         def by_position(launch, items, logs):
             for i in items:
@@ -316,7 +343,8 @@ class RecordedReadbackTest(unittest.TestCase):
             launch["statistics"]["executions"] = {"total": 3, "passed": 1, "failed": 2}
             launch["statistics"]["defects"] = {"to_investigate": {"total": 2, "ti001": 2}}
         found = diffs_of("nested-steps", counted)
-        self.assertEqual({d["requirement"] for d in found.values()}, {"RPI-ITEM-004"})
+        self.assertEqual({d["requirement"] for d in found.values() if d["level"] != "INFO"}, {"RPI-ITEM-004"})
+        self.assertEqual(found["items.two.issue"]["level"], "INFO")
         self.assertIn("launch.executions", found)
         self.assertEqual(found["items.one.hasStats"]["level"], "SHOULD")
 
@@ -384,8 +412,35 @@ class RecordedReadbackTest(unittest.TestCase):
             named(items, "guarded")["status"] = "PASSED"
             launch["status"] = "PASSED"
         found = diffs_of("hook-failure", hidden)
-        self.assertEqual(found["launch.status"]["requirement"], "RPI-ITEM-005")
-        self.assertEqual(found["items.hook.status"]["requirement"], "RPI-ITEM-005")
+        self.assertEqual((found["launch.status"]["requirement"], found["launch.status"]["level"]),
+                         ("RPI-STATUS-002", "MUST"))  # PASSED: the rule's exception
+        self.assertEqual(found["either.failed"]["requirement"], "RPI-ITEM-005")
+
+    def test_hook_failure_shown_only_as_a_skip(self) -> None:
+        def skip_only(launch, items, logs):
+            hook = named(items, "before each")
+            items.remove(hook)
+            logs.pop(hook["id"], None)
+            launch["statistics"]["defects"] = {"to_investigate": {"total": 1, "ti001": 1}}
+        found = diffs_of("hook-failure", skip_only)
+        self.assertEqual({k: (d["requirement"], d["level"]) for k, d in found.items() if d["level"] != "INFO"},
+                         {"either.failed": ("RPI-ITEM-005", "SHOULD"), "either.logs": ("RPI-LOG-006", "SHOULD")})
+        results = {"hook-failure": {"result": "differ", "differences": list(found.values())}}
+        self.assertEqual(cs.exit_code(results, strict=True), 1)
+        self.assertEqual(cs.summarise(results, BY_ID, POLICY)["RPI-LOG-006"]["result"], "fail")
+
+    def test_passing_suite_hook_and_failure_on_the_test(self) -> None:
+        def suite_hook(launch, items, logs):
+            hook, test = named(items, "before each"), named(items, "guarded")
+            hook.update(type="BEFORE_SUITE", name="session", status="PASSED", issue=None)
+            test["status"] = "FAILED"
+            logs[test["id"]] = logs.pop(hook["id"])
+            launch["statistics"]["executions"] = {"total": 1, "failed": 1}
+        found = diffs_of("hook-failure", suite_hook)
+        self.assertNotIn("items.hook.status", found)
+        self.assertEqual({d["level"] for d in found.values()}, {"INFO"})
+        results = {"hook-failure": {"result": "differ", "differences": list(found.values())}}
+        self.assertEqual(cs.exit_code(results, strict=True), 0)
 
     def test_timeout_reported_as_failed(self) -> None:
         def failed(launch, items, logs):
@@ -421,9 +476,12 @@ class RecordedReadbackTest(unittest.TestCase):
                            cs.policy_for(POLICY, BY_ID["interrupted"]), 1.0)
         found = {d["path"]: d for d in res["differences"]}
         self.assertEqual(res["result"], "differ")
-        self.assertEqual({d["requirement"] for d in found.values()}, {"RPI-FIN-003"})
-        self.assertLessEqual({"launch.finished", "launch.status", "items.completed", "items.interrupted.status"},
-                             set(found))
+        self.assertLessEqual({"launch.finished", "launch.status", "items.interrupted.status"}, set(found))
+        self.assertEqual({found[k]["requirement"] for k in ("launch.finished", "launch.status",
+                                                             "items.interrupted.status")}, {"RPI-FIN-003"})
+        # the result of the test that had completed is lost: that is not a matter of the interrupt
+        self.assertEqual((found["items.completed"]["requirement"], found["items.completed"]["level"]),
+                         ("RPI-STATUS-002", "MUST"))
         summary = cs.summarise({"interrupted": res}, BY_ID, POLICY)
         self.assertEqual(summary["RPI-FIN-003"]["result"], "fail")
 
@@ -447,9 +505,12 @@ class RecordedReadbackTest(unittest.TestCase):
                 if a["key"] == "showcase-1":
                     a["value"] = "x" * 512  # not cut by the reporter: the server's cut
             launch["attributes"] = kept
-        found = diffs_of("many-attributes", more_system)
-        self.assertEqual(found["launch.attributes"]["observed"], {"count": 253, "longest": 512})
-        self.assertEqual({d["level"] for d in found.values()}, {"INFO"})
+        self.assertEqual(diffs_of("many-attributes", more_system), {})  # within the server's bounds
+
+        def none_kept(launch, items, logs):
+            launch["attributes"] = []
+        found = diffs_of("many-attributes", none_kept)
+        self.assertEqual({(k, d["level"]) for k, d in found.items()}, {("launch.attributes", "INFO")})
 
     def test_attachment_lost_or_changed(self) -> None:
         def changed(launch, items, logs):
@@ -479,6 +540,72 @@ class RecordedReadbackTest(unittest.TestCase):
             test["name"] = test["name"].encode("ascii", "replace").decode()
         self.assertEqual(diffs_of("unicode", name)["items.test"]["level"], "MUST")
 
+    def test_long_name_cut_by_other_reporters(self) -> None:
+        def renamed(fn):
+            def mutate(launch, items, logs):
+                test = next(i for i in items if i["type"] == "STEP")
+                test["name"] = fn(test["name"])
+            return mutate
+        for title, fn in (("hash marker", lambda n: n[:1010] + "...[a1b2c3d4]"),
+                          ("go style", lambda n: ("TestLong_name_" + "x" * 2000)[:1021] + "..."),
+                          ("pytest node id", lambda n: "tests/test_showcase.py::test_long_name_" + "x" * 900),
+                          ("cut at 500", lambda n: n[:500])):
+            with self.subTest(title):
+                found = diffs_of("long-names", renamed(fn))
+                self.assertNotIn("items.test", found)
+                self.assertEqual({d["level"] for d in found.values()} - {"INFO"}, set())
+        self.assertIn("items.test", diffs_of("long-names", renamed(lambda n: "long name")))  # no filler
+
+    def test_unicode_name_in_another_normal_form(self) -> None:
+        def nfd(launch, items, logs):
+            test = next(i for i in items if i["type"] == "STEP")
+            test["name"] = unicodedata.normalize("NFD", test["name"])
+        self.assertNotEqual(unicodedata.normalize("NFD", BY_ID["unicode"]["reference"]["items"][0]["children"][0]
+                                                  ["name"]), BY_ID["unicode"]["reference"]["items"][0]["children"][0]
+                            ["name"])  # the scenario has a decomposable character
+        self.assertEqual(diffs_of("unicode", nfd), {})
+
+    def test_passed_on_timeout_or_interrupt_is_a_must_difference(self) -> None:
+        def timeout_passed(launch, items, logs):
+            named(items, "timeout")["status"] = "PASSED"
+            launch["status"] = "PASSED"
+            launch["statistics"]["executions"] = {"total": 1, "passed": 1}
+        found = diffs_of("timeout", timeout_passed)
+        self.assertEqual(found["items.test.status"]["requirement"], "RPI-STATUS-002")
+        self.assertEqual(found["launch.status"]["level"], "MUST")
+
+        def interrupted_passed(launch, items, logs):
+            named(items, "interrupted")["status"] = "PASSED"
+            launch["status"] = "PASSED"
+            launch["statistics"]["executions"] = {"total": 2, "passed": 2}
+        found = diffs_of("interrupted", interrupted_passed)
+        self.assertEqual((found["items.interrupted.status"]["requirement"],
+                          found["items.interrupted.status"]["level"]), ("RPI-STATUS-002", "MUST"))
+        self.assertEqual(found["launch.executions"]["requirement"], "RPI-FIN-003")
+
+    def test_test_left_open_at_launch_finish_gives_the_same_tree(self) -> None:
+        # recorded on 6.0.0: the launch finished while the suite and the running test were open
+        left = json.loads((ROOT / "tests/fixtures/showcase-readback-6.0.0-left-open.json")
+                          .read_text(encoding="utf-8"))["scenarios"]["interrupted"]
+        tree = cs.observe_tree(BY_ID["interrupted"], left["launch"], left["items"],
+                               {int(k): v for k, v in left["logs"].items()})
+        self.assertEqual(tree, GOLDEN["interrupted"])
+
+    def test_missing_launch_follows_its_rule(self) -> None:
+        class Gone:
+            def read(self, name, timeout, files=False):
+                return [], False, [], {}
+        for sid, level in (("passed", "MUST"), ("many-attributes", "INFO")):
+            res = cs.check_one(Gone(), BY_ID[sid], GOLDEN[sid], "n", cs.policy_for(POLICY, BY_ID[sid]), 1.0)
+            self.assertEqual((res["result"], res["level"]), ("missing", level))
+            self.assertEqual(cs.exit_code({sid: res}, strict=True), 1 if level == "MUST" else 0)
+        self.assertEqual(cs.summarise({"many-attributes": res}, BY_ID, POLICY), {})
+
+    def test_informational_scenarios_credit_no_requirement(self) -> None:
+        results = {sid: {"result": "match", "differences": []}
+                   for sid in ("long-names", "many-attributes", "attachments", "unicode")}
+        self.assertEqual(cs.summarise(results, BY_ID, POLICY), {})
+
 
 class CaptureTest(unittest.TestCase):
     def test_new_scenarios_are_not_differences(self) -> None:
@@ -490,6 +617,75 @@ class CaptureTest(unittest.TestCase):
         diffs, new = capture.compare_golden(golden, captured)
         self.assertIn("passed", diffs)
         self.assertEqual(new, ["failed"])
+
+    def run_main(self, golden: dict | None, argv=("--sandbox",), server_error: bool = False) -> int:
+        """capture_showcase.main against recorded read-backs: a fake server and driver, a temporary golden."""
+        capture = load_script("capture_showcase")
+        prefix = capture.cs.PREFIX
+
+        class Server:
+            def __init__(self):
+                if server_error:
+                    raise capture.cs.CheckError("set RP_ENDPOINT")
+
+            def service_api(self):
+                return "6.0.0"
+
+            def launches(self, start):
+                return []
+
+            def delete(self, launches):
+                return {}
+
+            def read(self, name, timeout=0, files=False):
+                rb = copy.deepcopy(READBACK[name[len(prefix):].split("-", 1)[1]])
+                return [rb["launch"]], True, rb["items"], {int(k): v for k, v in rb["logs"].items()}
+
+        class Driver:
+            def __init__(self, server):
+                pass
+
+            def scenario(self, run_id, scenario):
+                pass
+
+        with tempfile.TemporaryDirectory() as tmp:
+            capture.GOLDEN = Path(tmp)
+            if golden is not None:
+                (Path(tmp) / "6.0.0.json").write_text(json.dumps({"service_api": "6.0.0", "scenarios": golden}))
+            capture.cs.Server, capture.Driver = Server, Driver
+            env = os.environ.pop("RP_SHOWCASE_SANDBOX", None)
+            try:
+                with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+                    return capture.main(list(argv))
+            finally:
+                if env is not None:
+                    os.environ["RP_SHOWCASE_SANDBOX"] = env
+
+    def test_main_exit_codes(self) -> None:
+        self.assertEqual(self.run_main(GOLDEN), 0)
+        partial = {k: v for k, v in GOLDEN.items() if k != "unicode"}
+        self.assertEqual(self.run_main(partial), 2)  # a new scenario only: a warning
+        changed = {**partial, "passed": GOLDEN["failed"]}
+        self.assertEqual(self.run_main(changed), 1)  # a difference is never hidden behind the warning
+        self.assertEqual(self.run_main(None), 2)  # no golden for this version yet
+        self.assertEqual(self.run_main(GOLDEN, argv=()), 3)  # no --sandbox
+        self.assertEqual(self.run_main(GOLDEN, argv=("--sandbox", "nope")), 3)
+        self.assertEqual(self.run_main(GOLDEN, server_error=True), 3)
+
+    def test_sweep_spares_other_live_runs(self) -> None:
+        capture = load_script("capture_showcase")
+        now = cs.instant("2026-12-14T12:00:00Z")
+
+        def launch(name, status, minutes):
+            start = datetime.fromtimestamp(now - minutes * 60, timezone.utc).isoformat().replace("+00:00", "Z")
+            return {"name": name, "status": status, "startTime": start}
+        own = cs.launch_name("r1", "")
+        launches = [launch(own + "passed", "PASSED", 1), launch("skills-showcase-r2-passed", "IN_PROGRESS", 5),
+                    launch("skills-showcase-r3-passed", "PASSED", 10), launch("skills-showcase-r4-x", "IN_PROGRESS", 60),
+                    launch("skills-showcase-r5-x", "FAILED", 45), launch("skills-showcase-r6-x", "IN_PROGRESS", 2000)]
+        names = [x["name"] for x in capture.sweepable(launches, own, now)]
+        self.assertEqual(names, [own + "passed", "skills-showcase-r5-x", "skills-showcase-r6-x"])
+        self.assertNotIn(own + "passed", [x["name"] for x in capture.sweepable(launches, own, now, keep=True)])
 
     def test_cut_keeps_characters_whole(self) -> None:
         capture = load_script("capture_showcase")

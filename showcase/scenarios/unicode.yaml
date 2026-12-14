@@ -2,9 +2,10 @@ id: unicode
 title: Non-Latin names and messages
 needs: []
 intent: >-
-  One test named "unicode проверка 名前" (separators and a leading "test" do
-  not matter: TestUnicode_проверка_名前, test_unicode_проверка_名前) logs
-  "showcase: Привет, мир! 你好，世界" at level info, then fails an assertion
+  One test named "unicode café проверка 名前" (separators and a leading
+  "test" do not matter: TestUnicode_café_проверка_名前; names are compared
+  in NFC, so a decomposed é matches) logs "showcase: Привет, мир! 你好，世界,
+  café" at level info, then fails an assertion
   whose message is "showcase: ожидалось 1, получено 2 — 期待 🚀". The
   reporter sends names and messages unchanged; the error message, which
   has a character outside the Basic Multilingual Plane, must come back as
@@ -17,11 +18,13 @@ reference:
       wrapper: true
       children:
         - key: test
-          name: unicode проверка 名前
+          name: unicode café проверка 名前
           type: STEP
           status: FAILED
           logs:
-            - {level: info, message: "showcase: Привет, мир! 你好，世界"}
+            - {level: info, message: "showcase: Привет, мир! 你好，世界, café"}
             - {level: error, message: "showcase: ожидалось 1, получено 2 — 期待 🚀"}
-covers: [RPI-STATUS-002, RPI-STATUS-003, RPI-LOG-006, RPI-LAUNCH-002]
+# No requirement asks yet that names and messages are stored unchanged: the
+# scenario is recorded and kept out of the requirement summary.
+covers: []
 facts: [RPF-STATUS-003, RPF-LIMIT-003]

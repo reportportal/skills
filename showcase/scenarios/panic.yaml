@@ -21,5 +21,5 @@ reference:
           logs:
             - {level: info, message: "showcase: before the error"}
             - {level: error, message: "showcase: unexpected error"}
-covers: [RPI-STATUS-002, RPI-STATUS-003, RPI-LOG-006, RPI-LAUNCH-002]
+covers: [RPI-STATUS-002, RPI-LOG-006, RPI-LAUNCH-002]
 facts: [RPF-STATUS-003, RPF-ITEM-005, RPF-ITEM-006]

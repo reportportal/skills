@@ -4,13 +4,16 @@
 # null is reported for information and never fails. Only a requirement whose
 # verify includes tree can be named here. A scenario can map a field
 # differently for itself in its own `compare` (see SCHEMA.md).
+# The scenario's launch is not there at all: the results are lost.
+launch.missing: RPI-STATUS-002
 launch.finished: RPI-LAUNCH-002
 launch.count: RPI-PAR-001
 launch.status: RPI-STATUS-002
 launch.executions: RPI-STATUS-002
 launch.defects: RPI-STATUS-003
-# How many of the scenario's own launch attributes were kept, and the longest
-# value: RPI-LIMIT-003 and RPI-LIMIT-004 are checked on the wire, not in the tree.
+# The scenario's own launch attributes the server returns: 1 to 256 kept and no
+# value over 512 (bounds, not the driver's count). RPI-LIMIT-003 and
+# RPI-LIMIT-004 are checked on the wire, not in the tree.
 launch.attributes: null
 item.missing: RPI-STATUS-002
 item.visible: RPI-RETRY-001
@@ -31,3 +34,7 @@ item.logs: null
 # Content type, size and sha256 of a stored attachment: RPI-LOG-004 is checked
 # on the wire.
 item.logs.file: null
+# A scenario whose outcome may show on any of several items (reference.either):
+# one of them FAILED, and the error message logged on one of them.
+either.failed: RPI-STATUS-002
+either.logs.error: RPI-LOG-006

@@ -11,8 +11,9 @@ intent: >-
   keeps at most 256 (RPI-LIMIT-003) and shortens long values (RPI-LIMIT-004:
   128 by convention; the server cuts at 512, RPF-LIMIT-005). How many of
   these attributes are kept depends on the reporter's own system attributes
-  and the longest value on its cut: both are reported, not judged. A launch
-  the server refused is missing, which fails.
+  and the longest value on its cut: the check reports, for information, when
+  they are out of the server's bounds (1 to 256 kept, values up to 512) and
+  when the server refused the launch.
 reference:
   launch:
     attributes: {count: 300, long: 600}
@@ -28,5 +29,11 @@ reference:
           status: PASSED
           logs:
             - {level: info, message: "showcase: many attributes"}
-covers: [RPI-STATUS-002, RPI-LAUNCH-002]
+# No requirement of the catalog is judged here yet (its limits are checked on
+# the wire): the scenario is recorded and kept out of the requirement summary.
+covers: []
+# A launch the server refused (more than 256 attributes) is reported, not judged,
+# until a requirement covers it in the tree.
+compare:
+  launch.missing: null
 facts: [RPF-LIMIT-004, RPF-LIMIT-005, RPF-ATTR-001]

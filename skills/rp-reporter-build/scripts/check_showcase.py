@@ -25,7 +25,8 @@ RP_API_KEY_FILE (or RP_API_KEY) and is never printed.
 Prints a JSON report: per scenario match | differ | missing | not_applicable |
 no_expected | error, every difference with the requirement it breaks and its
 level, and a summary per requirement. Exit codes: 0 no MUST-level difference
-(--strict: no MUST or SHOULD difference), 1 a difference, a missing launch or
+(--strict: no MUST or SHOULD difference), 1 such a difference, a missing launch
+(unless its scenario maps launch.missing lower) or
 an error reading one, 2 no expected tree for this server version or scenario,
 3 usage error, unconfirmed sandbox, unreachable server or failed cleanup.
 Only the standard library is needed.
@@ -40,17 +41,22 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from collections import Counter
 from typing import Any, Callable, Iterable
 
 PREFIX = "skills-showcase-"
 ASSETS = Path(__file__).resolve().parent.parent / "assets" / "showcase"
 TIMEOUT = 90.0
 JUDGED = ("MUST", "SHOULD")
+FILLER = 64  # a cut long name keeps at least this many of its filler x
+MARKER = 16  # letters and digits a reporter may append to a cut name (a hash), after the filler
+ATTRIBUTES_LIMIT, ATTRIBUTE_VALUE_LIMIT = 256, 512  # RPF-LIMIT-004, RPF-LIMIT-005
 
 
 class CheckError(RuntimeError):
@@ -59,8 +65,8 @@ class CheckError(RuntimeError):
 
 # pure helpers (unit-tested) ----------------------------------------------------
 def slug(name: str) -> str:
-    """Name as compared: case-folded, letters and digits only (any script), without a leading "test"."""
-    s = "".join(ch for ch in str(name).casefold() if ch.isalnum())
+    """Name as compared: NFC, case-folded, letters and digits only (any script), without a leading "test"."""
+    s = "".join(ch for ch in unicodedata.normalize("NFC", str(name)).casefold() if ch.isalnum())
     return s[4:] if s.startswith("test") and len(s) > 4 else s
 
 
@@ -148,8 +154,19 @@ def parameters(item: dict) -> list[dict]:
     return sorted(found, key=lambda p: (str(p["value"]), str(p["key"])))
 
 
+def unquote(value) -> str:
+    text = str(value).strip()
+    return text[1:-1] if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"" else text
+
+
 def values(params: list[dict] | None) -> list[str]:
-    return sorted(str(p.get("value")) for p in params or [])
+    """Parameter values as compared: without surrounding quotes (repr-style values), sorted."""
+    return sorted(unquote(p.get("value")) for p in params or [])
+
+
+def has_values(want: list[str], stored: list[str]) -> bool:
+    """The reference values are among the stored ones (a framework may add more, an index for example)."""
+    return not Counter(want) - Counter(stored)
 
 
 def candidates(name: str, items: list[dict], index: dict[int, dict], prefix: bool = False) -> list[dict]:
@@ -158,13 +175,15 @@ def candidates(name: str, items: list[dict], index: dict[int, dict], prefix: boo
     A container or a nested step with the same name (class TestFailed around test_failed,
     describe('failed') around it('failed')) is not the test: items that are ancestors of
     another match are dropped, and nested steps (hasStats false) when a counted match exists.
-    With prefix, a stored name that starts with `name` matches too (a long name the reporter cut),
-    when only the filler "x" follows (a cut marker of punctuation, such as "...", is ignored).
+    With prefix, a long name the reporter cut matches: `name` with anything before it (a framework
+    prefix such as tests/test_x.py::), followed by at least FILLER of its filler x and at most MARKER
+    letters or digits (a hash marker; punctuation such as "..." or brackets is ignored anyway).
     """
     want = slug(name)
+    pattern = re.compile(re.escape(want) + "x{%d,}.{0,%d}$" % (FILLER, MARKER), re.S)
 
     def match(stored: str) -> bool:
-        return stored.startswith(want) and set(stored[len(want):]) <= {"x"} if prefix else stored == want
+        return bool(pattern.search(stored)) if prefix else stored == want
 
     found = [i for i in items if match(slug(i.get("name") or ""))]
     above = {a for i in found for a in ancestors(i, index)}
@@ -174,34 +193,43 @@ def candidates(name: str, items: list[dict], index: dict[int, dict], prefix: boo
     return by_start(found)
 
 
-def find(ref: dict, items: list[dict], index: dict[int, dict]) -> list[dict]:
+def find(ref: dict, items: list[dict], index: dict[int, dict], ordinal: int = 0) -> list[dict]:
     """Stored items that stand for a reference item, oldest first.
 
-    A hook (BEFORE_*/AFTER_*) is found by its type, since frameworks name hooks in their own way:
-    the exact type, else a hook of the same family with the reference name, else any hook of that
-    family, else an item with the reference name (a hook reported as a STEP); among several hooks the
-    failed ones come last, so the tree shows a failed one. An instance of a
-    parametrized test is found by its parameter values, else by its name followed by the values
-    (TestParametrized/alpha, test_parametrized[alpha]). A long name is matched by its start.
+    A hook (BEFORE_*/AFTER_*) is found by its type, since frameworks name hooks in their own way.
+    Hooks of the family with the reference status come first (a passing BEFORE_SUITE is not the
+    failed setup): the exact type, the reference name, any; then hooks of the exact type or name
+    whatever their status; then an item with the reference name (a hook reported as a STEP).
+    An instance of a parametrized test is found by its parameter values (the reference ones among
+    the stored ones), else by its name followed by the values (TestParametrized/alpha,
+    test_parametrized[alpha]), else as the `ordinal`-th item with the test's name. A long name is
+    matched by its start and filler (see candidates).
     """
     family = hook_family(ref.get("type"))
     if family:
         hooks = [i for i in items if hook_family(i.get("type")) == family]
-        for found in ([i for i in hooks if i.get("type") == ref["type"]],
-                      [i for i in hooks if slug(i.get("name") or "") == slug(ref["name"])], hooks):
+        exact = [i for i in hooks if i.get("type") == ref["type"]]
+        same_name = [i for i in hooks if slug(i.get("name") or "") == slug(ref["name"])]
+        same_status = [i for i in hooks if i.get("status") == ref.get("status")]
+        for found in ([i for i in exact if i in same_status], [i for i in same_name if i in same_status],
+                      same_status, exact, same_name):
             if found:
-                return sorted(by_start(found), key=lambda i: i.get("status") == "FAILED")
+                return by_start(found)
         return candidates(ref["name"], items, index)
     if ref.get("parameters"):
         want = values(ref["parameters"])
-        found = [i for i in items if i.get("parameters") and values(i["parameters"]) == want]
+        found = [i for i in items if i.get("parameters") and has_values(want, values(i["parameters"]))]
         if found:
             return by_start(found)
         start = slug(ref["name"])
         found = [i for i in items if slug(i.get("name") or "").startswith(start)
                  and all(slug(v) in slug(i.get("name") or "")[len(start):] for v in want)]
         above = {a for i in found for a in ancestors(i, index)}
-        return by_start([i for i in found if i.get("id") not in above])
+        found = [i for i in found if i.get("id") not in above]
+        if found:
+            return by_start(found)
+        same = candidates(ref["name"], items, index)  # instances told apart by nothing but their order
+        return [same[ordinal]] if ordinal < len(same) else []
     return candidates(ref["name"], items, index, prefix=bool(ref.get("length")))
 
 
@@ -235,8 +263,10 @@ def observe_tree(scenario: dict, launch: dict, items: list[dict], logs: dict[int
     if (scenario["reference"].get("launch") or {}).get("attributes"):
         tree["launch"]["attributes"] = user_attributes(launch)
     index = {i.get("id"): i for i in items}
+    seen: Counter = Counter()
     for ref in keyed(scenario["reference"]["items"]):
-        found = find(ref, items, index)
+        found = find(ref, items, index, seen[slug(ref["name"])])
+        seen[slug(ref["name"])] += 1
         if not found:
             tree["items"][ref["key"]] = None
             continue
@@ -260,6 +290,11 @@ def observe_tree(scenario: dict, launch: dict, items: list[dict], logs: dict[int
             tree["items"][ref["key"]]["parameters"] = parameters(main)
         if ref.get("length"):
             tree["items"][ref["key"]]["nameLength"] = utf16_len(main.get("name") or "")
+    either = scenario["reference"].get("either")
+    if either:  # the outcome may show on any of these items: failed on one, the error logged on one
+        shown = [tree["items"].get(k) for k in either if tree["items"].get(k)]
+        tree["either"] = {"failed": any(i["status"] == "FAILED" for i in shown),
+                          "logs": [g for i in shown for g in i["logs"] if str(g.get("level")).lower() == "error"]}
     return tree
 
 
@@ -301,6 +336,9 @@ def compare(expected: dict, observed: dict, policy: dict) -> list[dict]:
     def add(path: str, field: str, exp, obs, note: str | None = None, key: str | None = None,
             info: bool = False) -> None:
         rule = {} if info else policy[key] if key in policy else policy.get(field) or {}
+        otherwise = rule.get("except")
+        if otherwise and obs in otherwise["values"]:  # e.g. PASSED: a plain wrong status, not the scenario's case
+            rule = otherwise
         entry = {"path": path, "expected": exp, "observed": obs,
                  "requirement": rule.get("requirement"), "level": rule.get("level", "INFO")}
         if note:
@@ -310,9 +348,12 @@ def compare(expected: dict, observed: dict, policy: dict) -> list[dict]:
     if observed["launch"].get("count", 1) != 1:
         add("launch.count", "launch.count", 1, observed["launch"].get("count"),
             "more than one launch has this name: one run must produce one launch")
-    for field in ("status", "executions", "defects", "attributes"):
-        if field == "attributes" and field not in expected["launch"]:
-            continue
+    if "attributes" in expected["launch"]:  # bounds, not the driver's own count: reporters add system attributes
+        kept = observed["launch"].get("attributes") or {}
+        if not (1 <= kept.get("count", 0) <= ATTRIBUTES_LIMIT and kept.get("longest", 0) <= ATTRIBUTE_VALUE_LIMIT):
+            add("launch.attributes", "launch.attributes",
+                f"1 to {ATTRIBUTES_LIMIT} kept, values up to {ATTRIBUTE_VALUE_LIMIT}", kept)
+    for field in ("status", "executions", "defects"):
         if expected["launch"].get(field) != observed["launch"].get(field):
             add(f"launch.{field}", f"launch.{field}", expected["launch"].get(field), observed["launch"].get(field))
     for key, exp in expected["items"].items():
@@ -337,9 +378,9 @@ def compare(expected: dict, observed: dict, policy: dict) -> list[dict]:
                 add(f"{where}.{field}", f"item.{field}", e, o, key=f"{where}.{field}")
         if "parameters" in exp:
             e, o = exp["parameters"], obs.get("parameters") or []
-            if values(e) != values(o) or any(not str(p.get("key") or "").strip() for p in o):
+            if not has_values(values(e), values(o)) or any(not str(p.get("key") or "").strip() for p in o):
                 add(f"{where}.parameters", "item.parameters", e, o, key=f"{where}.parameters")
-            elif sorted(map(str, (p.get("key") for p in e))) != sorted(map(str, (p.get("key") for p in o))):
+            elif Counter(str(p.get("key")) for p in e) - Counter(str(p.get("key")) for p in o):
                 add(f"{where}.parameters.keys", "item.parameters.keys", e, o, key=f"{where}.parameters.keys",
                     note="the values match; parameter keys depend on how the framework names arguments")
         for log in logs_match(exp.get("logs") or [], obs.get("logs") or []):
@@ -347,6 +388,12 @@ def compare(expected: dict, observed: dict, policy: dict) -> list[dict]:
             add(f"{where}.logs", f"item.{field}", log, None, key=f"{where}.{field}")
         for log, stored in files_match(exp.get("logs") or [], obs.get("logs") or []):
             add(f"{where}.logs.file", "item.logs.file", log["file"], stored, key=f"{where}.logs.file")
+    if "either" in expected:
+        exp, obs = expected["either"], observed.get("either") or {}
+        if exp.get("failed") and not obs.get("failed"):
+            add("either.failed", "either.failed", True, False, "no item of the group is FAILED")
+        for log in logs_match(exp.get("logs") or [], obs.get("logs") or []):
+            add("either.logs", "either.logs.error", log, None, "the error is logged on no item of the group")
     return out
 
 
@@ -368,6 +415,8 @@ def summarise(results: dict, scenarios: dict, policy: dict) -> dict:
     for sid, res in results.items():
         if res["result"] in ("not_applicable", "no_expected"):
             continue
+        if res["result"] == "missing" and res.get("level") == "INFO":
+            continue
         checked = {rule["requirement"] for rule in policy_for(policy, scenarios[sid]).values()
                    if rule.get("requirement")}
         cited = {d["requirement"]: d["level"] for d in res.get("differences", []) if d.get("requirement")}
@@ -384,7 +433,10 @@ def summarise(results: dict, scenarios: dict, policy: dict) -> dict:
 def exit_code(results: dict, strict: bool) -> int:
     code = 0
     for res in results.values():
-        if res["result"] in ("missing", "error"):
+        if res["result"] == "error":
+            return 1
+        if res["result"] == "missing" and (res.get("level", "MUST") == "MUST"
+                                           or (strict and res.get("level") in JUDGED)):
             return 1
         if res["result"] == "no_expected":
             code = 2
@@ -595,7 +647,9 @@ def check_one(server: Server, scenario: dict, expected: dict | None, name: str, 
                 "note": "the expected trees of this server version have no entry for this scenario"}
     named, finished, items, logs = server.read(name, timeout, files=wants_files(scenario))
     if not named:
-        return {"result": "missing", "launch": name}
+        rule = policy.get("launch.missing") or {}
+        return {"result": "missing", "launch": name, "requirement": rule.get("requirement"),
+                "level": rule.get("level", "MUST")}
     observed = observe_tree(scenario, named[-1], items, logs, launches=len(named))
     diffs = compare(expected, observed, policy)
     if not finished:

@@ -4,22 +4,22 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3255,
+     "id": 3331,
      "name": "attachments suite",
      "parameters": [],
-     "path": "3255",
-     "startTime": "2026-12-14T17:27:17.021Z",
+     "path": "3331",
+     "startTime": "2026-12-14T17:44:29.449Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3256,
+     "id": 3332,
      "name": "attachment",
      "parameters": [],
-     "parent": 3255,
-     "path": "3255.3256",
-     "startTime": "2026-12-14T17:27:17.028Z",
+     "parent": 3331,
+     "path": "3331.3332",
+     "startTime": "2026-12-14T17:44:29.455Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -41,7 +41,7 @@
     "status": "PASSED"
    },
    "logs": {
-    "3256": [
+    "3332": [
      {
       "file": {
        "contentType": "text/plain",
@@ -49,10 +49,10 @@
        "sha256": "47fdcae4710c0a133c53078d7696c916594e4ff86bbfc6dbdd2cd8e3b69f723e",
        "size": 19
       },
-      "id": 4411,
+      "id": 4458,
       "level": "info",
       "message": "showcase: attachment",
-      "time": "2026-12-14T17:27:17.036Z"
+      "time": "2026-12-14T17:44:29.462Z"
      }
     ]
    }
@@ -61,17 +61,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3257,
+     "id": 3333,
      "name": "failed suite",
      "parameters": [],
-     "path": "3257",
-     "startTime": "2026-12-14T17:27:17.073Z",
+     "path": "3333",
+     "startTime": "2026-12-14T17:44:29.497Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3258,
+     "id": 3334,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -80,9 +80,9 @@
      },
      "name": "failed",
      "parameters": [],
-     "parent": 3257,
-     "path": "3257.3258",
-     "startTime": "2026-12-14T17:27:17.078Z",
+     "parent": 3333,
+     "path": "3333.3334",
+     "startTime": "2026-12-14T17:44:29.502Z",
      "status": "FAILED",
      "type": "STEP"
     }
@@ -109,18 +109,18 @@
     "status": "FAILED"
    },
    "logs": {
-    "3258": [
+    "3334": [
      {
-      "id": 4412,
+      "id": 4459,
       "level": "info",
       "message": "showcase: before failure",
-      "time": "2026-12-14T17:27:17.084Z"
+      "time": "2026-12-14T17:44:29.507Z"
      },
      {
-      "id": 4413,
+      "id": 4460,
       "level": "error",
       "message": "showcase: expected 1, got 2",
-      "time": "2026-12-14T17:27:17.089Z"
+      "time": "2026-12-14T17:44:29.512Z"
      }
     ]
    }
@@ -129,17 +129,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3259,
+     "id": 3335,
      "name": "hook suite",
      "parameters": [],
-     "path": "3259",
-     "startTime": "2026-12-14T17:27:17.114Z",
+     "path": "3335",
+     "startTime": "2026-12-14T17:44:29.537Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3260,
+     "id": 3336,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -148,15 +148,15 @@
      },
      "name": "before each",
      "parameters": [],
-     "parent": 3259,
-     "path": "3259.3260",
-     "startTime": "2026-12-14T17:27:17.119Z",
+     "parent": 3335,
+     "path": "3335.3336",
+     "startTime": "2026-12-14T17:44:29.542Z",
      "status": "FAILED",
      "type": "BEFORE_METHOD"
     },
     {
      "hasStats": true,
-     "id": 3261,
+     "id": 3337,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -165,9 +165,9 @@
      },
      "name": "guarded",
      "parameters": [],
-     "parent": 3259,
-     "path": "3259.3261",
-     "startTime": "2026-12-14T17:27:17.134Z",
+     "parent": 3335,
+     "path": "3335.3337",
+     "startTime": "2026-12-14T17:44:29.557Z",
      "status": "SKIPPED",
      "type": "STEP"
     }
@@ -194,12 +194,12 @@
     "status": "FAILED"
    },
    "logs": {
-    "3260": [
+    "3336": [
      {
-      "id": 4414,
+      "id": 4461,
       "level": "error",
       "message": "showcase: setup failed",
-      "time": "2026-12-14T17:27:17.124Z"
+      "time": "2026-12-14T17:44:29.547Z"
      }
     ]
    }
@@ -208,33 +208,33 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3262,
+     "id": 3338,
      "name": "interrupted suite",
      "parameters": [],
-     "path": "3262",
-     "startTime": "2026-12-14T17:27:17.159Z",
+     "path": "3338",
+     "startTime": "2026-12-14T17:44:29.582Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3263,
+     "id": 3339,
      "name": "completed",
      "parameters": [],
-     "parent": 3262,
-     "path": "3262.3263",
-     "startTime": "2026-12-14T17:27:17.164Z",
+     "parent": 3338,
+     "path": "3338.3339",
+     "startTime": "2026-12-14T17:44:29.587Z",
      "status": "PASSED",
      "type": "STEP"
     },
     {
      "hasStats": true,
-     "id": 3264,
+     "id": 3340,
      "name": "interrupted",
      "parameters": [],
-     "parent": 3262,
-     "path": "3262.3264",
-     "startTime": "2026-12-14T17:27:17.179Z",
+     "parent": 3338,
+     "path": "3338.3340",
+     "startTime": "2026-12-14T17:44:29.602Z",
      "status": "INTERRUPTED",
      "type": "STEP"
     }
@@ -257,20 +257,20 @@
     "status": "FAILED"
    },
    "logs": {
-    "3263": [
+    "3339": [
      {
-      "id": 4415,
+      "id": 4462,
       "level": "info",
       "message": "showcase: completed",
-      "time": "2026-12-14T17:27:17.169Z"
+      "time": "2026-12-14T17:44:29.592Z"
      }
     ],
-    "3264": [
+    "3340": [
      {
-      "id": 4416,
+      "id": 4463,
       "level": "info",
       "message": "showcase: waiting to be stopped",
-      "time": "2026-12-14T17:27:17.184Z"
+      "time": "2026-12-14T17:44:29.607Z"
      }
     ]
    }
@@ -279,22 +279,22 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3265,
+     "id": 3341,
      "name": "long names suite",
      "parameters": [],
-     "path": "3265",
-     "startTime": "2026-12-14T17:27:17.209Z",
+     "path": "3341",
+     "startTime": "2026-12-14T17:44:29.632Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3266,
+     "id": 3342,
      "name": "long name xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
      "parameters": [],
-     "parent": 3265,
-     "path": "3265.3266",
-     "startTime": "2026-12-14T17:27:17.214Z",
+     "parent": 3341,
+     "path": "3341.3342",
+     "startTime": "2026-12-14T17:44:29.637Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -316,12 +316,12 @@
     "status": "PASSED"
    },
    "logs": {
-    "3266": [
+    "3342": [
      {
-      "id": 4417,
+      "id": 4464,
       "level": "info",
       "message": "showcase: long name",
-      "time": "2026-12-14T17:27:17.219Z"
+      "time": "2026-12-14T17:44:29.642Z"
      }
     ]
    }
@@ -330,22 +330,22 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3267,
+     "id": 3343,
      "name": "many attributes suite",
      "parameters": [],
-     "path": "3267",
-     "startTime": "2026-12-14T17:27:17.273Z",
+     "path": "3343",
+     "startTime": "2026-12-14T17:44:29.693Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3268,
+     "id": 3344,
      "name": "many attributes",
      "parameters": [],
-     "parent": 3267,
-     "path": "3267.3268",
-     "startTime": "2026-12-14T17:27:17.279Z",
+     "parent": 3343,
+     "path": "3343.3344",
+     "startTime": "2026-12-14T17:44:29.699Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -1383,12 +1383,12 @@
     "status": "PASSED"
    },
    "logs": {
-    "3268": [
+    "3344": [
      {
-      "id": 4418,
+      "id": 4465,
       "level": "info",
       "message": "showcase: many attributes",
-      "time": "2026-12-14T17:27:17.285Z"
+      "time": "2026-12-14T17:44:29.705Z"
      }
     ]
    }
@@ -1397,17 +1397,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3269,
+     "id": 3345,
      "name": "nested suite",
      "parameters": [],
-     "path": "3269",
-     "startTime": "2026-12-14T17:27:17.315Z",
+     "path": "3345",
+     "startTime": "2026-12-14T17:44:29.734Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3270,
+     "id": 3346,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -1416,31 +1416,31 @@
      },
      "name": "nested steps",
      "parameters": [],
-     "parent": 3269,
-     "path": "3269.3270",
-     "startTime": "2026-12-14T17:27:17.320Z",
+     "parent": 3345,
+     "path": "3345.3346",
+     "startTime": "2026-12-14T17:44:29.739Z",
      "status": "FAILED",
      "type": "STEP"
     },
     {
      "hasStats": false,
-     "id": 3271,
+     "id": 3347,
      "name": "step one",
      "parameters": [],
-     "parent": 3270,
-     "path": "3269.3270.3271",
-     "startTime": "2026-12-14T17:27:17.325Z",
+     "parent": 3346,
+     "path": "3345.3346.3347",
+     "startTime": "2026-12-14T17:44:29.744Z",
      "status": "PASSED",
      "type": "STEP"
     },
     {
      "hasStats": false,
-     "id": 3272,
+     "id": 3348,
      "name": "step two",
      "parameters": [],
-     "parent": 3270,
-     "path": "3269.3270.3272",
-     "startTime": "2026-12-14T17:27:17.341Z",
+     "parent": 3346,
+     "path": "3345.3346.3348",
+     "startTime": "2026-12-14T17:44:29.759Z",
      "status": "FAILED",
      "type": "STEP"
     }
@@ -1467,20 +1467,20 @@
     "status": "FAILED"
    },
    "logs": {
-    "3271": [
+    "3347": [
      {
-      "id": 4419,
+      "id": 4466,
       "level": "info",
       "message": "showcase: step one",
-      "time": "2026-12-14T17:27:17.331Z"
+      "time": "2026-12-14T17:44:29.749Z"
      }
     ],
-    "3272": [
+    "3348": [
      {
-      "id": 4420,
+      "id": 4467,
       "level": "error",
       "message": "showcase: step two failed",
-      "time": "2026-12-14T17:27:17.346Z"
+      "time": "2026-12-14T17:44:29.765Z"
      }
     ]
    }
@@ -1489,17 +1489,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3273,
+     "id": 3349,
      "name": "panic suite",
      "parameters": [],
-     "path": "3273",
-     "startTime": "2026-12-14T17:27:17.378Z",
+     "path": "3349",
+     "startTime": "2026-12-14T17:44:29.795Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3274,
+     "id": 3350,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -1508,9 +1508,9 @@
      },
      "name": "panic",
      "parameters": [],
-     "parent": 3273,
-     "path": "3273.3274",
-     "startTime": "2026-12-14T17:27:17.383Z",
+     "parent": 3349,
+     "path": "3349.3350",
+     "startTime": "2026-12-14T17:44:29.800Z",
      "status": "FAILED",
      "type": "STEP"
     }
@@ -1537,18 +1537,18 @@
     "status": "FAILED"
    },
    "logs": {
-    "3274": [
+    "3350": [
      {
-      "id": 4421,
+      "id": 4468,
       "level": "info",
       "message": "showcase: before the error",
-      "time": "2026-12-14T17:27:17.388Z"
+      "time": "2026-12-14T17:44:29.805Z"
      },
      {
-      "id": 4422,
+      "id": 4469,
       "level": "error",
       "message": "showcase: unexpected error",
-      "time": "2026-12-14T17:27:17.393Z"
+      "time": "2026-12-14T17:44:29.810Z"
      }
     ]
    }
@@ -1557,17 +1557,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3275,
+     "id": 3351,
      "name": "parametrized suite",
      "parameters": [],
-     "path": "3275",
-     "startTime": "2026-12-14T17:27:17.418Z",
+     "path": "3351",
+     "startTime": "2026-12-14T17:44:29.835Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3276,
+     "id": 3352,
      "name": "parametrized",
      "parameters": [
       {
@@ -1575,15 +1575,15 @@
        "value": "alpha"
       }
      ],
-     "parent": 3275,
-     "path": "3275.3276",
-     "startTime": "2026-12-14T17:27:17.423Z",
+     "parent": 3351,
+     "path": "3351.3352",
+     "startTime": "2026-12-14T17:44:29.840Z",
      "status": "PASSED",
      "type": "STEP"
     },
     {
      "hasStats": true,
-     "id": 3277,
+     "id": 3353,
      "name": "parametrized",
      "parameters": [
       {
@@ -1591,9 +1591,9 @@
        "value": "beta"
       }
      ],
-     "parent": 3275,
-     "path": "3275.3277",
-     "startTime": "2026-12-14T17:27:17.438Z",
+     "parent": 3351,
+     "path": "3351.3353",
+     "startTime": "2026-12-14T17:44:29.855Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -1615,20 +1615,20 @@
     "status": "PASSED"
    },
    "logs": {
-    "3276": [
+    "3352": [
      {
-      "id": 4423,
+      "id": 4470,
       "level": "info",
       "message": "showcase: parametrized",
-      "time": "2026-12-14T17:27:17.428Z"
+      "time": "2026-12-14T17:44:29.845Z"
      }
     ],
-    "3277": [
+    "3353": [
      {
-      "id": 4424,
+      "id": 4471,
       "level": "info",
       "message": "showcase: parametrized",
-      "time": "2026-12-14T17:27:17.443Z"
+      "time": "2026-12-14T17:44:29.860Z"
      }
     ]
    }
@@ -1637,22 +1637,22 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3278,
+     "id": 3354,
      "name": "passed suite",
      "parameters": [],
-     "path": "3278",
-     "startTime": "2026-12-14T17:27:17.468Z",
+     "path": "3354",
+     "startTime": "2026-12-14T17:44:29.885Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3279,
+     "id": 3355,
      "name": "passed",
      "parameters": [],
-     "parent": 3278,
-     "path": "3278.3279",
-     "startTime": "2026-12-14T17:27:17.473Z",
+     "parent": 3354,
+     "path": "3354.3355",
+     "startTime": "2026-12-14T17:44:29.890Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -1674,12 +1674,12 @@
     "status": "PASSED"
    },
    "logs": {
-    "3279": [
+    "3355": [
      {
-      "id": 4425,
+      "id": 4472,
       "level": "info",
       "message": "showcase: passed",
-      "time": "2026-12-14T17:27:17.478Z"
+      "time": "2026-12-14T17:44:29.895Z"
      }
     ]
    }
@@ -1688,37 +1688,37 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3280,
+     "id": 3356,
      "name": "retry suite",
      "parameters": [],
-     "path": "3280",
-     "startTime": "2026-12-14T17:27:17.503Z",
+     "path": "3356",
+     "startTime": "2026-12-14T17:44:29.920Z",
      "status": "PASSED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3283,
+     "id": 3359,
      "name": "retry then pass",
      "parameters": [],
-     "parent": 3280,
-     "path": "3280.3283",
+     "parent": 3356,
+     "path": "3356.3359",
      "retries": [
       {
        "attributes": [],
        "codeRef": "showcase/test",
-       "endTime": "2026-12-14T17:27:17.518Z",
+       "endTime": "2026-12-14T17:44:29.935Z",
        "hasChildren": false,
        "hasNestedSteps": false,
        "hasStats": true,
-       "id": 3281,
+       "id": 3357,
        "name": "retry then pass",
        "parameters": [
         {}
        ],
-       "parent": 3280,
+       "parent": 3356,
        "patternTemplates": [],
-       "startTime": "2026-12-14T17:27:17.508Z",
+       "startTime": "2026-12-14T17:44:29.925Z",
        "statistics": {
         "defects": {},
         "executions": {}
@@ -1728,23 +1728,23 @@
        "testCaseId": "showcase/test",
        "type": "STEP",
        "uniqueId": "showcase-test",
-       "uuid": "c38dbb4a-4520-4d5a-a01f-a0669ef321c9"
+       "uuid": "9e0bf298-72a8-4327-85de-fd3cc22fc195"
       },
       {
        "attributes": [],
        "codeRef": "showcase/test",
-       "endTime": "2026-12-14T17:27:17.533Z",
+       "endTime": "2026-12-14T17:44:29.950Z",
        "hasChildren": false,
        "hasNestedSteps": false,
        "hasStats": true,
-       "id": 3282,
+       "id": 3358,
        "name": "retry then pass",
        "parameters": [
         {}
        ],
-       "parent": 3280,
+       "parent": 3356,
        "patternTemplates": [],
-       "startTime": "2026-12-14T17:27:17.523Z",
+       "startTime": "2026-12-14T17:44:29.940Z",
        "statistics": {
         "defects": {},
         "executions": {}
@@ -1754,10 +1754,10 @@
        "testCaseId": "showcase/test",
        "type": "STEP",
        "uniqueId": "showcase-test",
-       "uuid": "dc2eb083-f84a-4f31-a54f-8a3e8f3796e8"
+       "uuid": "7d0277e0-8311-4293-8234-49d50341a498"
       }
      ],
-     "startTime": "2026-12-14T17:27:17.538Z",
+     "startTime": "2026-12-14T17:44:29.955Z",
      "status": "PASSED",
      "type": "STEP"
     }
@@ -1779,12 +1779,12 @@
     "status": "PASSED"
    },
    "logs": {
-    "3283": [
+    "3359": [
      {
-      "id": 4428,
+      "id": 4475,
       "level": "info",
       "message": "showcase: attempt passed",
-      "time": "2026-12-14T17:27:17.543Z"
+      "time": "2026-12-14T17:44:29.960Z"
      }
     ]
    }
@@ -1793,17 +1793,17 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3284,
+     "id": 3360,
      "name": "skipped suite",
      "parameters": [],
-     "path": "3284",
-     "startTime": "2026-12-14T17:27:17.568Z",
+     "path": "3360",
+     "startTime": "2026-12-14T17:44:29.985Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3285,
+     "id": 3361,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
@@ -1812,9 +1812,9 @@
      },
      "name": "skipped",
      "parameters": [],
-     "parent": 3284,
-     "path": "3284.3285",
-     "startTime": "2026-12-14T17:27:17.573Z",
+     "parent": 3360,
+     "path": "3360.3361",
+     "startTime": "2026-12-14T17:44:29.990Z",
      "status": "SKIPPED",
      "type": "STEP"
     }
@@ -1841,12 +1841,12 @@
     "status": "FAILED"
    },
    "logs": {
-    "3285": [
+    "3361": [
      {
-      "id": 4429,
+      "id": 4476,
       "level": "info",
       "message": "showcase: skipped on purpose",
-      "time": "2026-12-14T17:27:17.578Z"
+      "time": "2026-12-14T17:44:29.995Z"
      }
     ]
    }
@@ -1855,22 +1855,22 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3286,
+     "id": 3362,
      "name": "timeout suite",
      "parameters": [],
-     "path": "3286",
-     "startTime": "2026-12-14T17:27:17.603Z",
+     "path": "3362",
+     "startTime": "2026-12-14T17:44:30.020Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3287,
+     "id": 3363,
      "name": "timeout",
      "parameters": [],
-     "parent": 3286,
-     "path": "3286.3287",
-     "startTime": "2026-12-14T17:27:17.608Z",
+     "parent": 3362,
+     "path": "3362.3363",
+     "startTime": "2026-12-14T17:44:30.025Z",
      "status": "INTERRUPTED",
      "type": "STEP"
     }
@@ -1892,12 +1892,12 @@
     "status": "FAILED"
    },
    "logs": {
-    "3287": [
+    "3363": [
      {
-      "id": 4430,
+      "id": 4477,
       "level": "info",
       "message": "showcase: waiting for the timeout",
-      "time": "2026-12-14T17:27:17.613Z"
+      "time": "2026-12-14T17:44:30.030Z"
      }
     ]
    }
@@ -1906,28 +1906,28 @@
    "items": [
     {
      "hasStats": true,
-     "id": 3288,
+     "id": 3364,
      "name": "unicode suite",
      "parameters": [],
-     "path": "3288",
-     "startTime": "2026-12-14T17:27:17.638Z",
+     "path": "3364",
+     "startTime": "2026-12-14T17:44:30.055Z",
      "status": "FAILED",
      "type": "SUITE"
     },
     {
      "hasStats": true,
-     "id": 3289,
+     "id": 3365,
      "issue": {
       "autoAnalyzed": false,
       "externalSystemIssues": [],
       "ignoreAnalyzer": false,
       "issueType": "ti001"
      },
-     "name": "unicode проверка 名前",
+     "name": "unicode café проверка 名前",
      "parameters": [],
-     "parent": 3288,
-     "path": "3288.3289",
-     "startTime": "2026-12-14T17:27:17.643Z",
+     "parent": 3364,
+     "path": "3364.3365",
+     "startTime": "2026-12-14T17:44:30.060Z",
      "status": "FAILED",
      "type": "STEP"
     }
@@ -1954,18 +1954,18 @@
     "status": "FAILED"
    },
    "logs": {
-    "3289": [
+    "3365": [
      {
-      "id": 4431,
+      "id": 4478,
       "level": "info",
-      "message": "showcase: Привет, мир! 你好，世界",
-      "time": "2026-12-14T17:27:17.648Z"
+      "message": "showcase: Привет, мир! 你好，世界, café",
+      "time": "2026-12-14T17:44:30.065Z"
      },
      {
-      "id": 4432,
+      "id": 4479,
       "level": "error",
       "message": "showcase: ожидалось 1, получено 2 — 期待 🚀",
-      "time": "2026-12-14T17:27:17.653Z"
+      "time": "2026-12-14T17:44:30.070Z"
      }
     ]
    }

@@ -7,9 +7,11 @@ intent: >-
   passes. The reporter reports each instance as its own item with its
   argument in parameters (key: the argument name, or its position when the
   framework has none; value: "alpha" or "beta"). Name the test
-  "parametrized": an instance is found by its parameter values, or else by a
-  name that starts with the test name and carries the value
-  (TestParametrized/alpha, test_parametrized[alpha]).
+  "parametrized": an instance is found by its parameter values (more
+  parameters, such as an index, and quotes around a value are fine), else by
+  a name that starts with the test name and carries the value
+  (TestParametrized/alpha, test_parametrized[alpha]), else by its order
+  among the items with the test's name.
 reference:
   items:
     - key: suite
@@ -33,9 +35,11 @@ reference:
             - {key: word, value: beta}
           logs:
             - {level: info, message: "showcase: parametrized"}
-# An instance that cannot be told apart (no parameters, no value in its name)
-# is a failure of RPI-ID-004, not a lost result.
+# An instance that cannot be told apart (no parameters, no value in its name),
+# also one run reported as one item, is a failure of RPI-ID-004, not a lost
+# result.
 compare:
+  launch.executions: RPI-ID-004
   items.alpha.missing: RPI-ID-004
   items.beta.missing: RPI-ID-004
 covers: [RPI-ID-004, RPI-STATUS-002]

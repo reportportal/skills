@@ -8,9 +8,9 @@ intent: >-
   passes. The server refuses an item name over 1024 characters
   (RPF-LIMIT-002), so the reporter cuts it to at most 1024 before sending
   (RPI-LIMIT-001; a trailing "..." is recommended). The item is found by the
-  start of its name followed only by x (a marker of punctuation is ignored;
-  one with letters or digits, such as a hash, is not); its stored length is
-  reported, not judged, because
+  start of its name and at least 64 of the x (a framework prefix before it
+  and a marker of up to 16 letters or digits after it, such as a hash, are
+  fine); its stored length is reported, not judged, because
   RPI-LIMIT-001 is checked on the wire. A name the server refused leaves the
   test missing, which fails.
 reference:
@@ -27,5 +27,7 @@ reference:
           status: PASSED
           logs:
             - {level: info, message: "showcase: long name"}
-covers: [RPI-STATUS-002, RPI-LAUNCH-002]
+# No requirement of the catalog is judged here yet (its limits are checked on
+# the wire): the scenario is recorded and kept out of the requirement summary.
+covers: []
 facts: [RPF-LIMIT-002, RPF-LIMIT-003]

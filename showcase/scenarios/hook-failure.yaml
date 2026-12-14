@@ -26,22 +26,27 @@ reference:
           name: guarded
           type: STEP
           status: SKIPPED
-# The hook is found by its BEFORE_* type; how many hooks are reported (passing
-# ones too, one per fixture) is recorded, not judged. What the framework does with the
-# guarded test (skipped, failed, not reported) and whether the hook is an item
-# of its own is left open by RPI-ITEM-005: informational. A failure that shows
-# nowhere leaves the launch PASSED.
+  either: [hook, test]
+# RPI-ITEM-005 lets the failure show on the hook item or on the test it broke:
+# judged is that one of the two is FAILED and that one carries the error
+# (either). The hook is found by its BEFORE_* type; how many hooks are reported
+# (passing ones too), whether the failed hook is an item of its own and what
+# happens to the guarded test are recorded, not judged. A hook item, when
+# there is one, must have a BEFORE_* type.
 compare:
-  launch.status: RPI-ITEM-005
+  either.failed: RPI-ITEM-005
+  either.logs.error: RPI-LOG-006
+  launch.status: {requirement: RPI-ITEM-005, except: [PASSED]}
   launch.executions: null
   launch.defects: null
   items.hook.missing: null
   items.hook.visible: null
   items.hook.attempts: null
   items.hook.type: RPI-ITEM-005
-  items.hook.status: RPI-ITEM-005
+  items.hook.status: null
   items.hook.issue: null
   items.hook.hasStats: null
+  items.hook.logs.error: null
   items.test.missing: null
   items.test.status: null
   items.test.issue: null

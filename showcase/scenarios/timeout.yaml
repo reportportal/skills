@@ -22,12 +22,13 @@ reference:
           logs:
             - {level: info, message: "showcase: waiting for the timeout"}
 # A timeout reported as FAILED changes the item and the counters: the server
-# counts INTERRUPTED as failed but gives it no issue (no defect).
+# counts INTERRUPTED as failed but gives it no issue (no defect). A timed-out
+# test or launch reported PASSED is a plain wrong status (RPI-STATUS-002).
 compare:
-  launch.status: RPI-STATUS-005
+  launch.status: {requirement: RPI-STATUS-005, except: [PASSED]}
   launch.executions: RPI-STATUS-005
   launch.defects: RPI-STATUS-005
-  items.test.status: RPI-STATUS-005
+  items.test.status: {requirement: RPI-STATUS-005, except: [PASSED]}
   items.test.issue: RPI-STATUS-005
 covers: [RPI-STATUS-005]
 facts: [RPF-STATUS-001, RPF-STATUS-003]
