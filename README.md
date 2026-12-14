@@ -11,7 +11,7 @@ that read [Agent Skills](https://agentskills.io/home)) how to work with
   one.
 
 They are early. The audit was calibrated on our own reporters; the TMS
-skills have had less mileage, and the build skill is still a draft.
+skills and the build skill have had less mileage.
 
 ## What you can ask
 
@@ -47,14 +47,15 @@ the [ReportPortal MCP server](https://github.com/reportportal/reportportal-mcp-s
 
 > Check that our agent reports retries the way ReportPortal expects.
 
-> We're writing a ReportPortal agent for our in-house test runner. Which
-> requirements apply, and how do we check the result?
+> We're writing a ReportPortal agent for our in-house test runner. Look at
+> how it reports results and plan the agent.
 
 The audit reads code and changes nothing; it needs no ReportPortal server.
 For every requirement it gives a verdict with a file and line as evidence.
-The build skill gives the agent the same requirements as the contract, and a
-script that compares what your reporter stored on a sandbox project with
-results recorded from real servers.
+The build skill works from the same requirements: it studies the framework,
+shows you a plan before writing code, and finishes by checking what your
+reporter stored on a sandbox project against results recorded from real
+servers.
 
 ## What the agent can touch
 
@@ -77,7 +78,7 @@ it is meant to check (named `skills-showcase-*`), and only when you pass
 | [`rp-tms-manual-execution`](skills/rp-tms-manual-execution) | Running a manual cycle: results, comments, attachments, what is left. |
 | [`rp-tms-library-audit`](skills/rp-tms-library-audit) | A read-only review of the test case library. |
 | [`rp-reporter-audit`](skills/rp-reporter-audit) | Checking an existing agent, client or CLI against the reporter requirements. Read-only, needs no server. |
-| [`rp-reporter-build`](skills/rp-reporter-build) | Building or extending a reporter, and checking its results on a sandbox project. *Draft.* |
+| [`rp-reporter-build`](skills/rp-reporter-build) | Building or extending a reporter, and checking its results on a sandbox project. |
 
 ## Where the reporter rules come from
 
@@ -86,26 +87,27 @@ ways that users notice: retries counted twice, skipped tests that are or
 aren't defects, names cut at different lengths. The reporter skills share
 one list of rules, so a new agent doesn't have to rediscover them.
 
-The [requirement catalog](catalog) has 76 rules, each with an ID such as
+The [requirement catalog](catalog) has 79 rules, each with an ID such as
 `RPI-RETRY-002`, a level (MUST, SHOULD, MAY) and, where we know them, the
 places where today's reporters still differ. A rule is MUST only if the
 server enforces it or every maintained reporter already does it. Where
 reporters disagree, the rule is marked `proposed` and keeps its level until
-a maintainer of each language signs off. The catalog is at version 0.6:
-every rule is still a draft, and 35 of the 76 are proposals.
+a maintainer of each language signs off. The catalog is at version 0.8:
+every rule is still a draft, and 38 of the 79 are proposals.
 
 The [server facts](facts) record what ReportPortal itself does: its limits,
 its error codes, and what each version keeps or drops. Each fact is read in
-the service-api source at a release tag, and 24 of the 61 are also observed
+the service-api source at a release tag, and 24 of the 62 are also observed
 on a running server. Every Monday CI starts ReportPortal 26.1, 26.0 and 25.1
 from their official docker-compose files, repeats those observations and
 fails when one changes. A second weekly job opens a pull request when a new
 ReportPortal or client release changes the source files behind a fact. It
 lists those facts for a person to review and never edits one itself.
 
-The [showcase](showcase) has four scenarios so far: a test that passes,
-fails, is skipped, is retried. Their expected results are recorded from the
-same three servers. The tests themselves belong in each reporter's
+The [showcase](showcase) has 14 small scenarios: a test that passes, fails,
+is skipped, is retried, times out, is interrupted, has parameters, nested
+steps, a failing hook, a very long name, an attachment, non-Latin text.
+Their expected results are recorded from the same three servers. The tests themselves belong in each reporter's
 repository, under `conformance/`.
 
 ## Install
