@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "policy": {
     "either.failed": {
       "requirement": "RPI-STATUS-002",
@@ -194,7 +194,7 @@
       "needs": [
         "hooks"
       ],
-      "intent": "A before-each hook (setup method, fixture, beforeEach) named \"before each\" fails with the message \"showcase: setup failed\"; the test \"guarded\" that it runs before never runs its body. The reporter reports the hook as its own item of type BEFORE_METHOD (or another BEFORE_* type the framework's hook maps to) with the failure message as a log of level error. The catalog lets the failure show either on the hook item or on the test it broke (RPI-ITEM-005), so the test's status and the counters are only reported.",
+      "intent": "A before-each hook (setup method, fixture, beforeEach) named \"before each\" fails with the message \"showcase: setup failed\"; the test \"guarded\" that it runs before never runs its body. The reporter reports the hook as its own item of type BEFORE_METHOD (or another BEFORE_* type the framework's hook maps to) with the failure message as a log of level error. The catalog lets the failure show either on the hook item or on the test it broke (RPI-ITEM-005), so the test's status and the counters are only reported: SKIPPED in the expected trees, FAILED where the framework counts a setup failure as a failure of the test, both fine.",
       "reference": {
         "items": [
           {
@@ -316,7 +316,7 @@
       "id": "interrupted",
       "title": "The run is interrupted while a test is running",
       "needs": [],
-      "intent": "Two tests run one after the other. \"completed\" logs \"showcase: completed\" at level info and passes. \"interrupted\" logs \"showcase: waiting to be stopped\" at level info and then sleeps for 60 seconds; while it sleeps, the conformance runner interrupts the run: it sends SIGINT to the test process (CTRL_BREAK on Windows), or, for a reporter that reads a result stream, kills the producer so that the stream ends. The reporter finishes the open items INTERRUPTED and then finishes the launch the normal way (RPI-FIN-003), so that nothing stays in progress, and exits non-zero (not compared).",
+      "intent": "Two tests run one after the other. \"completed\" logs \"showcase: completed\" at level info and passes. \"interrupted\" logs \"showcase: waiting to be stopped\" at level info, then prints the line \"showcase: now sleeping\" to its standard output (or creates a marker file the runner names) and sleeps for 60 seconds. The conformance runner waits for that marker, so it knows the test is sleeping, and then interrupts the run: it sends SIGINT to the test process (CTRL_BREAK on Windows), or, for a reporter that reads a result stream, kills the producer so that the stream ends. Run the framework in its default interrupt mode: an option that changes what a first interrupt does (unittest's -c/--catch lets the running test finish and pass) tests that option, not the interrupt. The reporter finishes the open items INTERRUPTED and then finishes the launch the normal way (RPI-FIN-003), so that nothing stays in progress, and exits non-zero (not compared).",
       "reference": {
         "items": [
           {

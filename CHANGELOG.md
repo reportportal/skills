@@ -5,6 +5,8 @@
 ### Changed
 - Catalog 0.8.1: RPI-HTTP-004 no longer calls a replayed start "recognised": it cannot create a second entity (RPF-HTTP-004) but its answer is an error when the first copy was stored. RPI-STATUS-008 asks for no status only on containers with children; a childless suite hook or unit (a failed BEFORE_SUITE, a unit that could not run) is finished with its own outcome, which the server could not compute (RPF-STATUS-005) and RPI-ITEM-005 asks to keep visible.
 
+- Catalog 0.8.1 also counts an API an agent offers to tests (a step or attach helper) toward its capabilities. Showcase 0.2.1: the interrupted scenario asks for the framework's default interrupt mode and a "now sleeping" marker; hook-failure says a FAILED guarded test is fine; a manifest's `provides` counts the reporter's own API; `check_showcase.py` lists the informational values (name length, stored file, kept attributes) under `reported`, also for a matching scenario.
+
 ### Added
 - `rp-reporter-build` is a full workflow skill: scope, framework recon, a plan shown before any code, recipes per catalog area with request shapes, common mistakes and how to verify, a fake-server test guide, the showcase on a sandbox, and the audit as the last step; `evals/rp-reporter-build.md`.
 - Catalog 0.7.0 and 0.8.0: RPI-STATUS-008 (finish the launch and containers without status), RPI-LOG-009 (attachments stored unchanged), RPI-ITEM-007 (names and messages without loss), all proposed; fact RPF-STATUS-005 (how the server computes a status); RPI-LIMIT-001/003 now checked in the tree, RPI-ATTR-002 no longer.

@@ -69,7 +69,8 @@ makes its requirements not applicable, so write down the evidence either way.
 
 `append` and `rerun` are properties of the reporter you are going to write,
 so they are decisions of the plan; the other six are properties of the
-framework.
+framework, or of an API your agent will offer to the tests (a step helper
+gives `nested-steps` to a framework without steps; say so in the plan).
 
 The showcase manifest has its own `provides` list (showcase.md); fill it
 from the same inventory, but do not mix the two vocabularies.

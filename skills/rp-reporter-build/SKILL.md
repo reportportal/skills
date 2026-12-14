@@ -167,8 +167,9 @@ compared and the manifest format. To check a reporter:
 
 1. Write one test per scenario in the reporter's framework, in the reporter's
    repository under `conformance/`, from each scenario's intent, with a
-   `showcase.json` manifest that says what the framework provides and why a
-   scenario is skipped. The manifest's `provides` values are the showcase's
+   `showcase.json` manifest that says what the framework, or the reporter's
+   own API for tests (a step or attach helper), provides and why a scenario
+   is skipped. The manifest's `provides` values are the showcase's
    own list, not the catalog capabilities.
 2. Run each scenario as its own launch named
    `skills-showcase-<run id>-<scenario id>` on a **sandbox** project (never

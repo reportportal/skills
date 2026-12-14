@@ -24,7 +24,9 @@ RP_API_KEY_FILE (or RP_API_KEY) and is never printed.
 
 Prints a JSON report: per scenario match | differ | missing | not_applicable |
 no_expected | error, every difference with the requirement it breaks and its
-level, and a summary per requirement. Exit codes: 0 no MUST-level difference
+level, the observed values a scenario reports for information (stored name
+length, attachment, kept launch attributes) under "reported" also when it
+matches, and a summary per requirement. Exit codes: 0 no MUST-level difference
 (--strict: no MUST or SHOULD difference), 1 such a difference, a missing launch
 (unless its scenario maps launch.missing lower) or
 an error reading one, 2 no expected tree for this server version or scenario,
@@ -317,6 +319,23 @@ def files_match(expected: list[dict], observed: list[dict]) -> list[tuple[dict, 
         want = {k: e["file"].get(k) for k in ("contentType", "size", "sha256")}
         if same and not any({k: (o.get("file") or {}).get(k) for k in want} == want for o in same):
             out.append((e, [o.get("file") for o in same]))
+    return out
+
+
+def reported(observed: dict) -> dict:
+    """The scenario-specific values the scenarios promise to report (name length, stored files, kept launch
+    attributes), so they are in the report whether the scenario matches or not. Never judged here."""
+    out: dict = {}
+    if "attributes" in observed["launch"]:
+        out["launch.attributes"] = observed["launch"]["attributes"]
+    for key, item in observed["items"].items():
+        if not item:
+            continue
+        if "nameLength" in item:
+            out[f"items.{key}.nameLength"] = item["nameLength"]
+        files = [log["file"] for log in item.get("logs") or [] if log.get("file")]
+        if files:
+            out[f"items.{key}.logs.file"] = files
     return out
 
 
@@ -657,7 +676,10 @@ def check_one(server: Server, scenario: dict, expected: dict | None, name: str, 
         diffs.insert(0, {"path": "launch.finished", "expected": True, "observed": False,
                          "requirement": rule.get("requirement"), "level": rule.get("level", "MUST"),
                          "note": f"still IN_PROGRESS after {timeout:.0f} s"})
-    return {"result": "differ" if diffs else "match", "launch": name, "differences": diffs}
+    out = {"result": "differ" if diffs else "match", "launch": name, "differences": diffs}
+    if reported(observed):
+        out["reported"] = reported(observed)
+    return out
 
 
 def check(server: Server, spec: dict, scenarios: dict, golden: dict, run_id: str,

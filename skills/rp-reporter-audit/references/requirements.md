@@ -19,7 +19,8 @@ at a time.
 ## Capabilities
 
 A subject declares its capabilities. For an agent a capability is a property of the test
-framework. For a client library or CLI it is the tool's own: what its calls, commands and flags
+framework, or of an API the agent itself offers to the tests (a step or attach helper: an agent
+that adds named steps to a framework without them has `nested-steps`). For a client library or CLI it is the tool's own: what its calls, commands and flags
 can report. A CLI command that replays the event stream of a framework (`go test -json`) also has
 the capabilities of that framework, as far as the stream shows them. A requirement whose
 capability the subject lacks is `not_applicable`, not failed.

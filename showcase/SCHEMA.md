@@ -2,7 +2,7 @@
 
 The showcase is a set of small scenarios (a test passes, fails, is skipped,
 is retried, ...) that every reporter must reflect the same way in
-ReportPortal. Version: see `VERSION` (0.2.0). Bump the minor version when a
+ReportPortal. Version: see `VERSION` (0.2.1). Bump the minor version when a
 scenario is added or its reference changes, the patch version for wording.
 
 | Path | Role |
@@ -48,7 +48,10 @@ compare:                       # optional: this scenario's own rules on top of c
 ```
 
 `needs` takes: `retries`, `parameters`, `nested-steps`, `hooks`, `parallel`,
-`timeouts`, `attachments`, `item-attributes`.
+`timeouts`, `attachments`, `item-attributes`. A reporter's manifest says which
+of these it `provides`: what its framework can do, or what the reporter itself
+offers to the tests (an agent's step or attach helper), since the reporter is
+what the scenario checks.
 
 More fields of a reference item, each compared only where a scenario uses it:
 

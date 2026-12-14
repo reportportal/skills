@@ -8,7 +8,9 @@ intent: >-
   item of type BEFORE_METHOD (or another BEFORE_* type the framework's hook
   maps to) with the failure message as a log of level error. The catalog
   lets the failure show either on the hook item or on the test it broke
-  (RPI-ITEM-005), so the test's status and the counters are only reported.
+  (RPI-ITEM-005), so the test's status and the counters are only reported:
+  SKIPPED in the expected trees, FAILED where the framework counts a setup
+  failure as a failure of the test, both fine.
 reference:
   items:
     - key: suite

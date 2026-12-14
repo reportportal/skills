@@ -238,6 +238,11 @@ class RenderTest(unittest.TestCase):
                              capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
 
+    def test_manifest_text_counts_the_reporters_own_api(self) -> None:
+        text = (ROOT / "skills/rp-reporter-build/references/showcase.md").read_text(encoding="utf-8")
+        self.assertIn("counting an API the reporter itself offers to the tests", text)
+        self.assertIn("`reported`", text)  # the informational values are in the check report
+
     def test_goldens_cover_known_scenarios(self) -> None:
         # A golden of a version that cannot be captured locally may lack the newest scenarios: the checker
         # reports those no_expected (exit 2) and capture_showcase.py warns until CI has captured them.
@@ -461,6 +466,27 @@ class RecordedReadbackTest(unittest.TestCase):
         def skipped(launch, items, logs):
             named(items, "panic")["status"] = "SKIPPED"
         self.assertEqual(diffs_of("panic", skipped)["items.test.status"]["level"], "MUST")
+
+    def test_matching_scenarios_report_their_informational_values(self) -> None:
+        # showcase.md promises the stored name length, the stored file and the kept attributes "reported"
+        for sid, key in (("long-names", "items.test.nameLength"), ("attachments", "items.test.logs.file"),
+                         ("many-attributes", "launch.attributes")):
+            rb = READBACK[sid]
+
+            class Fake:
+                def read(self, name, timeout, files=False, rb=rb):
+                    return [rb["launch"]], True, rb["items"], {int(k): v for k, v in rb["logs"].items()}
+
+            with self.subTest(sid):
+                res = cs.check_one(Fake(), BY_ID[sid], GOLDEN[sid], "n", cs.policy_for(POLICY, BY_ID[sid]), 1.0)
+                self.assertEqual(res["result"], "match")
+                self.assertIn(key, res["reported"])
+        res = cs.check_one(type("F", (), {"read": lambda self, n, t, files=False: (
+            [READBACK["passed"]["launch"]], True, READBACK["passed"]["items"],
+            {int(k): v for k, v in READBACK["passed"]["logs"].items()})})(),
+            BY_ID["passed"], GOLDEN["passed"], "n", cs.policy_for(POLICY, BY_ID["passed"]), 1.0)
+        self.assertNotIn("reported", res)  # nothing scenario-specific to report
+        self.assertEqual(cs.exit_code({"passed": res}, False), 0)
 
     def test_interrupted_run_left_in_progress(self) -> None:
         rb = copy.deepcopy(READBACK["interrupted"])
