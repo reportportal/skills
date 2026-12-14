@@ -23,7 +23,7 @@ reference:
             - level: info
               message: "showcase: attachment"
               file: {name: showcase.txt, content: "showcase attachment"}
-# No requirement of the catalog is judged here yet (the multipart format is
-# checked on the wire): the scenario is recorded and kept out of the requirement summary.
-covers: []
+covers: [RPI-LOG-009]
 facts: [RPF-LOG-005, RPF-LOG-006, RPF-LOG-007]
+compare:
+  item.logs.file: RPI-LOG-009

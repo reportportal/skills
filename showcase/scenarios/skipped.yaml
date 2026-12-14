@@ -18,5 +18,9 @@ reference:
           status: SKIPPED
           logs:
             - {level: info, message: "showcase: skipped on purpose"}
-covers: [RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003]
+covers: [RPI-STATUS-002, RPI-STATUS-003, RPI-ITEM-003, RPI-STATUS-008]
 facts: [RPF-STATUS-003, RPF-STATUS-004]
+compare:
+  # With every item right, a wrong launch status comes from a status the reporter forced on
+  # the launch or a container (gorp sends PASSED): RPF-STATUS-005.
+  launch.status: RPI-STATUS-008

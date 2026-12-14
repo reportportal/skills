@@ -262,7 +262,7 @@ class RenderTest(unittest.TestCase):
                                         {"test"}, reqs, errors, POLICY)
         self.assertEqual(rules["items.test.status"]["except"],
                          {"values": ["PASSED"], "requirement": "RPI-STATUS-002", "level": "MUST"})
-        render.scenario_compare("x", {"items.test.nameLength": "RPI-LIMIT-001", "items.other.status": None,
+        render.scenario_compare("x", {"items.test.nameLength": "RPI-LOG-004", "items.other.status": None,
                                       "item.colour": None}, {"test"}, reqs, errors)
         self.assertEqual(len(errors), 3, errors)
         self.assertTrue(any("not verified by tree" in e for e in errors), errors)
@@ -519,7 +519,8 @@ class RecordedReadbackTest(unittest.TestCase):
                     if "file" in g:
                         g["file"] = {**g["file"], "size": 21, "sha256": "0" * 64}
         found = diffs_of("attachments", changed)
-        self.assertEqual({(k, d["level"]) for k, d in found.items()}, {("items.test.logs.file", "INFO")})
+        self.assertEqual({(k, d["requirement"], d["level"]) for k, d in found.items()},
+                         {("items.test.logs.file", "RPI-LOG-009", "SHOULD")})
 
         def plain(launch, items, logs):
             for entries in logs.values():
@@ -533,12 +534,13 @@ class RecordedReadbackTest(unittest.TestCase):
                 for g in entries:
                     g["message"] = g["message"].encode("ascii", "replace").decode()
         found = diffs_of("unicode", message)
-        self.assertEqual(found["items.test.logs"]["requirement"], "RPI-LOG-006")
+        self.assertEqual(found["items.test.logs"]["requirement"], "RPI-ITEM-007")
 
         def name(launch, items, logs):
             test = next(i for i in items if i["type"] == "STEP")
             test["name"] = test["name"].encode("ascii", "replace").decode()
-        self.assertEqual(diffs_of("unicode", name)["items.test"]["level"], "MUST")
+        self.assertEqual((diffs_of("unicode", name)["items.test"]["requirement"],
+                          diffs_of("unicode", name)["items.test"]["level"]), ("RPI-ITEM-007", "SHOULD"))
 
     def test_long_name_cut_by_other_reporters(self) -> None:
         def renamed(fn):
@@ -595,16 +597,17 @@ class RecordedReadbackTest(unittest.TestCase):
         class Gone:
             def read(self, name, timeout, files=False):
                 return [], False, [], {}
-        for sid, level in (("passed", "MUST"), ("many-attributes", "INFO")):
+        for sid, level in (("passed", "MUST"), ("many-attributes", "MUST")):
             res = cs.check_one(Gone(), BY_ID[sid], GOLDEN[sid], "n", cs.policy_for(POLICY, BY_ID[sid]), 1.0)
             self.assertEqual((res["result"], res["level"]), ("missing", level))
-            self.assertEqual(cs.exit_code({sid: res}, strict=True), 1 if level == "MUST" else 0)
-        self.assertEqual(cs.summarise({"many-attributes": res}, BY_ID, POLICY), {})
+            self.assertEqual(cs.exit_code({sid: res}, strict=True), 1)
+        self.assertEqual(cs.summarise({"many-attributes": res}, BY_ID, POLICY)["RPI-LIMIT-003"]["result"], "fail")
 
-    def test_informational_scenarios_credit_no_requirement(self) -> None:
+    def test_limit_and_content_scenarios_credit_their_requirements(self) -> None:
         results = {sid: {"result": "match", "differences": []}
                    for sid in ("long-names", "many-attributes", "attachments", "unicode")}
-        self.assertEqual(cs.summarise(results, BY_ID, POLICY), {})
+        self.assertEqual(set(cs.summarise(results, BY_ID, POLICY)),
+                         {"RPI-LIMIT-001", "RPI-LIMIT-003", "RPI-LOG-009", "RPI-ITEM-007"})
 
 
 class CaptureTest(unittest.TestCase):

@@ -27,7 +27,7 @@ reference:
           status: PASSED
           logs:
             - {level: info, message: "showcase: long name"}
-# No requirement of the catalog is judged here yet (its limits are checked on
-# the wire): the scenario is recorded and kept out of the requirement summary.
-covers: []
+covers: [RPI-LIMIT-001]
 facts: [RPF-LIMIT-002, RPF-LIMIT-003]
+compare:
+  items.test.missing: RPI-LIMIT-001

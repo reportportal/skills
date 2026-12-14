@@ -29,11 +29,6 @@ reference:
           status: PASSED
           logs:
             - {level: info, message: "showcase: many attributes"}
-# No requirement of the catalog is judged here yet (its limits are checked on
-# the wire): the scenario is recorded and kept out of the requirement summary.
-covers: []
-# A launch the server refused (more than 256 attributes) is reported, not judged,
-# until a requirement covers it in the tree.
+covers: [RPI-LIMIT-003]
 compare:
-  launch.missing: null
-facts: [RPF-LIMIT-004, RPF-LIMIT-005, RPF-ATTR-001]
+  launch.missing: RPI-LIMIT-003

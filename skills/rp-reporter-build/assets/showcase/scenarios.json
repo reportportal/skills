@@ -126,13 +126,20 @@
           }
         ]
       },
-      "covers": [],
+      "covers": [
+        "RPI-LOG-009"
+      ],
       "facts": [
         "RPF-LOG-005",
         "RPF-LOG-006",
         "RPF-LOG-007"
       ],
-      "compare": {}
+      "compare": {
+        "item.logs.file": {
+          "requirement": "RPI-LOG-009",
+          "level": "SHOULD"
+        }
+      }
     },
     {
       "id": "failed",
@@ -430,12 +437,19 @@
           }
         ]
       },
-      "covers": [],
+      "covers": [
+        "RPI-LIMIT-001"
+      ],
       "facts": [
         "RPF-LIMIT-002",
         "RPF-LIMIT-003"
       ],
-      "compare": {}
+      "compare": {
+        "items.test.missing": {
+          "requirement": "RPI-LIMIT-001",
+          "level": "MUST"
+        }
+      }
     },
     {
       "id": "many-attributes",
@@ -472,16 +486,14 @@
           }
         ]
       },
-      "covers": [],
-      "facts": [
-        "RPF-LIMIT-004",
-        "RPF-LIMIT-005",
-        "RPF-ATTR-001"
+      "covers": [
+        "RPI-LIMIT-003"
       ],
+      "facts": null,
       "compare": {
         "launch.missing": {
-          "requirement": null,
-          "level": "INFO"
+          "requirement": "RPI-LIMIT-003",
+          "level": "MUST"
         }
       }
     },
@@ -862,13 +874,19 @@
       "covers": [
         "RPI-STATUS-002",
         "RPI-STATUS-003",
-        "RPI-ITEM-003"
+        "RPI-ITEM-003",
+        "RPI-STATUS-008"
       ],
       "facts": [
         "RPF-STATUS-003",
         "RPF-STATUS-004"
       ],
-      "compare": {}
+      "compare": {
+        "launch.status": {
+          "requirement": "RPI-STATUS-008",
+          "level": "SHOULD"
+        }
+      }
     },
     {
       "id": "timeout",
@@ -978,12 +996,27 @@
           }
         ]
       },
-      "covers": [],
+      "covers": [
+        "RPI-ITEM-007"
+      ],
       "facts": [
         "RPF-STATUS-003",
         "RPF-LIMIT-003"
       ],
-      "compare": {}
+      "compare": {
+        "items.test.logs": {
+          "requirement": "RPI-ITEM-007",
+          "level": "SHOULD"
+        },
+        "items.test.logs.error": {
+          "requirement": "RPI-ITEM-007",
+          "level": "SHOULD"
+        },
+        "items.test.missing": {
+          "requirement": "RPI-ITEM-007",
+          "level": "SHOULD"
+        }
+      }
     }
   ]
 }

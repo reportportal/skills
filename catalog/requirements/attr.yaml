@@ -44,7 +44,7 @@
   applies_to: [agent, cli]
   capability: null
   server: "all"
-  verify: [wire, tree]
+  verify: [wire, static]
   statement: >-
     A reporter that starts a launch MUST add the attribute agent with the value <name>|<version>,
     marked system true. The name is the reporter's package or repository name.

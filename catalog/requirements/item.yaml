@@ -270,3 +270,38 @@
       confidence: read-in-source
   issue: null
   status: draft
+
+- id: RPI-ITEM-007
+  title: "Send names and messages as UTF-8 without loss"
+  level: SHOULD
+  class: proposed
+  target_level: MUST
+  applies_to: [client, cli, agent]
+  capability: null
+  server: "all"
+  verify: [tree, static]
+  statement: >-
+    Names, descriptions and log messages SHOULD be sent as UTF-8 without loss: non-Latin
+    characters, characters outside the Basic Multilingual Plane and combining marks are stored as
+    the test produced them. Normalising to NFC is allowed; replacing, dropping or escaping
+    characters is not.
+  rationale: >-
+    Test names and failure messages in other scripts are common, and a reporter that reads the
+    framework's output in a single-byte charset, or cuts a string inside a UTF-16 surrogate pair,
+    stores names that no longer match between runs and messages nobody can read. Added in catalog
+    0.8.0 for the showcase scenario unicode.
+  how_to_check: >-
+    Tree: run the showcase scenario unicode; the test must be found by its name (compared in NFC)
+    and its error message must come back with every character. Static: read how the framework's
+    output and names are decoded and how strings are cut (RPI-LIMIT-001). Pass: unchanged.
+    Fail: missing item, replacement characters or escapes.
+  evidence:
+    - ref: "showcase scenario unicode, expected tree for service-api 6.0.0 (characters stored as sent)"
+      url: https://github.com/reportportal/skills/blob/main/showcase/scenarios/unicode.yaml
+  divergences:
+    - repo: all reporters
+      note: "Not checked yet; the showcase scenario unicode is the first check."
+      confidence: unverified
+  facts: []
+  issue: null
+  status: draft

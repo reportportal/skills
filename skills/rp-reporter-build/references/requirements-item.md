@@ -124,3 +124,21 @@ When tests could not run at all (a build or compile error, a collection or impor
 - `goRP` (confirmed): Build and vet failures: go test build-output / build-fail events become a FAILED suite per package with the compiler output as an ERROR log (internal/commands/reporter.go:865, 874, PR #43 head dbf5974; seen live). A package that fails before any test runs (TestMain exits non-zero, init panics) emits only a package 'fail' without FailedBuild, and no item is started for it unless --reportEmptyPkg is set (reporter.go:881-882; probe with go1.27.4).
 - `other agents` (unverified): The Java, Python and JavaScript agents were not compared.
 - `agent-go-ginkgo` (read-in-source): A failed BeforeSuite / AfterSuite becomes a FAILED BEFORE_SUITE / AFTER_SUITE item with the error log (rpagent/suite_fixtures.go:134-136). A package that does not compile becomes a SKIPPED suite with the INFO note 'Not run: no specs were reported for this suite' and no compiler output (cmd/ginkgo-rp/main.go:1230-1240), while the launch is forced to FAILED (main.go:1703-1705) (41651e9).
+
+## RPI-ITEM-007
+
+**Send names and messages as UTF-8 without loss**
+
+**SHOULD** (target MUST) · proposed · applies to client, cli, agent · server all · verify tree, static
+
+Names, descriptions and log messages SHOULD be sent as UTF-8 without loss: non-Latin characters, characters outside the Basic Multilingual Plane and combining marks are stored as the test produced them. Normalising to NFC is allowed; replacing, dropping or escaping characters is not.
+
+*Why:* Test names and failure messages in other scripts are common, and a reporter that reads the framework's output in a single-byte charset, or cuts a string inside a UTF-16 surrogate pair, stores names that no longer match between runs and messages nobody can read. Added in catalog 0.8.0 for the showcase scenario unicode.
+
+*How to check:* Tree: run the showcase scenario unicode; the test must be found by its name (compared in NFC) and its error message must come back with every character. Static: read how the framework's output and names are decoded and how strings are cut (RPI-LIMIT-001). Pass: unchanged. Fail: missing item, replacement characters or escapes.
+
+*Evidence:* [showcase scenario unicode, expected tree for service-api 6.0.0 (characters stored as sent)](https://github.com/reportportal/skills/blob/main/showcase/scenarios/unicode.yaml)
+
+*Known divergences:*
+
+- `all reporters` (unverified): Not checked yet; the showcase scenario unicode is the first check.

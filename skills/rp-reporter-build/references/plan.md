@@ -66,7 +66,7 @@ Start from the index (requirements.md). Keep the rows whose `Applies to`
 contains one of your kinds and whose capability you have, then sort them:
 MUST first, then proposed (at their target level), then SHOULD and MAY.
 
-At catalog 0.7.0 the MUSTs are as follows; re-derive the list from the index
+At catalog 0.8.0 the MUSTs are as follows; re-derive the list from the index
 when the catalog version there differs.
 
 - **client** (16): RPI-ASYNC-001, -003; RPI-CFG-005; RPI-HTTP-001;

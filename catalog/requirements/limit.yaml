@@ -7,7 +7,7 @@
   applies_to: [client, cli, agent]
   capability: null
   server: "all"
-  verify: [wire, static]
+  verify: [wire, static, tree]
   statement: >-
     A launch name MUST be at most 256 characters and an item name at most 1024. A longer name MUST
     be shortened before the request is sent: a CLI or agent applies the cut, a client library
@@ -106,7 +106,7 @@
   applies_to: [client, cli, agent]
   capability: null
   server: "all"
-  verify: [wire, static]
+  verify: [wire, static, tree]
   statement: >-
     A start or finish request MUST NOT carry more than 256 attributes. A CLI or agent keeps the
     first 256 and drops the rest; a client library does the same or offers it as a function.

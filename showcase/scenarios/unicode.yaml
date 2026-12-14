@@ -24,7 +24,9 @@ reference:
           logs:
             - {level: info, message: "showcase: Привет, мир! 你好，世界, café"}
             - {level: error, message: "showcase: ожидалось 1, получено 2 — 期待 🚀"}
-# No requirement asks yet that names and messages are stored unchanged: the
-# scenario is recorded and kept out of the requirement summary.
-covers: []
+covers: [RPI-ITEM-007]
 facts: [RPF-STATUS-003, RPF-LIMIT-003]
+compare:
+  items.test.missing: RPI-ITEM-007
+  items.test.logs.error: RPI-ITEM-007
+  items.test.logs: RPI-ITEM-007
