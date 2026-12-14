@@ -1,59 +1,116 @@
 # ReportPortal skills
 
-[Agent Skills](https://agentskills.io/home) for working with
-[ReportPortal](https://reportportal.io): building and auditing reporters
-(test-framework agents, client libraries, CLIs), and managing test cases, test
-plans and manual runs in ReportPortal TMS.
+These skills teach AI coding agents (Claude Code, Codex, Cursor and others
+that read [Agent Skills](https://agentskills.io/home)) how to work with
+[ReportPortal](https://reportportal.io). There are two sets:
 
-A skill is a folder with a `SKILL.md` file that teaches an AI coding agent how
-to do a task. This repository is also a plugin marketplace for Claude Code and
-a plugin for Codex: both are named `reportportal`.
+- **Test management.** Write test cases, plan a regression and record a
+  manual run in your ReportPortal project. A fourth skill reviews the test
+  case library without changing it.
+- **Reporters.** Audit an existing agent or client library, or build a new
+  one.
 
-**Status**: early. Skills marked *draft* are still being built.
+They are early. The audit was calibrated on our own reporters; the TMS
+skills and the build skill have had less mileage.
 
-## Available skills
+## What you can ask
+
+You don't need to name a skill. Describe the task and the agent picks the
+skill from its description.
+
+### Test cases, plans and manual runs
+
+> Write test cases for the acceptance criteria below (pasted from PAY-412) and
+> put them in the Checkout folder.
+
+> Plan the 4.2 regression: high-priority cases from Payments and Checkout,
+> about two days of manual testing.
+
+> Start a manual run from the 4.2 regression plan. I'll tell you the results
+> as I go.
+
+> Go through our test case library. Where are the duplicates, and which tags
+> are used once or spelled three different ways?
+
+The agent follows the naming, language and tagging your library already uses.
+It shows you the drafted cases or the plan selection before writing them,
+asks before any deletion or bulk change, and never decides a test result for
+you.
+
+You need ReportPortal **26.1 or newer** with Test Case Management enabled, and
+the [ReportPortal MCP server](https://github.com/reportportal/reportportal-mcp-server)
+**2.x** connected to your agent (its README explains the setup).
 
 ### Reporters
 
-| Skill | What it does |
+> Audit agent-python-pytest against the ReportPortal reporter requirements.
+
+> Check that our agent reports retries the way ReportPortal expects.
+
+> We're writing a ReportPortal agent for our in-house test runner. Look at
+> how it reports results and plan the agent.
+
+The audit reads code and changes nothing; it needs no ReportPortal server.
+For every requirement it gives a verdict with a file and line as evidence.
+The build skill works from the same requirements: it studies the framework,
+shows you a plan before writing code, and finishes by checking what your
+reporter stored on a sandbox project against results recorded from real
+servers.
+
+## What the agent can touch
+
+The TMS skills act through the MCP server with the permissions of your API
+key. Deleting a test case can't be undone, and the planning skill can add
+cases to a plan but not take them out again. Try them on a sandbox project
+first.
+
+The reporter skills don't need write access anywhere, except the showcase
+check: it reads launches on a sandbox project and deletes only the launches
+it is meant to check (named `skills-showcase-*`), and only when you pass
+`--sandbox`.
+
+## The skills
+
+| Skill | For |
 |---|---|
-| [`rp-reporter-audit`](skills/rp-reporter-audit) | Audits an existing reporter (an `agent-*`, a `client-*`, a CLI) against the ReportPortal reporter requirement catalog and writes a conformance report with a verdict and code evidence for every requirement. Read-only: changes no code, files nothing, needs no server. |
-| [`rp-reporter-build`](skills/rp-reporter-build) | *Draft.* Guides building or extending a reporter so it follows the same catalog, and checks what a reporter stored against the showcase: reference scenarios with expected trees captured from real servers. The build workflow comes next. |
+| [`rp-tms-test-case-authoring`](skills/rp-tms-test-case-authoring) | Writing and updating manual test cases from tickets, specs or acceptance criteria. |
+| [`rp-tms-test-planning`](skills/rp-tms-test-planning) | Milestones and test plans: choosing the scope by folder, tag, priority and risk, and sizing it to the time you have. |
+| [`rp-tms-manual-execution`](skills/rp-tms-manual-execution) | Running a manual cycle: results, comments, attachments, what is left. |
+| [`rp-tms-library-audit`](skills/rp-tms-library-audit) | A read-only review of the test case library. |
+| [`rp-reporter-audit`](skills/rp-reporter-audit) | Checking an existing agent, client or CLI against the reporter requirements. Read-only, needs no server. |
+| [`rp-reporter-build`](skills/rp-reporter-build) | Building or extending a reporter, and checking its results on a sandbox project. |
 
-Both skills share one source of truth: the requirement catalog in
-[`catalog/`](catalog). Each requirement has a stable ID (`RPI-<AREA>-NNN`), a
-level (MUST / SHOULD / MAY), a class that says how settled it is
-(`server-enforced`, `uniform-convention`, `proposed`), the reporter kinds it
-applies to, how to check it, and evidence from the ReportPortal sources. See
-[`catalog/SCHEMA.md`](catalog/SCHEMA.md).
+## Where the reporter rules come from
 
-What the server itself does (limits, error codes, what each version stores
-or drops) lives in [`facts/`](facts): facts read in the service-api source at
-each supported release and, where marked, observed on a running server with
-[`scripts/probe_server.py`](scripts/probe_server.py). Requirements cite them
-by ID (`RPF-...`).
+Every reporter we maintain grew up separately, and they disagree in small
+ways that users notice: retries counted twice, skipped tests that are or
+aren't defects, names cut at different lengths. The reporter skills share
+one list of rules, so a new agent doesn't have to rediscover them.
 
-The [`showcase/`](showcase) holds scenarios every reporter must reflect the
-same way (a test passes, fails, is skipped, is retried, ...). Their expected
-trees are captured on every supported release by a reference driver that
-sends what the catalog prescribes; each reporter keeps the matching tests in
-its own repository under `conformance/`.
+The [requirement catalog](catalog) has 79 rules, each with an ID such as
+`RPI-RETRY-002`, a level (MUST, SHOULD, MAY) and, where we know them, the
+places where today's reporters still differ. A rule is MUST only if the
+server enforces it or every maintained reporter already does it. Where
+reporters disagree, the rule is marked `proposed` and keeps its level until
+a maintainer of each language signs off. The catalog is at version 0.8:
+every rule is still a draft, and 38 of the 79 are proposals.
 
-### Test management (TMS)
+The [server facts](facts) record what ReportPortal itself does: its limits,
+its error codes, and what each version keeps or drops. Each fact is read in
+the service-api source at a release tag, and 24 of the 62 are also observed
+on a running server. Every Monday CI starts ReportPortal 26.1, 26.0 and 25.1
+from their official docker-compose files, repeats those observations and
+fails when one changes. A second weekly job opens a pull request when a new
+ReportPortal or client release changes the source files behind a fact. It
+lists those facts for a person to review and never edits one itself.
 
-These sit on top of the
-[ReportPortal MCP server](https://github.com/reportportal/reportportal-mcp-server)
-and need ReportPortal **26.1+** with the Test Case Management API enabled, and
-the MCP server **2.x** connected in your agent.
+The [showcase](showcase) has 14 small scenarios: a test that passes, fails,
+is skipped, is retried, times out, is interrupted, has parameters, nested
+steps, a failing hook, a very long name, an attachment, non-Latin text.
+Their expected results are recorded from the same three servers. The tests themselves belong in each reporter's
+repository, under `conformance/`.
 
-| Skill | What it does |
-|---|---|
-| [`rp-tms-test-case-authoring`](skills/rp-tms-test-case-authoring) | Writes and updates manual test cases in the Test Case Library. Derives naming, language, priority and tagging conventions from the project's own library rather than imposing its own. |
-| [`rp-tms-test-planning`](skills/rp-tms-test-planning) | Creates milestones and test plans and populates plans with existing cases. Picks the scope by folder, tag, priority and risk, sizes it to the execution budget, and confirms the selection before adding. |
-| [`rp-tms-manual-execution`](skills/rp-tms-manual-execution) | Runs a manual cycle: creates a manual launch from a plan, records results with comments and attachments, tracks what is left, and reports the outcome. Records what the tester reports; never decides a result itself. |
-| [`rp-tms-library-audit`](skills/rp-tms-library-audit) | Read-only audit of an existing Test Case Library: duplicates, folder structure, tag vocabulary, priorities, case quality, and which test plans use which cases. |
-
-## Installation
+## Install
 
 ### Claude Code
 
@@ -64,59 +121,40 @@ the MCP server **2.x** connected in your agent.
 
 ### Codex
 
-The repository root is a Codex plugin (`.codex-plugin/plugin.json`); add it
-the way your Codex version installs plugins from a Git repository.
+The root of this repository is a Codex plugin (`.codex-plugin/plugin.json`).
+Install it the way your Codex version installs plugins from a Git repository.
 
-### Any other agent
+### Other agents
 
-Each skill is self-contained: copy its folder into the directory your agent
-watches.
+Each skill is a self-contained folder. Copy the ones you want to where your
+agent looks for skills:
 
-| Agent | Project-level | User-level |
+```bash
+git clone https://github.com/reportportal/skills.git reportportal-skills
+cp -r reportportal-skills/skills/rp-reporter-audit ~/.claude/skills/
+```
+
+| Agent | Project | User |
 |---|---|---|
 | Claude Code | `.claude/skills/` | `~/.claude/skills/` |
 | Codex | `.codex/skills/` | `~/.codex/skills/` |
 | Cursor | `.cursor/skills/` | `~/.cursor/skills/` |
 
-```bash
-git clone https://github.com/reportportal/skills.git reportportal-skills
-cp -r reportportal-skills/skills/rp-reporter-audit .claude/skills/
-```
+The reporter skills run small Python 3 scripts. The audit report checker
+needs `jsonschema`; the showcase checker uses only the standard library.
 
-`rp-reporter-audit` runs its report checker with Python 3; install
-`jsonschema` (and `pyyaml` to work on the catalog) for full checks.
+## Feedback and contributing
 
-## Usage
+Tell us when a skill gets something wrong: which prompt you used, what the
+agent did, and what you expected. An issue with those three things is the
+most useful thing you can send us.
 
-Skills activate from the description in their `SKILL.md`, so you do not need
-to name them. Describe the task:
+If you maintain a ReportPortal agent or client, please look at the rules
+marked `proposed`. They describe what we think all reporters should do, and
+they keep their current level until you agree.
 
-> Audit agent-python-pytest against the ReportPortal reporter requirements.
-
-> Create test cases in ReportPortal for the acceptance criteria in this
-> ticket, put them in the Checkout folder.
-
-## Contributing
-
-Issues and pull requests are welcome. Read [AGENTS.md](AGENTS.md) first: it
-covers the layout, the catalog rules and the checks.
-
-In short:
-
-- keep `SKILL.md` under 500 lines, put detail into `references/`, and keep
-  each skill directory self-contained;
-- change requirements in `catalog/requirements/*.yaml` only, then run
-  `python3 scripts/render_catalog.py`: the copies in `skills/*/references/`
-  are generated;
-- run the checks before opening a pull request:
-
-```bash
-python3 scripts/validate_skills.py
-python3 scripts/render_catalog.py --check
-python3 -m unittest discover -s tests
-```
-
-Behaviour is checked by hand with the scenario lists in [`evals/`](evals).
+For changes, read [AGENTS.md](AGENTS.md) first. It explains the layout, the
+rules for the catalog and the checks that CI runs.
 
 ## License
 

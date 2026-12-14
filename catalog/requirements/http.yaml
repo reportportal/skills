@@ -148,8 +148,11 @@
     make its replay safe.
   rationale: >-
     When the response is lost but the request was stored, a replayed start creates a second item and
-    a replayed batch stores every log twice. With a client-generated UUID a copy of a start is
-    recognised. Logs are not deduplicated in the server sources read (service-api ed0129c): both log
+    a replayed batch stores every log twice. With a client-generated UUID a copy of a start cannot
+    create a second launch or item (RPF-HTTP-004), so the data stays right; but the copy is not
+    answered with the stored entity: when the first request was stored, the copy fails (on /api/v1
+    with a status the facts have not traced, on /api/v2 after a 2xx, parked). A replayed start is
+    therefore safe to send, not safe to judge by its answer. Logs are not deduplicated in the server sources read (service-api ed0129c): both log
     handlers save the entry without looking for one with the same uuid, and the unique constraint on
     the uuid column of the log table was removed from the database schema.
   how_to_check: >-
@@ -157,7 +160,8 @@
     client UUID; log requests are excluded. Partial: starts are safe to replay (one client uuid
     reused across attempts) but log, batch or attachment requests are replayed too; record whether
     those log entries carry a uuid. Fail: the retry wraps every request the same way and starts
-    carry no client uuid.
+    carry no client uuid. Record how the reporter treats an error answer to a replayed start (as a
+    failed start, or as possibly stored); the catalog does not judge it yet.
   evidence:
     - ref: "goRP PR #50 pkg/gorp/retry.go (WithRetry)"
       url: https://github.com/reportportal/goRP/blob/a5d7fc17f4fb9af8ec538b935660a70ad5ddd39a/pkg/gorp/retry.go
@@ -180,8 +184,8 @@
       note: "One retry helper wraps every worker request. Item starts reuse one client UUID across attempts and finishes are PUTs (safe). Log batches are replayed with a client uuid per entry, single logs and attachment uploads without any uuid (not safe by this rule) (41651e9)."
       confidence: read-in-source
     - repo: server (starts)
-      note: "That a duplicate start with the same uuid is not stored twice is the basis of goRP PR #50; how each server version answers the copy was not checked here."
-      confidence: unverified
+      note: "That a duplicate start with the same uuid is not stored twice is the basis of goRP PR #50 and is RPF-HTTP-004 (unique uuid columns, read in source at 5.14.0, 5.15.7, 6.0.0). The copy fails instead of returning the stored entity; the HTTP status of that failure on /api/v1 was not traced, and no server was asked."
+      confidence: read-in-source
     - repo: goRP
       note: "WithRetry repeats idempotent methods, and a start only when it has a client uuid and no rerun; log requests are never repeated (pkg/gorp/retry.go:279-341, PR #50 head a5d7fc1)."
       confidence: read-in-source

@@ -1,6 +1,14 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.1",
   "policy": {
+    "either.failed": {
+      "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    },
+    "either.logs.error": {
+      "requirement": "RPI-LOG-006",
+      "level": "SHOULD"
+    },
     "item.attempts": {
       "requirement": "RPI-RETRY-001",
       "level": "MUST"
@@ -21,9 +29,25 @@
       "requirement": "RPI-LOG-006",
       "level": "SHOULD"
     },
+    "item.logs.file": {
+      "requirement": null,
+      "level": "INFO"
+    },
     "item.missing": {
       "requirement": "RPI-STATUS-002",
       "level": "MUST"
+    },
+    "item.nameLength": {
+      "requirement": null,
+      "level": "INFO"
+    },
+    "item.parameters": {
+      "requirement": "RPI-ID-004",
+      "level": "SHOULD"
+    },
+    "item.parameters.keys": {
+      "requirement": null,
+      "level": "INFO"
     },
     "item.status": {
       "requirement": "RPI-STATUS-002",
@@ -36,6 +60,10 @@
     "item.visible": {
       "requirement": "RPI-RETRY-001",
       "level": "MUST"
+    },
+    "launch.attributes": {
+      "requirement": null,
+      "level": "INFO"
     },
     "launch.count": {
       "requirement": "RPI-PAR-001",
@@ -53,12 +81,66 @@
       "requirement": "RPI-LAUNCH-002",
       "level": "MUST"
     },
+    "launch.missing": {
+      "requirement": "RPI-STATUS-002",
+      "level": "MUST"
+    },
     "launch.status": {
       "requirement": "RPI-STATUS-002",
       "level": "MUST"
     }
   },
   "scenarios": [
+    {
+      "id": "attachments",
+      "title": "A test attaches a file to a log",
+      "needs": [
+        "attachments"
+      ],
+      "intent": "One test \"attachment\" attaches a text file named \"showcase.txt\", whose content is exactly the 19 bytes \"showcase attachment\" (UTF-8, no line break), to a log \"showcase: attachment\" of level info, and passes. The reporter sends it as a multipart log (RPI-LOG-004). The check downloads the stored file: its content type, size and sha256 are reported, not judged, because RPI-LOG-004 is checked on the wire.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "attachments suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "attachment",
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: attachment",
+                    "file": {
+                      "name": "showcase.txt",
+                      "content": "showcase attachment"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-LOG-009"
+      ],
+      "facts": [
+        "RPF-LOG-005",
+        "RPF-LOG-006",
+        "RPF-LOG-007"
+      ],
+      "compare": {
+        "item.logs.file": {
+          "requirement": "RPI-LOG-009",
+          "level": "SHOULD"
+        }
+      }
+    },
     {
       "id": "failed",
       "title": "A test fails an assertion",
@@ -103,7 +185,575 @@
         "RPF-STATUS-003",
         "RPF-ITEM-005",
         "RPF-ITEM-006"
-      ]
+      ],
+      "compare": {}
+    },
+    {
+      "id": "hook-failure",
+      "title": "A setup hook fails before the test it guards",
+      "needs": [
+        "hooks"
+      ],
+      "intent": "A before-each hook (setup method, fixture, beforeEach) named \"before each\" fails with the message \"showcase: setup failed\"; the test \"guarded\" that it runs before never runs its body. The reporter reports the hook as its own item of type BEFORE_METHOD (or another BEFORE_* type the framework's hook maps to) with the failure message as a log of level error. The catalog lets the failure show either on the hook item or on the test it broke (RPI-ITEM-005), so the test's status and the counters are only reported: SKIPPED in the expected trees, FAILED where the framework counts a setup failure as a failure of the test, both fine.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "hook suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "hook",
+                "name": "before each",
+                "type": "BEFORE_METHOD",
+                "status": "FAILED",
+                "logs": [
+                  {
+                    "level": "error",
+                    "message": "showcase: setup failed"
+                  }
+                ]
+              },
+              {
+                "key": "test",
+                "name": "guarded",
+                "type": "STEP",
+                "status": "SKIPPED"
+              }
+            ]
+          }
+        ],
+        "either": [
+          "hook",
+          "test"
+        ]
+      },
+      "covers": [
+        "RPI-ITEM-005",
+        "RPI-LOG-006"
+      ],
+      "facts": [
+        "RPF-ITEM-005",
+        "RPF-ITEM-006",
+        "RPF-STATUS-003"
+      ],
+      "compare": {
+        "either.failed": {
+          "requirement": "RPI-ITEM-005",
+          "level": "SHOULD"
+        },
+        "either.logs.error": {
+          "requirement": "RPI-LOG-006",
+          "level": "SHOULD"
+        },
+        "items.hook.attempts": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.hasStats": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.issue": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.logs.error": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.missing": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.status": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.type": {
+          "requirement": "RPI-ITEM-005",
+          "level": "SHOULD"
+        },
+        "items.hook.visible": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.test.issue": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.test.missing": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.test.status": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "launch.defects": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "launch.executions": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "launch.status": {
+          "requirement": "RPI-ITEM-005",
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
+        }
+      }
+    },
+    {
+      "id": "interrupted",
+      "title": "The run is interrupted while a test is running",
+      "needs": [],
+      "intent": "Two tests run one after the other. \"completed\" logs \"showcase: completed\" at level info and passes. \"interrupted\" logs \"showcase: waiting to be stopped\" at level info and then sleeps for 60 seconds. The conformance runner must know that the test is sleeping before it interrupts; a recommended way is a \"now sleeping\" marker the test writes just before the sleep (a marker file the runner names, or the line \"showcase: now sleeping\" on standard output where the framework does not capture it). Then the runner interrupts the run: it sends SIGINT to the test process (CTRL_BREAK on Windows), or, for a reporter that reads a result stream, kills the producer so that the stream ends. Run the framework in its default interrupt mode: an option that changes what a first interrupt does (unittest's -c/--catch lets the running test finish and pass) tests that option, not the interrupt. The reporter finishes the open items INTERRUPTED and then finishes the launch the normal way (RPI-FIN-003), so that nothing stays in progress, and exits non-zero (not compared).",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "interrupted suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "completed",
+                "name": "completed",
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: completed"
+                  }
+                ]
+              },
+              {
+                "key": "interrupted",
+                "name": "interrupted",
+                "type": "STEP",
+                "status": "INTERRUPTED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: waiting to be stopped"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-FIN-003",
+        "RPI-STATUS-002"
+      ],
+      "facts": [
+        "RPF-LAUNCH-003",
+        "RPF-LAUNCH-004",
+        "RPF-STATUS-003"
+      ],
+      "compare": {
+        "items.interrupted.issue": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "items.interrupted.missing": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "items.interrupted.status": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
+        },
+        "launch.defects": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "launch.executions": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "launch.finished": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD"
+        },
+        "launch.status": {
+          "requirement": "RPI-FIN-003",
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
+        }
+      }
+    },
+    {
+      "id": "long-names",
+      "title": "A test name longer than the server accepts",
+      "needs": [],
+      "intent": "One test whose name is \"long name\" followed by the letter x, 2000 characters in all (separators and a leading \"test\" do not matter: test_long_name_xxx...), logs \"showcase: long name\" at level info and passes. The server refuses an item name over 1024 characters (RPF-LIMIT-002), so the reporter cuts it to at most 1024 before sending (RPI-LIMIT-001; a trailing \"...\" is recommended). The item is found by the start of its name and at least 64 of the x (a framework prefix before it and a marker of up to 16 letters or digits after it, such as a hash, are fine); its stored length is reported, not judged, because RPI-LIMIT-001 is checked on the wire. A name the server refused leaves the test missing, which fails.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "long names suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "long name",
+                "length": 2000,
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: long name"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-LIMIT-001"
+      ],
+      "facts": [
+        "RPF-LIMIT-002",
+        "RPF-LIMIT-003"
+      ],
+      "compare": {
+        "items.test.missing": {
+          "requirement": "RPI-LIMIT-001",
+          "level": "MUST"
+        }
+      }
+    },
+    {
+      "id": "many-attributes",
+      "title": "A launch with more attributes than the server accepts",
+      "needs": [],
+      "intent": "The run is started with 300 launch attributes, given the way the reporter takes launch attributes from its user (settings, command line): showcase-1 ... showcase-300 with the value value-<n>, except showcase-1, whose value is 600 times the letter x. One test \"many attributes\" logs \"showcase: many attributes\" at level info and passes. The server refuses a request with more than 256 attributes (RPF-LIMIT-004), so the reporter keeps at most 256 (RPI-LIMIT-003) and shortens long values (RPI-LIMIT-004: 128 by convention; the server cuts at 512, RPF-LIMIT-005). How many of these attributes are kept depends on the reporter's own system attributes and the longest value on its cut: the check reports, for information, when they are out of the server's bounds (1 to 256 kept, values up to 512) and when the server refused the launch.",
+      "reference": {
+        "launch": {
+          "attributes": {
+            "count": 300,
+            "long": 600
+          }
+        },
+        "items": [
+          {
+            "key": "suite",
+            "name": "many attributes suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "many attributes",
+                "type": "STEP",
+                "status": "PASSED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: many attributes"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-LIMIT-003"
+      ],
+      "facts": null,
+      "compare": {
+        "launch.missing": {
+          "requirement": "RPI-LIMIT-003",
+          "level": "MUST"
+        }
+      }
+    },
+    {
+      "id": "nested-steps",
+      "title": "A test with two nested steps, the second one fails",
+      "needs": [
+        "nested-steps"
+      ],
+      "intent": "One test \"nested steps\" runs two named steps inside it. Step \"step one\" logs \"showcase: step one\" at level info and passes; step \"step two\" fails with the message \"showcase: step two failed\", which fails the test. The reporter reports each step as a child item of the test with hasStats false (RPI-ITEM-004), so that only the test is counted in the statistics, and the failure message as a log of level error.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "nested suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "nested steps",
+                "type": "STEP",
+                "status": "FAILED",
+                "children": [
+                  {
+                    "key": "one",
+                    "name": "step one",
+                    "type": "STEP",
+                    "hasStats": false,
+                    "status": "PASSED",
+                    "logs": [
+                      {
+                        "level": "info",
+                        "message": "showcase: step one"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "two",
+                    "name": "step two",
+                    "type": "STEP",
+                    "hasStats": false,
+                    "status": "FAILED",
+                    "logs": [
+                      {
+                        "level": "error",
+                        "message": "showcase: step two failed"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-ITEM-004",
+        "RPI-STATUS-002",
+        "RPI-LOG-006"
+      ],
+      "facts": [
+        "RPF-ITEM-005",
+        "RPF-ITEM-006",
+        "RPF-ITEM-007",
+        "RPF-STATUS-003"
+      ],
+      "compare": {
+        "items.one.attempts": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.one.hasStats": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.one.issue": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.one.missing": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.one.status": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.one.type": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.one.visible": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.two.attempts": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.two.hasStats": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.two.issue": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.two.logs.error": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.two.missing": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.two.status": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.two.type": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.two.visible": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "launch.defects": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "launch.executions": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        }
+      }
+    },
+    {
+      "id": "panic",
+      "title": "A test fails with an unexpected error",
+      "needs": [],
+      "intent": "One test \"panic\" logs \"showcase: before the error\" at level info, then raises an error that is not an assertion failure (a panic in Go, an uncaught exception elsewhere) with the message \"showcase: unexpected error\". The reporter finishes the test FAILED and sends the error message with its stack trace as a log of level error on the test.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "panic suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "panic",
+                "type": "STEP",
+                "status": "FAILED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: before the error"
+                  },
+                  {
+                    "level": "error",
+                    "message": "showcase: unexpected error"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-002",
+        "RPI-LOG-006",
+        "RPI-LAUNCH-002"
+      ],
+      "facts": [
+        "RPF-STATUS-003",
+        "RPF-ITEM-005",
+        "RPF-ITEM-006"
+      ],
+      "compare": {}
+    },
+    {
+      "id": "parametrized",
+      "title": "A parametrized test runs once per argument",
+      "needs": [
+        "parameters"
+      ],
+      "intent": "One test takes the argument word and runs twice, with \"alpha\" and with \"beta\"; each instance logs \"showcase: parametrized\" at level info and passes. The reporter reports each instance as its own item with its argument in parameters (key: the argument name, or its position when the framework has none; value: \"alpha\" or \"beta\"). Name the test \"parametrized\": an instance is found by its parameter values (more parameters, such as an index, and quotes around a value are fine), else by a name that starts with the test name and carries the value (TestParametrized/alpha, test_parametrized[alpha]), else by its order among the items with the test's name.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "parametrized suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "alpha",
+                "name": "parametrized",
+                "type": "STEP",
+                "status": "PASSED",
+                "parameters": [
+                  {
+                    "key": "word",
+                    "value": "alpha"
+                  }
+                ],
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: parametrized"
+                  }
+                ]
+              },
+              {
+                "key": "beta",
+                "name": "parametrized",
+                "type": "STEP",
+                "status": "PASSED",
+                "parameters": [
+                  {
+                    "key": "word",
+                    "value": "beta"
+                  }
+                ],
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: parametrized"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-ID-004",
+        "RPI-STATUS-002"
+      ],
+      "facts": [
+        "RPF-ID-002",
+        "RPF-ID-001"
+      ],
+      "compare": {
+        "items.alpha.missing": {
+          "requirement": "RPI-ID-004",
+          "level": "SHOULD"
+        },
+        "items.beta.missing": {
+          "requirement": "RPI-ID-004",
+          "level": "SHOULD"
+        },
+        "launch.executions": {
+          "requirement": "RPI-ID-004",
+          "level": "SHOULD"
+        }
+      }
     },
     {
       "id": "passed",
@@ -142,7 +792,8 @@
       "facts": [
         "RPF-ITEM-005",
         "RPF-ITEM-006"
-      ]
+      ],
+      "compare": {}
     },
     {
       "id": "retry-then-pass",
@@ -188,7 +839,8 @@
         "RPF-RETRY-003",
         "RPF-RETRY-005",
         "RPF-RETRY-006"
-      ]
+      ],
+      "compare": {}
     },
     {
       "id": "skipped",
@@ -222,12 +874,149 @@
       "covers": [
         "RPI-STATUS-002",
         "RPI-STATUS-003",
-        "RPI-ITEM-003"
+        "RPI-ITEM-003",
+        "RPI-STATUS-008"
       ],
       "facts": [
         "RPF-STATUS-003",
         "RPF-STATUS-004"
-      ]
+      ],
+      "compare": {
+        "launch.status": {
+          "requirement": "RPI-STATUS-008",
+          "level": "SHOULD"
+        }
+      }
+    },
+    {
+      "id": "timeout",
+      "title": "A test runs past its timeout",
+      "needs": [
+        "timeouts"
+      ],
+      "intent": "One test \"timeout\" logs \"showcase: waiting for the timeout\" at level info, then sleeps for 30 seconds under a timeout of 1 second that the framework enforces (set on the test, or on the run where the framework has only that). The framework stops the test; the reporter finishes it INTERRUPTED, not FAILED (RPI-STATUS-005). The framework's own timeout message is not compared.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "timeout suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "timeout",
+                "type": "STEP",
+                "status": "INTERRUPTED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: waiting for the timeout"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-STATUS-005"
+      ],
+      "facts": [
+        "RPF-STATUS-001",
+        "RPF-STATUS-003"
+      ],
+      "compare": {
+        "items.test.issue": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD"
+        },
+        "items.test.status": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
+        },
+        "launch.defects": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD"
+        },
+        "launch.executions": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD"
+        },
+        "launch.status": {
+          "requirement": "RPI-STATUS-005",
+          "level": "SHOULD",
+          "except": {
+            "values": [
+              "PASSED"
+            ],
+            "requirement": "RPI-STATUS-002",
+            "level": "MUST"
+          }
+        }
+      }
+    },
+    {
+      "id": "unicode",
+      "title": "Non-Latin names and messages",
+      "needs": [],
+      "intent": "One test named \"unicode café проверка 名前\" (separators and a leading \"test\" do not matter: TestUnicode_café_проверка_名前; names are compared in NFC, so a decomposed é matches) logs \"showcase: Привет, мир! 你好，世界, café\" at level info, then fails an assertion whose message is \"showcase: ожидалось 1, получено 2 — 期待 🚀\". The reporter sends names and messages unchanged; the error message, which has a character outside the Basic Multilingual Plane, must come back as sent.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "unicode suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "unicode café проверка 名前",
+                "type": "STEP",
+                "status": "FAILED",
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: Привет, мир! 你好，世界, café"
+                  },
+                  {
+                    "level": "error",
+                    "message": "showcase: ожидалось 1, получено 2 — 期待 🚀"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-ITEM-007"
+      ],
+      "facts": [
+        "RPF-STATUS-003",
+        "RPF-LIMIT-003"
+      ],
+      "compare": {
+        "items.test.logs": {
+          "requirement": "RPI-ITEM-007",
+          "level": "SHOULD"
+        },
+        "items.test.logs.error": {
+          "requirement": "RPI-ITEM-007",
+          "level": "SHOULD"
+        },
+        "items.test.missing": {
+          "requirement": "RPI-ITEM-007",
+          "level": "SHOULD"
+        }
+      }
     }
   ]
 }

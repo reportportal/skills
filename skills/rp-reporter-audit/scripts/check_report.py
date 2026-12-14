@@ -18,15 +18,21 @@ Checks:
   - fail/partial results have a consequence, not_applicable results a note, and
     `verified` confidence appears only with a dynamic method;
   - summary.counts and summary.must_score match the results.
+Warns (without failing) when CHECKOUT is a git checkout whose HEAD is not subject.commit, or
+whose cited files have uncommitted changes: the quotes were then checked against other lines than
+the audited commit's. Commit before auditing your own working copy, and edit nothing tracked
+until this check has run.
 With --render, writes the markdown report from the JSON, only when there is no error.
-Exits non-zero on any error. Needs Python 3.9+ and the jsonschema package.
+Exits non-zero on any error, never on a warning. Needs Python 3.9+ and the jsonschema package.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -175,6 +181,39 @@ def check(report: dict, repo: Path) -> list[str]:
     return errors
 
 
+def git(repo: Path, *args: str) -> str | None:
+    # Read-only and literal: no index rewrite (--no-optional-locks), no fsmonitor hook, paths taken as
+    # written, and no GIT_DIR / GIT_WORK_TREE from the caller pointing git at another repository.
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    cmd = ["git", "--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false", "-C", str(repo), *args]
+    try:
+        run = subprocess.run(cmd, capture_output=True, text=True, timeout=30, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return run.stdout.rstrip("\n") if run.returncode == 0 else None
+
+
+def commit_warnings(report: dict, repo: Path) -> list[str]:
+    """Does the checkout show the audited commit? Only for a checkout whose root is REPO; never an error."""
+    root = repo.resolve()
+    top = git(root, "rev-parse", "--show-toplevel")
+    if not top or Path(top).resolve() != root:
+        return ["--repo is not the root of a git checkout: the audited commit was not compared with it"]
+    out = []
+    head, commit = git(root, "rev-parse", "HEAD") or "", str(report.get("subject", {}).get("commit") or "")
+    if commit and not head.startswith(commit.lower()):
+        out.append(f"the checkout is at {head[:12] or 'no commit'}, the report audits {commit}: "
+                   f"the quotes were checked against other lines than the audited commit's")
+    cited = sorted({m.group("path") for r in report.get("results", []) for e in r.get("evidence", [])
+                    if e.get("kind") in ("code", "doc") and (m := LOC.match(e.get("location") or ""))})
+    dirty = git(root, "status", "--porcelain", "--", *cited) if cited else ""
+    if dirty is None:
+        out.append("git status failed: whether the cited files have uncommitted changes is unknown")
+    elif dirty:
+        out.append("cited files have uncommitted changes: " + ", ".join(line[3:] for line in dirty.splitlines()))
+    return out
+
+
 def cell(text: str) -> str:
     return norm(text).replace("|", "\\|")
 
@@ -263,8 +302,11 @@ def main() -> int:
         ap.error("--repo must name the checkout of the audited repository at the audited commit")
     report = json.loads(args.report.read_text(encoding="utf-8"))
     errors = check(report, args.repo)
+    warnings = commit_warnings(report, args.repo)
     for e in errors:
         print(f"error: {e}")
+    for w in warnings:
+        print(f"warning: {w}")
     if args.render and not errors:
         args.render.write_text(render(report), encoding="utf-8")
         print(f"wrote {args.render}")

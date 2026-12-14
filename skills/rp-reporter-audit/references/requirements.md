@@ -2,9 +2,9 @@
 
 # ReportPortal reporter requirements: index
 
-Catalog version: 0.6.0
+Catalog version: 0.8.1
 
-76 requirements: 30 MUST, 45 SHOULD, 1 MAY.
+79 requirements: 30 MUST, 48 SHOULD, 1 MAY.
 The full text of each area (statement, rationale, how to check, evidence, known divergences)
 is in requirements-<area>.md, for example requirements-cfg.md. Read the area files one
 at a time.
@@ -19,7 +19,8 @@ at a time.
 ## Capabilities
 
 A subject declares its capabilities. For an agent a capability is a property of the test
-framework. For a client library or CLI it is the tool's own: what its calls, commands and flags
+framework, or of an API the agent itself offers to the tests (a step helper: an agent that adds
+named steps to a framework without them has `nested-steps`). For a client library or CLI it is the tool's own: what its calls, commands and flags
 can report. A CLI command that replays the event stream of a framework (`go test -json`) also has
 the capabilities of that framework, as far as the stream shows them. A requirement whose
 capability the subject lacks is `not_applicable`, not failed.
@@ -60,6 +61,7 @@ capability the subject lacks is `not_applicable`, not failed.
 | RPI-ITEM-004 | SHOULD | uniform-convention | agent, cli | nested-steps | all | tree, static | Report sub-steps of a test as nested steps |
 | RPI-ITEM-005 | SHOULD → SHOULD | proposed | agent | hooks | all | tree, static | Report setup and teardown hooks with BEFORE_* and AFTER_* types |
 | RPI-ITEM-006 | SHOULD → SHOULD | proposed | agent, cli |  | all | tree | Report failures that stop tests from running as failed items |
+| RPI-ITEM-007 | SHOULD → MUST | proposed | client, cli, agent |  | all | tree, static | Send names and messages as UTF-8 without loss |
 | **ID** | | | | | | | **Test identity (codeRef, testCaseId, uniqueId, parameters)**: requirements-id.md |
 | RPI-ID-001 | SHOULD | uniform-convention | agent, cli |  | all | tree, static | Set codeRef to the location of the test in the code |
 | RPI-ID-002 | SHOULD | uniform-convention | agent, cli |  | all | tree, static | Keep testCaseId stable between runs and let the user override it |
@@ -73,6 +75,7 @@ capability the subject lacks is `not_applicable`, not failed.
 | RPI-STATUS-005 | SHOULD → SHOULD | proposed | agent, cli | timeouts | all | tree, static | Finish a test that timed out as INTERRUPTED |
 | RPI-STATUS-006 | SHOULD → SHOULD | proposed | client, cli |  | all | static | Refuse an unknown status given as text before sending it |
 | RPI-STATUS-007 | SHOULD → SHOULD | proposed | agent, cli |  | all | tree, static | By default treat tests that never ran like any other skip |
+| RPI-STATUS-008 | SHOULD → MUST | proposed | agent, cli |  | all | tree, wire, static | Finish the launch and containers without a status unless the user sets one |
 | **RETRY** | | | | | | | **Retries of a test inside one run**: requirements-retry.md |
 | RPI-RETRY-001 | MUST | uniform-convention | agent, cli | retries | all | tree, wire | Report each re-execution of a failed test as a retry of the same item |
 | RPI-RETRY-002 | MUST | server-enforced | client, cli, agent | retries | all | wire, static | Spell the link retryOf and point it at the latest attempt |
@@ -84,7 +87,7 @@ capability the subject lacks is `not_applicable`, not failed.
 | RPI-RERUN-003 | MAY → MAY | proposed | agent, cli |  | all | static | Rerun is an optional feature |
 | **ATTR** | | | | | | | **Attributes and system attributes**: requirements-attr.md |
 | RPI-ATTR-001 | MUST | server-enforced | agent, cli |  | all | wire, static | Send no attribute with an empty value |
-| RPI-ATTR-002 | MUST | uniform-convention | agent, cli |  | all | wire, tree | Add the system attribute agent with name and version to the launch |
+| RPI-ATTR-002 | MUST | uniform-convention | agent, cli |  | all | wire, static | Add the system attribute agent with name and version to the launch |
 | RPI-ATTR-003 | SHOULD → SHOULD | proposed | agent, cli |  | all | wire, tree | Add operating system and runtime as system attributes |
 | **LOG** | | | | | | | **Logs and attachments**: requirements-log.md |
 | RPI-LOG-001 | MUST | server-enforced | client, cli, agent |  | all | wire, static | Give every log a time and the launch UUID |
@@ -95,10 +98,11 @@ capability the subject lacks is `not_applicable`, not failed.
 | RPI-LOG-006 | SHOULD | uniform-convention | agent, cli |  | all | tree | Log the failure message and stack trace on the failed item |
 | RPI-LOG-007 | SHOULD → SHOULD | proposed | client |  | all | static | Offer all six built-in log levels |
 | RPI-LOG-008 | SHOULD → MUST | proposed | client |  | all | wire, static | Check the per-entry results of a multipart log response |
+| RPI-LOG-009 | SHOULD → MUST | proposed | client, cli, agent |  | all | wire, tree | Store attachments with the bytes and the file name the test attached |
 | **LIMIT** | | | | | | | **Server limits and sanitization**: requirements-limit.md |
-| RPI-LIMIT-001 | MUST | server-enforced | client, cli, agent |  | all | wire, static | Cut launch and item names to the server limit before sending |
+| RPI-LIMIT-001 | MUST | server-enforced | client, cli, agent |  | all | wire, static, tree | Cut launch and item names to the server limit before sending |
 | RPI-LIMIT-002 | SHOULD → MUST | proposed | client |  | all | static, wire | Count lengths in UTF-16 code units and never split a character |
-| RPI-LIMIT-003 | MUST | server-enforced | client, cli, agent |  | all | wire, static | Send at most 256 attributes per launch or item |
+| RPI-LIMIT-003 | MUST | server-enforced | client, cli, agent |  | all | wire, static, tree | Send at most 256 attributes per launch or item |
 | RPI-LIMIT-004 | SHOULD → SHOULD | proposed | client, cli, agent |  | all | wire, static | Cut attribute keys and values on the reporter side (128 by convention; the server cuts at 512) |
 | RPI-LIMIT-005 | SHOULD → SHOULD | proposed | client, cli, agent |  | all | wire, static | Cut descriptions to what the server keeps |
 | RPI-LIMIT-006 | SHOULD → SHOULD | proposed | client, cli, agent |  | all | static, tree | Shorten identifiers with a hash, never by plain truncation |

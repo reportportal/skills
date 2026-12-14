@@ -1,0 +1,57 @@
+id: interrupted
+title: The run is interrupted while a test is running
+needs: []
+intent: >-
+  Two tests run one after the other. "completed" logs "showcase: completed"
+  at level info and passes. "interrupted" logs "showcase: waiting to be
+  stopped" at level info and then sleeps for 60 seconds. The conformance
+  runner must know that the test is sleeping before it interrupts; a
+  recommended way is a "now sleeping" marker the test writes just before
+  the sleep (a marker file the runner names, or the line "showcase: now
+  sleeping" on standard output where the framework does not capture it).
+  Then the runner interrupts the run: it sends
+  SIGINT to the test process (CTRL_BREAK on Windows), or, for a reporter
+  that reads a result stream, kills the producer so that the stream ends.
+  Run the framework in its default interrupt mode: an option that changes
+  what a first interrupt does (unittest's -c/--catch lets the running test
+  finish and pass) tests that option, not the interrupt. The reporter finishes
+  the open items INTERRUPTED and then finishes the launch the normal way
+  (RPI-FIN-003), so that nothing stays in progress, and exits non-zero (not
+  compared).
+reference:
+  items:
+    - key: suite
+      name: interrupted suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: completed
+          name: completed
+          type: STEP
+          status: PASSED
+          logs:
+            - {level: info, message: "showcase: completed"}
+        - key: interrupted
+          name: interrupted
+          type: STEP
+          status: INTERRUPTED
+          logs:
+            - {level: info, message: "showcase: waiting to be stopped"}
+# What the tree can verify of RPI-FIN-003: the launch was finished and the
+# test that was running is INTERRUPTED. It cannot tell who closed that test:
+# finishing the launch closes open items as INTERRUPTED on the server
+# (RPF-LAUNCH-004; on 6.0.0 a launch finished with the test left open gave
+# this same tree: tests/fixtures/showcase-readback-6.0.0-left-open.json). The
+# exit code and the deadline are manual checks. A lost result of the test that
+# had completed, or a PASSED for the interrupted test or the launch, is a lost
+# or wrong result (RPI-STATUS-002), not a matter of the interrupt.
+compare:
+  launch.finished: RPI-FIN-003
+  launch.status: {requirement: RPI-FIN-003, except: [PASSED]}
+  launch.executions: RPI-FIN-003
+  launch.defects: RPI-FIN-003
+  items.interrupted.missing: RPI-FIN-003
+  items.interrupted.status: {requirement: RPI-FIN-003, except: [PASSED]}
+  items.interrupted.issue: RPI-FIN-003
+covers: [RPI-FIN-003, RPI-STATUS-002]
+facts: [RPF-LAUNCH-003, RPF-LAUNCH-004, RPF-STATUS-003]

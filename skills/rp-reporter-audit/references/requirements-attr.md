@@ -29,7 +29,7 @@ Every attribute sent MUST have a non-blank value: the reporter drops an attribut
 
 **Add the system attribute agent with name and version to the launch**
 
-**MUST** · uniform-convention · applies to agent, cli · server all · verify wire, tree
+**MUST** · uniform-convention · applies to agent, cli · server all · verify wire, static
 
 A reporter that starts a launch MUST add the attribute agent with the value <name>|<version>, marked system true. The name is the reporter's package or repository name.
 

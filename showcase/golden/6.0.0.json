@@ -1,5 +1,40 @@
 {
   "scenarios": {
+    "attachments": {
+      "items": {
+        "test": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "file": {
+                "contentType": "text/plain",
+                "name": "showcase.txt",
+                "sha256": "47fdcae4710c0a133c53078d7696c916594e4ff86bbfc6dbdd2cd8e3b69f723e",
+                "size": 19
+              },
+              "level": "info",
+              "message": "showcase: attachment"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
+      }
+    },
     "failed": {
       "items": {
         "test": {
@@ -33,6 +68,325 @@
           "total": 1
         },
         "status": "FAILED"
+      }
+    },
+    "hook-failure": {
+      "either": {
+        "failed": true,
+        "logs": [
+          {
+            "level": "error",
+            "message": "showcase: setup failed"
+          }
+        ]
+      },
+      "items": {
+        "hook": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "error",
+              "message": "showcase: setup failed"
+            }
+          ],
+          "status": "FAILED",
+          "type": "BEFORE_METHOD",
+          "visible": 1
+        },
+        "test": {
+          "attempts": [
+            "SKIPPED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [],
+          "status": "SKIPPED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 2
+        },
+        "executions": {
+          "skipped": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "interrupted": {
+      "items": {
+        "completed": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: completed"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        },
+        "interrupted": {
+          "attempts": [
+            "INTERRUPTED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: waiting to be stopped"
+            }
+          ],
+          "status": "INTERRUPTED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "failed": 1,
+          "passed": 1,
+          "total": 2
+        },
+        "status": "FAILED"
+      }
+    },
+    "long-names": {
+      "items": {
+        "test": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: long name"
+            }
+          ],
+          "nameLength": 1024,
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
+      }
+    },
+    "many-attributes": {
+      "items": {
+        "test": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: many attributes"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "attributes": {
+          "count": 254,
+          "longest": 128
+        },
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
+      }
+    },
+    "nested-steps": {
+      "items": {
+        "one": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": false,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: step one"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        },
+        "test": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: step one"
+            },
+            {
+              "level": "error",
+              "message": "showcase: step two failed"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        },
+        "two": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": false,
+          "issue": null,
+          "logs": [
+            {
+              "level": "error",
+              "message": "showcase: step two failed"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 1
+        },
+        "executions": {
+          "failed": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "panic": {
+      "items": {
+        "test": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: before the error"
+            },
+            {
+              "level": "error",
+              "message": "showcase: unexpected error"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 1
+        },
+        "executions": {
+          "failed": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "parametrized": {
+      "items": {
+        "alpha": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: parametrized"
+            }
+          ],
+          "parameters": [
+            {
+              "key": "word",
+              "value": "alpha"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        },
+        "beta": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: parametrized"
+            }
+          ],
+          "parameters": [
+            {
+              "key": "word",
+              "value": "beta"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 2,
+          "total": 2
+        },
+        "status": "PASSED"
       }
     },
     "passed": {
@@ -121,6 +475,70 @@
         },
         "executions": {
           "skipped": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "timeout": {
+      "items": {
+        "test": {
+          "attempts": [
+            "INTERRUPTED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: waiting for the timeout"
+            }
+          ],
+          "status": "INTERRUPTED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "failed": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "unicode": {
+      "items": {
+        "test": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: Привет, мир! 你好，世界, café"
+            },
+            {
+              "level": "error",
+              "message": "showcase: ожидалось 1, получено 2 — 期待 🚀"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 1
+        },
+        "executions": {
+          "failed": 1,
           "total": 1
         },
         "status": "FAILED"

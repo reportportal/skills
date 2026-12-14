@@ -8,7 +8,7 @@ Part of the ReportPortal reporter requirements; the index is requirements.md.
 
 **Cut launch and item names to the server limit before sending**
 
-**MUST** · server-enforced · applies to client, cli, agent · server all · verify wire, static
+**MUST** · server-enforced · applies to client, cli, agent · server all · verify wire, static, tree
 
 A launch name MUST be at most 256 characters and an item name at most 1024. A longer name MUST be shortened before the request is sent: a CLI or agent applies the cut, a client library applies it or offers it as a function the caller uses. Marking the cut with a trailing '...' inside the limit is recommended; it is recorded, not judged.
 
@@ -54,7 +54,7 @@ Limits SHOULD be measured the way the server measures them, in UTF-16 code units
 
 **Send at most 256 attributes per launch or item**
 
-**MUST** · server-enforced · applies to client, cli, agent · server all · verify wire, static
+**MUST** · server-enforced · applies to client, cli, agent · server all · verify wire, static, tree
 
 A start or finish request MUST NOT carry more than 256 attributes. A CLI or agent keeps the first 256 and drops the rest; a client library does the same or offers it as a function.
 

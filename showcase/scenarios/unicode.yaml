@@ -1,0 +1,32 @@
+id: unicode
+title: Non-Latin names and messages
+needs: []
+intent: >-
+  One test named "unicode café проверка 名前" (separators and a leading
+  "test" do not matter: TestUnicode_café_проверка_名前; names are compared
+  in NFC, so a decomposed é matches) logs "showcase: Привет, мир! 你好，世界,
+  café" at level info, then fails an assertion
+  whose message is "showcase: ожидалось 1, получено 2 — 期待 🚀". The
+  reporter sends names and messages unchanged; the error message, which
+  has a character outside the Basic Multilingual Plane, must come back as
+  sent.
+reference:
+  items:
+    - key: suite
+      name: unicode suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: unicode café проверка 名前
+          type: STEP
+          status: FAILED
+          logs:
+            - {level: info, message: "showcase: Привет, мир! 你好，世界, café"}
+            - {level: error, message: "showcase: ожидалось 1, получено 2 — 期待 🚀"}
+covers: [RPI-ITEM-007]
+facts: [RPF-STATUS-003, RPF-LIMIT-003]
+compare:
+  items.test.missing: RPI-ITEM-007
+  items.test.logs.error: RPI-ITEM-007
+  items.test.logs: RPI-ITEM-007

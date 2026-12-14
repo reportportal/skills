@@ -1,0 +1,60 @@
+id: nested-steps
+title: A test with two nested steps, the second one fails
+needs: [nested-steps]
+intent: >-
+  One test "nested steps" runs two named steps inside it. Step "step one"
+  logs "showcase: step one" at level info and passes; step "step two" fails
+  with the message "showcase: step two failed", which fails the test. The
+  reporter reports each step as a child item of the test with hasStats false
+  (RPI-ITEM-004), so that only the test is counted in the statistics, and
+  the failure message as a log of level error.
+reference:
+  items:
+    - key: suite
+      name: nested suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: nested steps
+          type: STEP
+          status: FAILED
+          children:
+            - key: one
+              name: step one
+              type: STEP
+              hasStats: false
+              status: PASSED
+              logs:
+                - {level: info, message: "showcase: step one"}
+            - key: two
+              name: step two
+              type: STEP
+              hasStats: false
+              status: FAILED
+              logs:
+                - {level: error, message: "showcase: step two failed"}
+# RPI-ITEM-004 asks for child items with hasStats false: judged are the steps'
+# presence and hasStats, and the counters, which count steps sent as ordinary
+# STEP items as tests of their own. The steps' other fields are recorded. The
+# failure message is judged on the test, which sees its steps' logs.
+compare:
+  launch.executions: RPI-ITEM-004
+  launch.defects: RPI-ITEM-004
+  items.one.missing: RPI-ITEM-004
+  items.one.hasStats: RPI-ITEM-004
+  items.one.visible: null
+  items.one.attempts: null
+  items.one.status: null
+  items.one.type: null
+  items.one.issue: null
+  items.two.missing: RPI-ITEM-004
+  items.two.hasStats: RPI-ITEM-004
+  items.two.visible: null
+  items.two.attempts: null
+  items.two.status: null
+  items.two.type: null
+  items.two.issue: null
+  items.two.logs.error: null
+covers: [RPI-ITEM-004, RPI-STATUS-002, RPI-LOG-006]
+facts: [RPF-ITEM-005, RPF-ITEM-006, RPF-ITEM-007, RPF-STATUS-003]

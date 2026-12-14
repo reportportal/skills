@@ -2,7 +2,17 @@
 
 ## Unreleased
 
+### Changed
+- Catalog 0.8.1: RPI-HTTP-004 no longer calls a replayed start "recognised": it cannot create a second entity (RPF-HTTP-004) but its answer is an error when the first copy was stored. RPI-STATUS-008 exempts container items that stand for an outcome of their own (a BEFORE_SUITE/AFTER_SUITE hook item, a unit that could not run): they are finished with that outcome, with or without children, because the server computes only from the children (RPF-STATUS-005) and RPI-ITEM-005 asks to keep a failed hook visible.
+
+- Catalog 0.8.1 also counts an API an agent offers to tests (a step helper) toward its capabilities. Showcase 0.2.1: the interrupted scenario asks for the framework's default interrupt mode and a "now sleeping" marker; hook-failure says a FAILED guarded test is fine; a manifest's `provides` counts the reporter's own API; `check_showcase.py` lists the informational values (name length, stored file, kept attributes) under `reported`, also for a matching scenario.
+
+- `rp-reporter-audit`: reports go to `rp-audit/` outside the audited repository by default (no clash with a reporter's `conformance/` showcase tests); `check_report.py` warns when the checkout is not at the audited commit or cited files are modified; how to cite a showcase report, how to name a local repository, and that an in-process launcher is part of the agent; jsonschema named in `compatibility`.
+
 ### Added
+- `rp-reporter-build` is a full workflow skill: scope, framework recon, a plan shown before any code, recipes per catalog area with request shapes, common mistakes and how to verify, a fake-server test guide, the showcase on a sandbox, and the audit as the last step; `evals/rp-reporter-build.md`.
+- Catalog 0.7.0 and 0.8.0: RPI-STATUS-008 (finish the launch and containers without status), RPI-LOG-009 (attachments stored unchanged), RPI-ITEM-007 (names and messages without loss), all proposed; fact RPF-STATUS-005 (how the server computes a status); RPI-LIMIT-001/003 now checked in the tree, RPI-ATTR-002 no longer.
+- Showcase 0.2.0: ten more scenarios (parametrized, nested-steps, hook-failure, timeout, panic, interrupted, long-names, many-attributes, attachments, unicode) with expected trees for service-api 6.0.0, per-scenario requirement rules, recorded read-backs replayed in the tests.
 - Showcase 0.1.0 (`showcase/`): four scenarios (passed, failed, skipped, retry-then-pass) with expected trees for service-api 6.0.0, 5.15.7 and 5.14.0, captured by a reference driver (`scripts/capture_showcase.py`) and re-checked in the live-probes workflow; `rp-reporter-build` gets the scenarios, the manifest format for a reporter's `conformance/` tests and `scripts/check_showcase.py`, which compares a reporter's launches with the expected trees and names the requirement behind every difference.
 - Live probes in CI: `.github/workflows/live-probes.yml` starts the official `docker-compose.yml` of 26.1, 26.0.9 and 25.1 (profile core) on the runner, runs the probes and compares them with `facts/probes/<service-api>.json`; 22 facts are now observed live on 6.0.0, 5.15.7 and, where their range includes it, 5.14.0.
 - Facts watch: a weekly workflow that refreshes the release table, lists new service-api, product and client releases, and names the facts whose evidence files changed, in one pull request for a maintainer (`scripts/watch_facts.py`, `facts/watch.yaml`).

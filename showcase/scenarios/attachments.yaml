@@ -1,0 +1,29 @@
+id: attachments
+title: A test attaches a file to a log
+needs: [attachments]
+intent: >-
+  One test "attachment" attaches a text file named "showcase.txt", whose
+  content is exactly the 19 bytes "showcase attachment" (UTF-8, no line
+  break), to a log "showcase: attachment" of level info, and passes. The
+  reporter sends it as a multipart log (RPI-LOG-004). The check downloads
+  the stored file: its content type, size and sha256 are reported, not
+  judged, because RPI-LOG-004 is checked on the wire.
+reference:
+  items:
+    - key: suite
+      name: attachments suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: attachment
+          type: STEP
+          status: PASSED
+          logs:
+            - level: info
+              message: "showcase: attachment"
+              file: {name: showcase.txt, content: "showcase attachment"}
+covers: [RPI-LOG-009]
+facts: [RPF-LOG-005, RPF-LOG-006, RPF-LOG-007]
+compare:
+  item.logs.file: RPI-LOG-009

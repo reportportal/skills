@@ -1,0 +1,46 @@
+id: parametrized
+title: A parametrized test runs once per argument
+needs: [parameters]
+intent: >-
+  One test takes the argument word and runs twice, with "alpha" and with
+  "beta"; each instance logs "showcase: parametrized" at level info and
+  passes. The reporter reports each instance as its own item with its
+  argument in parameters (key: the argument name, or its position when the
+  framework has none; value: "alpha" or "beta"). Name the test
+  "parametrized": an instance is found by its parameter values (more
+  parameters, such as an index, and quotes around a value are fine), else by
+  a name that starts with the test name and carries the value
+  (TestParametrized/alpha, test_parametrized[alpha]), else by its order
+  among the items with the test's name.
+reference:
+  items:
+    - key: suite
+      name: parametrized suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: alpha
+          name: parametrized
+          type: STEP
+          status: PASSED
+          parameters:
+            - {key: word, value: alpha}
+          logs:
+            - {level: info, message: "showcase: parametrized"}
+        - key: beta
+          name: parametrized
+          type: STEP
+          status: PASSED
+          parameters:
+            - {key: word, value: beta}
+          logs:
+            - {level: info, message: "showcase: parametrized"}
+# An instance that cannot be told apart (no parameters, no value in its name),
+# also one run reported as one item, is a failure of RPI-ID-004, not a lost
+# result.
+compare:
+  launch.executions: RPI-ID-004
+  items.alpha.missing: RPI-ID-004
+  items.beta.missing: RPI-ID-004
+covers: [RPI-ID-004, RPI-STATUS-002]
+facts: [RPF-ID-002, RPF-ID-001]

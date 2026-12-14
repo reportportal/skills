@@ -35,11 +35,18 @@ ASSETS = SKILL / "assets" / "showcase"
 NEEDS = {"retries", "parameters", "nested-steps", "hooks", "parallel", "timeouts", "attachments",
          "item-attributes"}
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-ITEM_FIELDS = {"key", "name", "type", "wrapper", "status", "attempts", "logs", "children"}
+ITEM_FIELDS = {"key", "name", "type", "wrapper", "status", "attempts", "logs", "children", "hasStats", "parameters",
+               "length"}
+LOG_FIELDS = {"level", "message", "file"}
 STATUSES = {"PASSED", "FAILED", "SKIPPED", "INTERRUPTED", "STOPPED", "CANCELLED", "INFO", "WARN"}
-COMPARED = {"launch.finished", "launch.count", "launch.status", "launch.executions", "launch.defects",
-            "item.missing", "item.visible", "item.attempts", "item.status", "item.issue", "item.type",
-            "item.hasStats", "item.logs.error", "item.logs"}
+TYPES = {"SUITE", "STORY", "TEST", "SCENARIO", "STEP", "BEFORE_CLASS", "BEFORE_GROUPS", "BEFORE_METHOD",
+         "BEFORE_SUITE", "BEFORE_TEST", "AFTER_CLASS", "AFTER_GROUPS", "AFTER_METHOD", "AFTER_SUITE", "AFTER_TEST"}
+LAUNCH_FIELDS = {"missing", "finished", "count", "status", "executions", "defects", "attributes"}
+ITEM_COMPARED = {"missing", "visible", "attempts", "status", "issue", "type", "hasStats", "nameLength",
+                 "parameters", "parameters.keys", "logs.error", "logs", "logs.file"}
+COMPARED = {f"launch.{f}" for f in LAUNCH_FIELDS} | {f"item.{f}" for f in ITEM_COMPARED} \
+    | {"either.failed", "either.logs.error"}
+NAME_LIMIT = 1024  # RPF-LIMIT-002
 
 
 def load_yaml_list(directory: Path) -> list[dict]:
@@ -58,6 +65,58 @@ def facts() -> dict[str, dict]:
     return {f["id"]: f for f in load_yaml_list(ROOT / "facts" / "server")}
 
 
+def resolve(field: str, rid, reqs: dict[str, dict], where: str, errors: list[str]) -> dict | None:
+    """A compared field's rule: a requirement that a tree can verify, or null for information only."""
+    if rid is None:  # informational: reported, never fails
+        return {"requirement": None, "level": "INFO"}
+    req = reqs.get(rid)
+    if req is None or req.get("status") == "retired":
+        errors.append(f"{where}: {field}: unknown or retired requirement {rid}")
+        return None
+    if "tree" not in (req.get("verify") or []):
+        errors.append(f"{where}: {field}: {rid} is not verified by tree (its verify is {req.get('verify')}); "
+                      "map the field to null")
+        return None
+    return {"requirement": rid, "level": req["level"]}
+
+
+def scenario_compare(sid: str, src, keys: set[str], reqs: dict[str, dict], errors: list[str],
+                     policy: dict | None = None) -> dict:
+    """A scenario's own rules: launch.<field>, item.<field> (all its items) or items.<key>.<field>.
+
+    A rule is a requirement, null, or {requirement: <id or null>, except: [<observed values>]}: for
+    those observed values (PASSED, say) the rule of compare.yaml applies instead.
+    """
+    out = {}
+    if not isinstance(src, dict):
+        errors.append(f"{sid}: compare must be a mapping")
+        return out
+    for path, rid in sorted(src.items()):
+        parts = str(path).split(".", 2)
+        if path in COMPARED:
+            pass
+        elif len(parts) == 3 and parts[0] == "items" and parts[1] in keys and f"item.{parts[2]}" in COMPARED:
+            pass
+        else:
+            errors.append(f"{sid}: compare: unknown field {path} (launch.<field>, item.<field> or "
+                          "items.<key>.<field> of a compared item)")
+            continue
+        exceptions = None
+        if isinstance(rid, dict):
+            if set(rid) != {"requirement", "except"} or not isinstance(rid["except"], list) or not rid["except"]:
+                errors.append(f"{sid}: compare: {path}: a mapping rule is {{requirement, except: [values]}}")
+                continue
+            rid, exceptions = rid["requirement"], rid["except"]
+        rule = resolve(path, rid, reqs, f"{sid}: compare", errors)
+        if rule and exceptions:
+            general = path if path in COMPARED else f"item.{parts[2]}"
+            rule["except"] = {"values": exceptions, **((policy or {}).get(general)
+                                                       or {"requirement": None, "level": "INFO"})}
+        if rule:
+            out[path] = rule
+    return out
+
+
 def check_items(sid: str, items: list, errors: list[str], keys: set[str], depth: int = 0) -> None:
     for item in items:
         where = f"{sid}: item {item.get('key')!r}"
@@ -67,6 +126,17 @@ def check_items(sid: str, items: list, errors: list[str], keys: set[str], depth:
         for field in ("key", "name", "type"):
             if not item.get(field):
                 errors.append(f"{where}: missing {field}")
+        if item.get("type") and item["type"] not in TYPES:
+            errors.append(f"{where}: unknown type {item['type']}")
+        if "hasStats" in item and item["hasStats"] is not False:
+            errors.append(f"{where}: hasStats is only given as false (a nested step)")
+        params = item.get("parameters")
+        if params is not None and (not isinstance(params, list) or not params or any(
+                not isinstance(p, dict) or set(p) != {"key", "value"} or not str(p["key"]).strip()
+                or p["value"] is None for p in params)):
+            errors.append(f"{where}: parameters is a list of {{key, value}} with a key and a value (RPF-ID-002)")
+        if "length" in item and (not isinstance(item["length"], int) or item["length"] <= NAME_LIMIT):
+            errors.append(f"{where}: length is a number of characters above the item name limit {NAME_LIMIT}")
         if item.get("key") in keys:
             errors.append(f"{where}: duplicate key")
         keys.add(item.get("key"))
@@ -82,9 +152,24 @@ def check_items(sid: str, items: list, errors: list[str], keys: set[str], depth:
             if item.get("attempts") and depth == 0:
                 errors.append(f"{where}: attempts need a parent (RPI-RETRY-004)")
         for log in item.get("logs") or []:
-            if set(log) != {"level", "message"}:
-                errors.append(f"{where}: a log has exactly level and message")
+            if not {"level", "message"} <= set(log) <= LOG_FIELDS:
+                errors.append(f"{where}: a log has level and message, and may have file")
+            file = log.get("file")
+            if file is not None and (not isinstance(file, dict) or set(file) != {"name", "content"}
+                                     or not all(isinstance(file[k], str) and file[k] for k in file)):
+                errors.append(f"{where}: a log file has a name and a text content")
         check_items(sid, item.get("children") or [], errors, keys, depth + 1)
+
+
+def checker_keyed(items: list) -> list[dict]:
+    """The compared items of a reference, the same walk as check_showcase.keyed (wrappers skipped)."""
+    out = []
+    for item in items:
+        if isinstance(item, dict):
+            if not item.get("wrapper"):
+                out.append(item)
+            out += checker_keyed(item.get("children") or [])
+    return out
 
 
 def build(errors: list[str]) -> tuple[dict, dict[str, dict]]:
@@ -97,14 +182,9 @@ def build(errors: list[str]) -> tuple[dict, dict[str, dict]]:
     for field, rid in sorted(policy_src.items()):
         if field not in COMPARED:
             errors.append(f"compare.yaml: unknown field {field}")
-        if rid is None:  # informational: reported, never fails
-            policy[field] = {"requirement": None, "level": "INFO"}
-            continue
-        req = reqs.get(rid)
-        if req is None or req.get("status") == "retired":
-            errors.append(f"compare.yaml: {field}: unknown or retired requirement {rid}")
-            continue
-        policy[field] = {"requirement": rid, "level": req["level"]}
+        rule = resolve(field, rid, reqs, "compare.yaml", errors)
+        if rule:
+            policy[field] = rule
     for field in sorted(COMPARED - set(policy_src)):
         errors.append(f"compare.yaml: no requirement for {field}")
 
@@ -114,9 +194,30 @@ def build(errors: list[str]) -> tuple[dict, dict[str, dict]]:
         sid = s.get("id")
         if sid != path.stem or not ID.match(str(sid)):
             errors.append(f"{path.name}: id must be the file name in kebab-case")
-        for field in ("title", "intent", "reference", "covers"):
+        for field in ("title", "intent", "reference"):
             if not s.get(field):
                 errors.append(f"{sid}: missing {field}")
+        if not isinstance(s.get("covers"), list):  # [] for a scenario that judges no requirement yet
+            errors.append(f"{sid}: covers is a list of requirements (may be empty)")
+        extra = set(s) - {"id", "title", "needs", "intent", "reference", "covers", "facts", "compare"}
+        if extra:
+            errors.append(f"{sid}: unknown field(s) {sorted(extra)}")
+        reference = s.get("reference") or {}
+        if set(reference) - {"items", "launch", "either"}:
+            errors.append(f"{sid}: reference has items and may have launch and either")
+        launch = reference.get("launch")
+        if launch is not None:
+            attrs = (launch or {}).get("attributes") if isinstance(launch, dict) else None
+            if set(launch or {}) != {"attributes"} or not isinstance(attrs, dict) or set(attrs) != {"count", "long"} \
+                    or not all(isinstance(v, int) and v > 0 for v in attrs.values()):
+                errors.append(f"{sid}: reference.launch is {{attributes: {{count: <n>, long: <characters>}}}}")
+        items = reference.get("items") or []
+        keys = {i.get("key") for i in checker_keyed(items)}
+        either = reference.get("either")
+        if either is not None and (not isinstance(either, list) or len(either) < 2 or set(either) - keys):
+            errors.append(f"{sid}: reference.either lists two or more keys of compared items")
+        own = scenario_compare(sid, s.get("compare") or {}, keys, reqs, errors, policy)
+        checked = {r.get("requirement") for r in {**policy, **own}.values()}
         for need in s.get("needs") or []:
             if need not in NEEDS:
                 errors.append(f"{sid}: unknown need {need!r} (known: {', '.join(sorted(NEEDS))})")
@@ -126,14 +227,14 @@ def build(errors: list[str]) -> tuple[dict, dict[str, dict]]:
                 errors.append(f"{sid}: unknown or retired requirement {rid}")
             elif "tree" not in (req.get("verify") or []):
                 errors.append(f"{sid}: {rid} is not verified by tree (its verify is {req.get('verify')})")
-            elif rid not in {r.get("requirement") for r in policy.values()}:
-                errors.append(f"{sid}: no compared field checks {rid} (see compare.yaml)")
+            elif rid not in checked:
+                errors.append(f"{sid}: no compared field checks {rid} (see compare.yaml and the scenario's compare)")
         for fid in s.get("facts") or []:
             if fid not in known_facts:
                 errors.append(f"{sid}: unknown fact {fid}")
-        items = (s.get("reference") or {}).get("items") or []
         check_items(sid, items, errors, set())
-        scenarios.append({k: s.get(k) for k in ("id", "title", "needs", "intent", "reference", "covers", "facts")})
+        scenarios.append({**{k: s.get(k) for k in ("id", "title", "needs", "intent", "reference", "covers", "facts")},
+                          "compare": own})
     spec = {"version": version, "policy": policy, "scenarios": scenarios}
 
     goldens: dict[str, dict] = {}
@@ -162,10 +263,14 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
         + (", ".join(sorted(f"`{n[:-5]}`" for n in goldens)) or "none yet") + ".",
         "",
         "Write each test from its intent. Use the names and messages exactly as given: the check matches",
-        "item names without regard to case, spaces, underscores and a leading `test`, and log messages by",
-        "substring, so `TestRetryThenPass` and `test_retry_then_pass` both match `retry then pass`.",
+        "item names in NFC without regard to case, spaces, underscores and a leading `test`, and log",
+        "messages by substring, so `TestRetryThenPass` and `test_retry_then_pass` both match `retry then pass`.",
         "Containers above the test (suite, file, class) are free, also when one has the test's name; only",
-        "the test items are compared, with the logs of their nested steps.",
+        "the test items are compared, with the logs of their nested steps. A hook is found by its",
+        "BEFORE_*/AFTER_* type and status (a passing hook of another type is not the failed one), an",
+        "instance of a parametrized test by its parameter values (else by its name followed by the value,",
+        "else by its order), a cut long name by the test name followed by at least 64 of its `x` (a framework",
+        "prefix before it and a marker of up to 16 letters or digits after it are fine).",
         "",
         "| Scenario | Needs | Intent | Covers |",
         "|---|---|---|---|",
@@ -173,7 +278,7 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
     for s in spec["scenarios"]:
         intent = " ".join(str(s["intent"]).split()).replace("|", "\\|")
         needs = ", ".join(s.get("needs") or []) or "-"
-        lines.append(f"| `{s['id']}` | {needs} | {intent} | {', '.join(s['covers'])} |")
+        lines.append(f"| `{s['id']}` | {needs} | {intent} | {', '.join(s['covers']) or '- (informational)'} |")
     lines += [
         "",
         "## What is compared",
@@ -183,13 +288,32 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
     ]
     for field, rule in spec["policy"].items():
         lines.append(f"| `{field}` | {rule['requirement'] or '-'} | {rule['level']} |")
+    own = [(s["id"], path, rule) for s in spec["scenarios"] for path, rule in (s.get("compare") or {}).items()]
+    if own:
+        lines += [
+            "",
+            "Where a scenario checks a field for another requirement, or only reports it because the catalog",
+            "leaves the outcome open, its own rule wins (`items.<key>.<field>` for one item):",
+            "",
+            "| Scenario | Field | Requirement | Level |",
+            "|---|---|---|---|",
+        ]
+        for sid, path, rule in own:
+            level = rule["level"]
+            if rule.get("except"):
+                ex = rule["except"]
+                level += f"; observed {', '.join(ex['values'])}: {ex['requirement'] or '-'} {ex['level']}"
+            lines.append(f"| `{sid}` | `{path}` | {rule['requirement'] or '-'} | {level} |")
     lines += [
         "",
         "`INFO` differences are reported and never fail. A requirement counts as passed only through a",
         "compared field; the others a scenario covers need the audit's static or wire checks.",
         "",
         "Not compared: IDs, UUIDs, times, paths, codeRef/testCaseId/uniqueId values, the order of siblings,",
-        "logs beyond the expected ones.",
+        "logs beyond the expected ones. Parameters, name lengths, attachments and launch attributes are",
+        "compared only in the scenarios that ask for them. The values such a scenario reports for information",
+        "(the stored name length, the stored file, the kept launch attributes) are in the scenario's `reported`",
+        "entry of the check report, also when it matches.",
         "",
         "## The manifest of a reporter",
         "",
@@ -205,7 +329,8 @@ def markdown(spec: dict, goldens: dict[str, dict]) -> str:
         "}",
         "```",
         "",
-        "`provides` lists what the framework can do, from: " + ", ".join(f"`{n}`" for n in sorted(NEEDS)) + ".",
+        "`provides` lists what the framework can do, counting an API the reporter itself offers to the tests",
+        "(a step or attach helper of an agent), from: " + ", ".join(f"`{n}`" for n in sorted(NEEDS)) + ".",
         "A scenario that needs something not provided, or is listed in `skip` with a reason, is reported",
         "`not_applicable`; every other scenario must have its launch. Pass the manifest with `--manifest`.",
         "",

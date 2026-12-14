@@ -1,6 +1,6 @@
 # Requirement catalog schema
 
-Catalog version: see `VERSION` (0.6.0, draft); bump it with every change to the requirements. v0.2 and v0.3 apply the feedback of two rounds of calibration
+Catalog version: see `VERSION` (0.8.1, draft); bump it with every change to the requirements. v0.2 and v0.3 apply the feedback of two rounds of calibration
 audits (goRP as client + CLI, agent-go-ginkgo as agent + wrapper CLI).
 
 The catalog is the single source of truth for what a ReportPortal reporter
@@ -119,7 +119,8 @@ One YAML file per area in `catalog/requirements/<area>.yaml`, each a list of ent
 ## Capabilities
 
 A subject declares its capabilities. For an agent a capability is a property of the test
-framework. For a client library or CLI it is the tool's own: what its calls, commands and flags
+framework, or of an API the agent itself offers to the tests (a step helper: an agent that adds
+named steps to a framework without them has `nested-steps`). For a client library or CLI it is the tool's own: what its calls, commands and flags
 can report. A CLI command that replays the event stream of a framework (`go test -json`) also has
 the capabilities of that framework, as far as the stream shows them. A requirement whose
 capability the subject lacks is `not_applicable`, not failed.

@@ -1,0 +1,34 @@
+id: many-attributes
+title: A launch with more attributes than the server accepts
+needs: []
+intent: >-
+  The run is started with 300 launch attributes, given the way the reporter
+  takes launch attributes from its user (settings, command line):
+  showcase-1 ... showcase-300 with the value value-<n>, except showcase-1,
+  whose value is 600 times the letter x. One test "many attributes" logs
+  "showcase: many attributes" at level info and passes. The server refuses
+  a request with more than 256 attributes (RPF-LIMIT-004), so the reporter
+  keeps at most 256 (RPI-LIMIT-003) and shortens long values (RPI-LIMIT-004:
+  128 by convention; the server cuts at 512, RPF-LIMIT-005). How many of
+  these attributes are kept depends on the reporter's own system attributes
+  and the longest value on its cut: the check reports, for information, when
+  they are out of the server's bounds (1 to 256 kept, values up to 512) and
+  when the server refused the launch.
+reference:
+  launch:
+    attributes: {count: 300, long: 600}
+  items:
+    - key: suite
+      name: many attributes suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: many attributes
+          type: STEP
+          status: PASSED
+          logs:
+            - {level: info, message: "showcase: many attributes"}
+covers: [RPI-LIMIT-003]
+compare:
+  launch.missing: RPI-LIMIT-003

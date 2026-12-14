@@ -155,3 +155,23 @@ A reporter that sends multipart log requests SHOULD read the per-entry results o
 - `other reporters` (unverified): Whether client-java, client-Python, client-javascript and agent-go-ginkgo (which sends its own multipart requests) read the per-entry results was not checked.
 
 *Server facts* (facts.md): RPF-LOG-005 Multipart log batch: json_request_part holds a JSON array; files are matched by file name; RPF-LOG-007 An entry whose file is missing is not saved; the batch still answers 201; RPF-ASYNC-008 /api/v1 saves a log after answering
+
+## RPI-LOG-009
+
+**Store attachments with the bytes and the file name the test attached**
+
+**SHOULD** (target MUST) · proposed · applies to client, cli, agent · server all · verify wire, tree
+
+An attachment SHOULD reach the server with the bytes the test attached and under its file name: the stored file has the same size and sha256 as the original, and its file name equals the file.name of the log entry.
+
+*Why:* The server saves the bytes of a file part as they arrive and matches parts to entries by file name (RPF-LOG-005, RPF-LOG-007); it detects the content type from the bytes. A reporter that re-encodes a file (text mode, a charset conversion, a truncated stream) or renames it stores a different file without any error. A reporter that sends no attachments has nothing to judge here. Added in catalog 0.8.0 for the showcase scenario attachments, which downloads the stored file.
+
+*How to check:* Tree: run the showcase scenario attachments and compare the stored file's size and sha256 with the attached one. Static: read how the file is read (binary, whole) and how the part's file name is set. Pass: same bytes and name. Fail: the content or the name changes on the way.
+
+*Evidence:* [facts RPF-LOG-005, RPF-LOG-007 (service-api LogController multipart handling)](https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/controller/LogController.java)
+
+*Known divergences:*
+
+- `all reporters` (unverified): Not checked yet; the showcase scenario attachments is the first check.
+
+*Server facts* (facts.md): RPF-LOG-005 Multipart log batch: json_request_part holds a JSON array; files are matched by file name; RPF-LOG-007 An entry whose file is missing is not saved; the batch still answers 201

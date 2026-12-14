@@ -1,0 +1,25 @@
+id: panic
+title: A test fails with an unexpected error
+needs: []
+intent: >-
+  One test "panic" logs "showcase: before the error" at level info, then
+  raises an error that is not an assertion failure (a panic in Go, an
+  uncaught exception elsewhere) with the message "showcase: unexpected
+  error". The reporter finishes the test FAILED and sends the error message
+  with its stack trace as a log of level error on the test.
+reference:
+  items:
+    - key: suite
+      name: panic suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: panic
+          type: STEP
+          status: FAILED
+          logs:
+            - {level: info, message: "showcase: before the error"}
+            - {level: error, message: "showcase: unexpected error"}
+covers: [RPI-STATUS-002, RPI-LOG-006, RPI-LAUNCH-002]
+facts: [RPF-STATUS-003, RPF-ITEM-005, RPF-ITEM-006]
