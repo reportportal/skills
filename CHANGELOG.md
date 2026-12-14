@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- Catalog 0.8.1: RPI-STATUS-008 asks for no status only on containers with children; a childless suite hook or unit (a failed BEFORE_SUITE, a unit that could not run) is finished with its own outcome, which the server could not compute (RPF-STATUS-005) and RPI-ITEM-005 asks to keep visible.
+- Catalog 0.8.1: RPI-HTTP-004 no longer calls a replayed start "recognised": it cannot create a second entity (RPF-HTTP-004) but its answer is an error when the first copy was stored. RPI-STATUS-008 asks for no status only on containers with children; a childless suite hook or unit (a failed BEFORE_SUITE, a unit that could not run) is finished with its own outcome, which the server could not compute (RPF-STATUS-005) and RPI-ITEM-005 asks to keep visible.
 
 ### Added
 - `rp-reporter-build` is a full workflow skill: scope, framework recon, a plan shown before any code, recipes per catalog area with request shapes, common mistakes and how to verify, a fake-server test guide, the showcase on a sandbox, and the audit as the last step; `evals/rp-reporter-build.md`.
