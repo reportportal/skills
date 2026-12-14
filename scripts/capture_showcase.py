@@ -15,14 +15,16 @@ tree is what the server made of them (statuses, statistics, issues, retries,
 log levels).
 
 Without --write the result is compared with showcase/golden/<service-api>.json
-(exit 0 same, 1 different, 2 no golden yet). With --write it is stored there
-after review; run scripts/render_showcase.py afterwards.
+(exit 0 same, 1 different, 2 no golden yet or a scenario it does not have yet).
+With --write it is stored there after review (a partial capture keeps the other
+scenarios); run scripts/render_showcase.py afterwards. --record stores the raw
+read-backs (the fields the checker uses) for unit tests.
 
 The driver writes into RP_PROJECT, so it needs --sandbox (or
 RP_SHOWCASE_SANDBOX=1). At the end it deletes this run's launches and every
 other launch named "skills-showcase-*" (--keep leaves this run's launches).
-Exit codes: 0 same, 1 different or a scenario failed to run, 2 no golden yet,
-3 cleanup failed.
+Exit codes: 0 same, 1 different or a scenario failed to run, 2 no golden yet
+(or scenarios without an expected tree), 3 cleanup failed.
 """
 
 from __future__ import annotations
@@ -38,6 +40,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "showcase" / "golden"
+NAME_LIMIT = 1024  # RPF-LIMIT-002, RPI-LIMIT-001
+ATTRIBUTES_LIMIT = 256  # RPF-LIMIT-004, RPI-LIMIT-003
+ATTRIBUTE_LENGTH = 128  # RPI-LIMIT-004 (the reporters' convention; the server cuts at 512)
 _spec = importlib.util.spec_from_file_location(
     "check_showcase", ROOT / "skills" / "rp-reporter-build" / "scripts" / "check_showcase.py")
 cs = importlib.util.module_from_spec(_spec)
@@ -60,6 +65,36 @@ class Clock:
         return self.t.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+def cut(text: str, limit: int, mark: str = "...") -> str:
+    """Shorten to `limit` UTF-16 code units with a trailing mark, never splitting a character (RPI-LIMIT-002)."""
+    if cs.utf16_len(text) <= limit:
+        return text
+    out, size = [], 0
+    for ch in text:
+        width = 2 if ord(ch) > 0xFFFF else 1
+        if size + width > limit - len(mark):
+            break
+        out.append(ch)
+        size += width
+    return "".join(out) + mark
+
+
+def launch_attributes(scenario: dict) -> list[dict]:
+    """What the driver sends: its system attribute agent first, so a cut cannot drop it (RPI-ATTR-002), the
+    showcase attribute, then the scenario's generated attributes showcase-1 ... showcase-<count> with the
+    value value-<n> (showcase-1 has <long> x instead); values cut to 128 (RPI-LIMIT-004), at most 256 in all
+    (RPI-LIMIT-003, the first ones kept)."""
+    version = (ROOT / "showcase" / "VERSION").read_text(encoding="utf-8").strip()
+    out = [{"key": "agent", "value": f"skills-showcase-driver|{version}", "system": True},
+           {"key": "showcase", "value": scenario["id"]}]
+    spec = (scenario["reference"].get("launch") or {}).get("attributes")
+    if spec:
+        out += [{"key": f"showcase-{n}", "value": "x" * spec["long"] if n == 1 else f"value-{n}"}
+                for n in range(1, spec["count"] + 1)]
+    return [{**a, "key": cut(a["key"], ATTRIBUTE_LENGTH), "value": cut(a["value"], ATTRIBUTE_LENGTH)}
+            for a in out[:ATTRIBUTES_LIMIT]]
+
+
 class Driver:
     def __init__(self, server: cs.Server) -> None:
         self.s = server
@@ -76,13 +111,33 @@ class Driver:
         if status >= 300:
             raise cs.CheckError(f"PUT {path}: {status} {answer}")
 
-    def log(self, launch: str, item: str, level: str, message: str) -> None:
-        self.post("log/entry", {"launchUuid": launch, "itemUuid": item, "time": self.clock.next(),
-                                "level": level, "message": message})
+    def log(self, launch: str, item: str, level: str, message: str, file: dict | None = None) -> None:
+        rq = {"launchUuid": launch, "itemUuid": item, "time": self.clock.next(), "level": level, "message": message}
+        if not file:
+            self.post("log/entry", rq)
+            return
+        # RPI-LOG-004: a JSON array in json_request_part, the file part named after file.name
+        rq["file"] = {"name": file["name"]}
+        boundary = "skillsshowcase" + uuid.uuid4().hex
+        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"json_request_part\"\r\n"
+                f"Content-Type: application/json\r\n\r\n{json.dumps([rq], ensure_ascii=False)}\r\n"
+                f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{file['name']}\"\r\n"
+                f"Content-Type: text/plain\r\n\r\n").encode() \
+            + file["content"].encode("utf-8") + f"\r\n--{boundary}--\r\n".encode()
+        status, answer = self.s.call("POST", self.s.p("log"), raw=body,
+                                     ctype=f"multipart/form-data; boundary={boundary}")
+        # RPI-LOG-008: the batch answers 201 also when an entry was not saved
+        if status >= 300 or not isinstance(answer, dict) or any(
+                not r.get("id") or r.get("message") for r in answer.get("responses") or [{}]):
+            raise cs.CheckError(f"POST log (multipart): {status} {answer}")
 
     def start(self, launch: str, parent: str | None, item: dict, **extra) -> str:
-        rq = {"name": item["name"], "type": item["type"], "launchUuid": launch, "startTime": self.clock.next(),
-              "codeRef": f"showcase/{item['key']}", **extra}
+        rq = {"name": cut(cs.full_name(item), NAME_LIMIT), "type": item["type"], "launchUuid": launch,
+              "startTime": self.clock.next(), "codeRef": f"showcase/{item['key']}", **extra}
+        if item.get("hasStats") is False:  # RPI-ITEM-004; RPF-ITEM-007: its children too
+            rq["hasStats"] = False
+        if item.get("parameters"):  # RPI-ID-004
+            rq["parameters"] = [{"key": p["key"], "value": str(p["value"])} for p in item["parameters"]]
         return self.post("item" + (f"/{parent}" if parent else ""), rq)["id"]
 
     def finish(self, launch: str, item_uuid: str, status: str | None) -> None:
@@ -104,13 +159,13 @@ class Driver:
                     self.log(launch, current, "error", "showcase: attempt failed")
                 else:
                     for log in item.get("logs") or []:
-                        self.log(launch, current, log["level"], log["message"])
+                        self.log(launch, current, log["level"], log["message"], log.get("file"))
                 self.finish(launch, current, status)
                 previous = current
             return
         current = self.start(launch, parent, item)
         for log in item.get("logs") or []:
-            self.log(launch, current, log["level"], log["message"])
+            self.log(launch, current, log["level"], log["message"], log.get("file"))
         for child in item.get("children") or []:
             self.item(launch, current, child)
         self.finish(launch, current, None if item.get("wrapper") else item["status"])
@@ -118,7 +173,7 @@ class Driver:
     def scenario(self, run_id: str, scenario: dict) -> None:
         launch = self.post("launch", {"name": cs.launch_name(run_id, scenario["id"]), "mode": "DEFAULT",
                                       "startTime": self.clock.next(),
-                                      "attributes": [{"key": "showcase", "value": scenario["id"]}]})["id"]
+                                      "attributes": launch_attributes(scenario)})["id"]
         for item in scenario["reference"]["items"]:
             self.item(launch, None, item)
         self.put(f"launch/{launch}/finish", {"endTime": self.clock.next()})
@@ -137,6 +192,34 @@ def diff(expected, observed, path: str) -> list[str]:
     return []
 
 
+def compare_golden(golden: dict, captured: dict) -> tuple[dict[str, list[str]], list[str]]:
+    """Differences per scenario, and the captured scenarios the golden has no tree for yet (a new scenario
+    whose expected tree for this version is still to be captured: a warning, not a difference)."""
+    diffs, new = {}, []
+    for sid, observed in captured["scenarios"].items():
+        if sid not in (golden.get("scenarios") or {}):
+            new.append(sid)
+            continue
+        found = diff(golden["scenarios"][sid], observed, sid)
+        if found:
+            diffs[sid] = found
+    return diffs, new
+
+
+RECORDED_ITEM = ("id", "name", "type", "status", "hasStats", "startTime", "path", "parent", "issue", "retries",
+                 "parameters")
+RECORDED_LOG = ("id", "time", "level", "message", "file")
+
+
+def recorded(launch: dict, items: list[dict], logs: dict) -> dict:
+    """The read-back of one scenario, cut to what observe_tree uses, for unit tests."""
+    def pick(d: dict, keys) -> dict:
+        return {k: d[k] for k in keys if k in d}
+    return {"launch": pick(launch, ("status", "statistics", "attributes")),
+            "items": [pick(i, RECORDED_ITEM) for i in items],
+            "logs": {str(k): [pick(g, RECORDED_LOG) for g in v] for k, v in logs.items() if v}}
+
+
 def load_scenarios() -> dict[str, dict]:
     out = {}
     for path in sorted((ROOT / "showcase" / "scenarios").glob("*.yaml")):
@@ -153,6 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--summary", type=Path, help="append a markdown summary to this file")
     ap.add_argument("--out", type=Path, help="write the captured trees to this file")
     ap.add_argument("--keep", action="store_true", help="do not delete this run's launches")
+    ap.add_argument("--record", type=Path, help="write the raw read-backs (for unit tests) to this file")
     try:
         args = ap.parse_args(argv)
     except SystemExit as err:  # argparse exits 2, which means "no golden yet" here
@@ -174,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     run_id = uuid.uuid4().hex[:8]
     driver = Driver(server)
     captured: dict = {"service_api": version, "scenarios": {}}
+    readbacks: dict = {"service_api": version, "scenarios": {}}
     errors: dict = {}
     code = 0
     try:
@@ -186,11 +271,13 @@ def main(argv: list[str] | None = None) -> int:
         for sid in selected:
             if sid in errors:
                 continue
-            named, finished, items, logs = server.read(cs.launch_name(run_id, sid))
+            named, finished, items, logs = server.read(cs.launch_name(run_id, sid),
+                                                       files=cs.wants_files(scenarios[sid]))
             if not named or not finished:
                 errors[sid] = "launch not found" if not named else "launch not finished"
                 continue
             captured["scenarios"][sid] = cs.observe_tree(scenarios[sid], named[-1], items, logs, len(named))
+            readbacks["scenarios"][sid] = recorded(named[-1], items, logs)
     except (cs.CheckError, OSError) as err:
         errors["(run)"] = str(err)
     finally:
@@ -204,6 +291,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.out:
         args.out.write_text(json.dumps(captured, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
                             encoding="utf-8")
+    if args.record:
+        args.record.write_text(json.dumps(readbacks, indent=1, ensure_ascii=False, sort_keys=True) + "\n",
+                               encoding="utf-8")
     target = GOLDEN / f"{version}.json"
     lines = [f"### Showcase, service-api {version} (run {run_id})", ""]
     if errors:  # a broken capture fails, also where no expected trees exist yet (exit 2 is only a warning)
@@ -223,11 +313,11 @@ def main(argv: list[str] | None = None) -> int:
         code = max(code, 2)
     else:
         golden = json.loads(target.read_text(encoding="utf-8"))
-        diffs = {}
-        for sid, observed in captured["scenarios"].items():
-            found = diff(golden["scenarios"].get(sid), observed, sid)
-            if found:
-                diffs[sid] = found
+        diffs, new = compare_golden(golden, captured)
+        if new:
+            lines += [f"No expected trees in `{target.relative_to(ROOT)}` yet for: {', '.join(new)}. Review the "
+                      "capture, then store it with `python3 scripts/capture_showcase.py --sandbox --write`.", ""]
+            code = max(code, 2)
         if diffs:
             lines += [f"**Differences** from `{target.relative_to(ROOT)}`. The server may have changed behaviour: "
                       "check the facts the scenarios cite before updating the expected trees.", "", "```"]
@@ -236,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
             lines.append("```")
             code = max(code, 1)
         else:
-            lines.append(f"Same as `{target.relative_to(ROOT)}` ({len(captured['scenarios'])} scenarios).")
+            lines.append(f"Same as `{target.relative_to(ROOT)}` ({len(captured['scenarios']) - len(new)} scenarios).")
     text = "\n".join(lines) + "\n"
     print(text)
     if args.summary:

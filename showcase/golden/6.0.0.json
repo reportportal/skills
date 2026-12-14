@@ -35,6 +35,172 @@
         "status": "FAILED"
       }
     },
+    "hook-failure": {
+      "items": {
+        "hook": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "error",
+              "message": "showcase: setup failed"
+            }
+          ],
+          "status": "FAILED",
+          "type": "BEFORE_METHOD",
+          "visible": 1
+        },
+        "test": {
+          "attempts": [
+            "SKIPPED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [],
+          "status": "SKIPPED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 2
+        },
+        "executions": {
+          "skipped": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "nested-steps": {
+      "items": {
+        "one": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": false,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: step one"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        },
+        "test": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": true,
+          "issue": "ti",
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: step one"
+            },
+            {
+              "level": "error",
+              "message": "showcase: step two failed"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        },
+        "two": {
+          "attempts": [
+            "FAILED"
+          ],
+          "hasStats": false,
+          "issue": null,
+          "logs": [
+            {
+              "level": "error",
+              "message": "showcase: step two failed"
+            }
+          ],
+          "status": "FAILED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {
+          "to_investigate": 1
+        },
+        "executions": {
+          "failed": 1,
+          "total": 1
+        },
+        "status": "FAILED"
+      }
+    },
+    "parametrized": {
+      "items": {
+        "alpha": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: parametrized"
+            }
+          ],
+          "parameters": [
+            {
+              "key": "word",
+              "value": "alpha"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        },
+        "beta": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "showcase: parametrized"
+            }
+          ],
+          "parameters": [
+            {
+              "key": "word",
+              "value": "beta"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 2,
+          "total": 2
+        },
+        "status": "PASSED"
+      }
+    },
     "passed": {
       "items": {
         "test": {

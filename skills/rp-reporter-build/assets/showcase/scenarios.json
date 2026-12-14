@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "policy": {
     "item.attempts": {
       "requirement": "RPI-RETRY-001",
@@ -21,9 +21,25 @@
       "requirement": "RPI-LOG-006",
       "level": "SHOULD"
     },
+    "item.logs.file": {
+      "requirement": null,
+      "level": "INFO"
+    },
     "item.missing": {
       "requirement": "RPI-STATUS-002",
       "level": "MUST"
+    },
+    "item.nameLength": {
+      "requirement": null,
+      "level": "INFO"
+    },
+    "item.parameters": {
+      "requirement": "RPI-ID-004",
+      "level": "SHOULD"
+    },
+    "item.parameters.keys": {
+      "requirement": null,
+      "level": "INFO"
     },
     "item.status": {
       "requirement": "RPI-STATUS-002",
@@ -36,6 +52,10 @@
     "item.visible": {
       "requirement": "RPI-RETRY-001",
       "level": "MUST"
+    },
+    "launch.attributes": {
+      "requirement": null,
+      "level": "INFO"
     },
     "launch.count": {
       "requirement": "RPI-PAR-001",
@@ -103,7 +123,282 @@
         "RPF-STATUS-003",
         "RPF-ITEM-005",
         "RPF-ITEM-006"
-      ]
+      ],
+      "compare": {}
+    },
+    {
+      "id": "hook-failure",
+      "title": "A setup hook fails before the test it guards",
+      "needs": [
+        "hooks"
+      ],
+      "intent": "A before-each hook (setup method, fixture, beforeEach) named \"before each\" fails with the message \"showcase: setup failed\"; the test \"guarded\" that it runs before never runs its body. The reporter reports the hook as its own item of type BEFORE_METHOD (or another BEFORE_* type the framework's hook maps to) with the failure message as a log of level error. The catalog lets the failure show either on the hook item or on the test it broke (RPI-ITEM-005), so the test's status and the counters are only reported.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "hook suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "hook",
+                "name": "before each",
+                "type": "BEFORE_METHOD",
+                "status": "FAILED",
+                "logs": [
+                  {
+                    "level": "error",
+                    "message": "showcase: setup failed"
+                  }
+                ]
+              },
+              {
+                "key": "test",
+                "name": "guarded",
+                "type": "STEP",
+                "status": "SKIPPED"
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-ITEM-005",
+        "RPI-LOG-006"
+      ],
+      "facts": [
+        "RPF-ITEM-005",
+        "RPF-ITEM-006",
+        "RPF-STATUS-003"
+      ],
+      "compare": {
+        "items.hook.hasStats": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.issue": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.missing": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.hook.status": {
+          "requirement": "RPI-ITEM-005",
+          "level": "SHOULD"
+        },
+        "items.hook.type": {
+          "requirement": "RPI-ITEM-005",
+          "level": "SHOULD"
+        },
+        "items.test.issue": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.test.missing": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "items.test.status": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "launch.defects": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "launch.executions": {
+          "requirement": null,
+          "level": "INFO"
+        },
+        "launch.status": {
+          "requirement": "RPI-ITEM-005",
+          "level": "SHOULD"
+        }
+      }
+    },
+    {
+      "id": "nested-steps",
+      "title": "A test with two nested steps, the second one fails",
+      "needs": [
+        "nested-steps"
+      ],
+      "intent": "One test \"nested steps\" runs two named steps inside it. Step \"step one\" logs \"showcase: step one\" at level info and passes; step \"step two\" fails with the message \"showcase: step two failed\", which fails the test. The reporter reports each step as a child item of the test with hasStats false (RPI-ITEM-004), so that only the test is counted in the statistics, and the failure message as a log of level error.",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "nested suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "test",
+                "name": "nested steps",
+                "type": "STEP",
+                "status": "FAILED",
+                "children": [
+                  {
+                    "key": "one",
+                    "name": "step one",
+                    "type": "STEP",
+                    "hasStats": false,
+                    "status": "PASSED",
+                    "logs": [
+                      {
+                        "level": "info",
+                        "message": "showcase: step one"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "two",
+                    "name": "step two",
+                    "type": "STEP",
+                    "hasStats": false,
+                    "status": "FAILED",
+                    "logs": [
+                      {
+                        "level": "error",
+                        "message": "showcase: step two failed"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-ITEM-004",
+        "RPI-STATUS-002",
+        "RPI-LOG-006"
+      ],
+      "facts": [
+        "RPF-ITEM-005",
+        "RPF-ITEM-006",
+        "RPF-ITEM-007",
+        "RPF-STATUS-003"
+      ],
+      "compare": {
+        "items.one.hasStats": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.one.issue": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.one.missing": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.one.type": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.two.hasStats": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.two.issue": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.two.missing": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "items.two.type": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "launch.defects": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        },
+        "launch.executions": {
+          "requirement": "RPI-ITEM-004",
+          "level": "SHOULD"
+        }
+      }
+    },
+    {
+      "id": "parametrized",
+      "title": "A parametrized test runs once per argument",
+      "needs": [
+        "parameters"
+      ],
+      "intent": "One test takes the argument word and runs twice, with \"alpha\" and with \"beta\"; each instance logs \"showcase: parametrized\" at level info and passes. The reporter reports each instance as its own item with its argument in parameters (key: the argument name, or its position when the framework has none; value: \"alpha\" or \"beta\"). Name the test \"parametrized\": an instance is found by its parameter values, or else by a name that starts with the test name and carries the value (TestParametrized/alpha, test_parametrized[alpha]).",
+      "reference": {
+        "items": [
+          {
+            "key": "suite",
+            "name": "parametrized suite",
+            "type": "SUITE",
+            "wrapper": true,
+            "children": [
+              {
+                "key": "alpha",
+                "name": "parametrized",
+                "type": "STEP",
+                "status": "PASSED",
+                "parameters": [
+                  {
+                    "key": "word",
+                    "value": "alpha"
+                  }
+                ],
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: parametrized"
+                  }
+                ]
+              },
+              {
+                "key": "beta",
+                "name": "parametrized",
+                "type": "STEP",
+                "status": "PASSED",
+                "parameters": [
+                  {
+                    "key": "word",
+                    "value": "beta"
+                  }
+                ],
+                "logs": [
+                  {
+                    "level": "info",
+                    "message": "showcase: parametrized"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "covers": [
+        "RPI-ID-004",
+        "RPI-STATUS-002"
+      ],
+      "facts": [
+        "RPF-ID-002",
+        "RPF-ID-001"
+      ],
+      "compare": {
+        "items.alpha.missing": {
+          "requirement": "RPI-ID-004",
+          "level": "SHOULD"
+        },
+        "items.beta.missing": {
+          "requirement": "RPI-ID-004",
+          "level": "SHOULD"
+        }
+      }
     },
     {
       "id": "passed",
@@ -142,7 +437,8 @@
       "facts": [
         "RPF-ITEM-005",
         "RPF-ITEM-006"
-      ]
+      ],
+      "compare": {}
     },
     {
       "id": "retry-then-pass",
@@ -188,7 +484,8 @@
         "RPF-RETRY-003",
         "RPF-RETRY-005",
         "RPF-RETRY-006"
-      ]
+      ],
+      "compare": {}
     },
     {
       "id": "skipped",
@@ -227,7 +524,8 @@
       "facts": [
         "RPF-STATUS-003",
         "RPF-STATUS-004"
-      ]
+      ],
+      "compare": {}
     }
   ]
 }

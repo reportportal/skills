@@ -1,0 +1,542 @@
+{
+ "scenarios": {
+  "failed": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3146,
+     "name": "failed suite",
+     "parameters": [],
+     "path": "3146",
+     "startTime": "2026-12-14T17:23:07.800Z",
+     "status": "FAILED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3147,
+     "issue": {
+      "autoAnalyzed": false,
+      "externalSystemIssues": [],
+      "ignoreAnalyzer": false,
+      "issueType": "ti001"
+     },
+     "name": "failed",
+     "parameters": [],
+     "parent": 3146,
+     "path": "3146.3147",
+     "startTime": "2026-12-14T17:23:07.806Z",
+     "status": "FAILED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "failed"
+     }
+    ],
+    "statistics": {
+     "defects": {
+      "to_investigate": {
+       "ti001": 1,
+       "total": 1
+      }
+     },
+     "executions": {
+      "failed": 1,
+      "total": 1
+     }
+    },
+    "status": "FAILED"
+   },
+   "logs": {
+    "3147": [
+     {
+      "id": 4343,
+      "level": "info",
+      "message": "showcase: before failure",
+      "time": "2026-12-14T17:23:07.814Z"
+     },
+     {
+      "id": 4344,
+      "level": "error",
+      "message": "showcase: expected 1, got 2",
+      "time": "2026-12-14T17:23:07.819Z"
+     }
+    ]
+   }
+  },
+  "hook-failure": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3148,
+     "name": "hook suite",
+     "parameters": [],
+     "path": "3148",
+     "startTime": "2026-12-14T17:23:07.847Z",
+     "status": "FAILED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3149,
+     "issue": {
+      "autoAnalyzed": false,
+      "externalSystemIssues": [],
+      "ignoreAnalyzer": false,
+      "issueType": "ti001"
+     },
+     "name": "before each",
+     "parameters": [],
+     "parent": 3148,
+     "path": "3148.3149",
+     "startTime": "2026-12-14T17:23:07.852Z",
+     "status": "FAILED",
+     "type": "BEFORE_METHOD"
+    },
+    {
+     "hasStats": true,
+     "id": 3150,
+     "issue": {
+      "autoAnalyzed": false,
+      "externalSystemIssues": [],
+      "ignoreAnalyzer": false,
+      "issueType": "ti001"
+     },
+     "name": "guarded",
+     "parameters": [],
+     "parent": 3148,
+     "path": "3148.3150",
+     "startTime": "2026-12-14T17:23:07.868Z",
+     "status": "SKIPPED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "hook-failure"
+     }
+    ],
+    "statistics": {
+     "defects": {
+      "to_investigate": {
+       "ti001": 2,
+       "total": 2
+      }
+     },
+     "executions": {
+      "skipped": 1,
+      "total": 1
+     }
+    },
+    "status": "FAILED"
+   },
+   "logs": {
+    "3149": [
+     {
+      "id": 4345,
+      "level": "error",
+      "message": "showcase: setup failed",
+      "time": "2026-12-14T17:23:07.857Z"
+     }
+    ]
+   }
+  },
+  "nested-steps": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3151,
+     "name": "nested suite",
+     "parameters": [],
+     "path": "3151",
+     "startTime": "2026-12-14T17:23:07.910Z",
+     "status": "FAILED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3152,
+     "issue": {
+      "autoAnalyzed": false,
+      "externalSystemIssues": [],
+      "ignoreAnalyzer": false,
+      "issueType": "ti001"
+     },
+     "name": "nested steps",
+     "parameters": [],
+     "parent": 3151,
+     "path": "3151.3152",
+     "startTime": "2026-12-14T17:23:07.915Z",
+     "status": "FAILED",
+     "type": "STEP"
+    },
+    {
+     "hasStats": false,
+     "id": 3153,
+     "name": "step one",
+     "parameters": [],
+     "parent": 3152,
+     "path": "3151.3152.3153",
+     "startTime": "2026-12-14T17:23:07.920Z",
+     "status": "PASSED",
+     "type": "STEP"
+    },
+    {
+     "hasStats": false,
+     "id": 3154,
+     "name": "step two",
+     "parameters": [],
+     "parent": 3152,
+     "path": "3151.3152.3154",
+     "startTime": "2026-12-14T17:23:07.937Z",
+     "status": "FAILED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "nested-steps"
+     }
+    ],
+    "statistics": {
+     "defects": {
+      "to_investigate": {
+       "ti001": 1,
+       "total": 1
+      }
+     },
+     "executions": {
+      "failed": 1,
+      "total": 1
+     }
+    },
+    "status": "FAILED"
+   },
+   "logs": {
+    "3153": [
+     {
+      "id": 4346,
+      "level": "info",
+      "message": "showcase: step one",
+      "time": "2026-12-14T17:23:07.927Z"
+     }
+    ],
+    "3154": [
+     {
+      "id": 4347,
+      "level": "error",
+      "message": "showcase: step two failed",
+      "time": "2026-12-14T17:23:07.945Z"
+     }
+    ]
+   }
+  },
+  "parametrized": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3155,
+     "name": "parametrized suite",
+     "parameters": [],
+     "path": "3155",
+     "startTime": "2026-12-14T17:23:07.988Z",
+     "status": "PASSED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3156,
+     "name": "parametrized",
+     "parameters": [
+      {
+       "key": "word",
+       "value": "alpha"
+      }
+     ],
+     "parent": 3155,
+     "path": "3155.3156",
+     "startTime": "2026-12-14T17:23:07.993Z",
+     "status": "PASSED",
+     "type": "STEP"
+    },
+    {
+     "hasStats": true,
+     "id": 3157,
+     "name": "parametrized",
+     "parameters": [
+      {
+       "key": "word",
+       "value": "beta"
+      }
+     ],
+     "parent": 3155,
+     "path": "3155.3157",
+     "startTime": "2026-12-14T17:23:08.010Z",
+     "status": "PASSED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "parametrized"
+     }
+    ],
+    "statistics": {
+     "defects": {},
+     "executions": {
+      "passed": 2,
+      "total": 2
+     }
+    },
+    "status": "PASSED"
+   },
+   "logs": {
+    "3156": [
+     {
+      "id": 4348,
+      "level": "info",
+      "message": "showcase: parametrized",
+      "time": "2026-12-14T17:23:08Z"
+     }
+    ],
+    "3157": [
+     {
+      "id": 4349,
+      "level": "info",
+      "message": "showcase: parametrized",
+      "time": "2026-12-14T17:23:08.017Z"
+     }
+    ]
+   }
+  },
+  "passed": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3158,
+     "name": "passed suite",
+     "parameters": [],
+     "path": "3158",
+     "startTime": "2026-12-14T17:23:08.044Z",
+     "status": "PASSED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3159,
+     "name": "passed",
+     "parameters": [],
+     "parent": 3158,
+     "path": "3158.3159",
+     "startTime": "2026-12-14T17:23:08.052Z",
+     "status": "PASSED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "passed"
+     }
+    ],
+    "statistics": {
+     "defects": {},
+     "executions": {
+      "passed": 1,
+      "total": 1
+     }
+    },
+    "status": "PASSED"
+   },
+   "logs": {
+    "3159": [
+     {
+      "id": 4350,
+      "level": "info",
+      "message": "showcase: passed",
+      "time": "2026-12-14T17:23:08.062Z"
+     }
+    ]
+   }
+  },
+  "retry-then-pass": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3160,
+     "name": "retry suite",
+     "parameters": [],
+     "path": "3160",
+     "startTime": "2026-12-14T17:23:08.098Z",
+     "status": "PASSED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3163,
+     "name": "retry then pass",
+     "parameters": [],
+     "parent": 3160,
+     "path": "3160.3163",
+     "retries": [
+      {
+       "attributes": [],
+       "codeRef": "showcase/test",
+       "endTime": "2026-12-14T17:23:08.113Z",
+       "hasChildren": false,
+       "hasNestedSteps": false,
+       "hasStats": true,
+       "id": 3161,
+       "name": "retry then pass",
+       "parameters": [
+        {}
+       ],
+       "parent": 3160,
+       "patternTemplates": [],
+       "startTime": "2026-12-14T17:23:08.103Z",
+       "statistics": {
+        "defects": {},
+        "executions": {}
+       },
+       "status": "FAILED",
+       "testCaseHash": -2018522700,
+       "testCaseId": "showcase/test",
+       "type": "STEP",
+       "uniqueId": "showcase-test",
+       "uuid": "5ed2b8ba-4a74-4c8f-8b2f-3c0ddf4cf579"
+      },
+      {
+       "attributes": [],
+       "codeRef": "showcase/test",
+       "endTime": "2026-12-14T17:23:08.136Z",
+       "hasChildren": false,
+       "hasNestedSteps": false,
+       "hasStats": true,
+       "id": 3162,
+       "name": "retry then pass",
+       "parameters": [
+        {}
+       ],
+       "parent": 3160,
+       "patternTemplates": [],
+       "startTime": "2026-12-14T17:23:08.121Z",
+       "statistics": {
+        "defects": {},
+        "executions": {}
+       },
+       "status": "FAILED",
+       "testCaseHash": -2018522700,
+       "testCaseId": "showcase/test",
+       "type": "STEP",
+       "uniqueId": "showcase-test",
+       "uuid": "a37622e8-6efc-4fd0-9e21-d3e5906074e9"
+      }
+     ],
+     "startTime": "2026-12-14T17:23:08.148Z",
+     "status": "PASSED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "retry-then-pass"
+     }
+    ],
+    "statistics": {
+     "defects": {},
+     "executions": {
+      "passed": 1,
+      "total": 1
+     }
+    },
+    "status": "PASSED"
+   },
+   "logs": {
+    "3163": [
+     {
+      "id": 4353,
+      "level": "info",
+      "message": "showcase: attempt passed",
+      "time": "2026-12-14T17:23:08.159Z"
+     }
+    ]
+   }
+  },
+  "skipped": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 3164,
+     "name": "skipped suite",
+     "parameters": [],
+     "path": "3164",
+     "startTime": "2026-12-14T17:23:08.194Z",
+     "status": "FAILED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 3165,
+     "issue": {
+      "autoAnalyzed": false,
+      "externalSystemIssues": [],
+      "ignoreAnalyzer": false,
+      "issueType": "ti001"
+     },
+     "name": "skipped",
+     "parameters": [],
+     "parent": 3164,
+     "path": "3164.3165",
+     "startTime": "2026-12-14T17:23:08.199Z",
+     "status": "SKIPPED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "skipped"
+     }
+    ],
+    "statistics": {
+     "defects": {
+      "to_investigate": {
+       "ti001": 1,
+       "total": 1
+      }
+     },
+     "executions": {
+      "skipped": 1,
+      "total": 1
+     }
+    },
+    "status": "FAILED"
+   },
+   "logs": {
+    "3165": [
+     {
+      "id": 4354,
+      "level": "info",
+      "message": "showcase: skipped on purpose",
+      "time": "2026-12-14T17:23:08.205Z"
+     }
+    ]
+   }
+  }
+ },
+ "service_api": "6.0.0"
+}

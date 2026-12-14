@@ -1,0 +1,46 @@
+id: hook-failure
+title: A setup hook fails before the test it guards
+needs: [hooks]
+intent: >-
+  A before-each hook (setup method, fixture, beforeEach) named "before each"
+  fails with the message "showcase: setup failed"; the test "guarded" that it
+  runs before never runs its body. The reporter reports the hook as its own
+  item of type BEFORE_METHOD (or another BEFORE_* type the framework's hook
+  maps to) with the failure message as a log of level error. The catalog
+  lets the failure show either on the hook item or on the test it broke
+  (RPI-ITEM-005), so the test's status and the counters are only reported.
+reference:
+  items:
+    - key: suite
+      name: hook suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: hook
+          name: before each
+          type: BEFORE_METHOD
+          status: FAILED
+          logs:
+            - {level: error, message: "showcase: setup failed"}
+        - key: test
+          name: guarded
+          type: STEP
+          status: SKIPPED
+# The hook is found by its BEFORE_* type. What the framework does with the
+# guarded test (skipped, failed, not reported) and whether the hook is an item
+# of its own is left open by RPI-ITEM-005: informational. A failure that shows
+# nowhere leaves the launch PASSED.
+compare:
+  launch.status: RPI-ITEM-005
+  launch.executions: null
+  launch.defects: null
+  items.hook.missing: null
+  items.hook.type: RPI-ITEM-005
+  items.hook.status: RPI-ITEM-005
+  items.hook.issue: null
+  items.hook.hasStats: null
+  items.test.missing: null
+  items.test.status: null
+  items.test.issue: null
+covers: [RPI-ITEM-005, RPI-LOG-006]
+facts: [RPF-ITEM-005, RPF-ITEM-006, RPF-STATUS-003]

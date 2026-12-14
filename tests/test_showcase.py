@@ -20,6 +20,34 @@ SCENARIOS = json.loads((ROOT / "skills/rp-reporter-build/assets/showcase/scenari
 BY_ID = {s["id"]: s for s in SCENARIOS["scenarios"]}
 POLICY = SCENARIOS["policy"]
 GOLDEN = json.loads((ROOT / "showcase/golden/6.0.0.json").read_text())["scenarios"]
+# What the server stored for the reference driver's launches (capture_showcase.py --record), cut to the
+# fields observe_tree reads: the tests below replay real read-backs instead of hand-made ones.
+READBACK = json.loads((ROOT / "tests/fixtures/showcase-readback-6.0.0.json").read_text(encoding="utf-8"))["scenarios"]
+
+
+def load_script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def replay(sid: str, mutate=None):
+    """The recorded read-back of a scenario, optionally changed, reduced to its tree."""
+    rb = copy.deepcopy(READBACK[sid])
+    logs = {int(k): v for k, v in rb["logs"].items()}
+    if mutate:
+        mutate(rb["launch"], rb["items"], logs)
+    return cs.observe_tree(BY_ID[sid], rb["launch"], rb["items"], logs)
+
+
+def named(items: list[dict], name: str) -> dict:
+    return next(i for i in items if i["name"] == name)
+
+
+def diffs_of(sid: str, mutate=None) -> dict[str, dict]:
+    found = cs.compare(GOLDEN[sid], replay(sid, mutate), cs.policy_for(POLICY, BY_ID[sid]))
+    return {d["path"]: d for d in found}
 
 
 def launch(status="FAILED", executions=None, defects=None):
@@ -187,9 +215,16 @@ class ManifestAndSummaryTest(unittest.TestCase):
         self.assertEqual(cs.exit_code(results, strict=True), 0)
 
     def test_requirements_without_a_compared_field_are_not_passed(self) -> None:
-        checked = {r["requirement"] for r in POLICY.values()}
         for s in BY_ID.values():
+            checked = {r["requirement"] for r in cs.policy_for(POLICY, s).values()}
             self.assertLessEqual(set(s["covers"]), checked, s["id"])
+
+    def test_summary_uses_the_scenario_rules(self) -> None:
+        results = {"nested-steps": {"result": "differ", "differences": [
+            {"path": "launch.executions", "requirement": "RPI-ITEM-004", "level": "SHOULD"}]}}
+        summary = cs.summarise(results, BY_ID, POLICY)
+        self.assertEqual(summary["RPI-ITEM-004"]["result"], "fail")
+        self.assertEqual(summary["RPI-STATUS-002"]["result"], "pass")
 
 
 class RenderTest(unittest.TestCase):
@@ -198,15 +233,158 @@ class RenderTest(unittest.TestCase):
                              capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
 
-    def test_every_golden_covers_every_scenario(self) -> None:
+    def test_goldens_cover_known_scenarios(self) -> None:
+        # A golden of a version that cannot be captured locally may lack the newest scenarios: the checker
+        # reports those no_expected (exit 2) and capture_showcase.py warns until CI has captured them.
+        # The newest golden, captured with every change, covers them all.
         for path in (ROOT / "showcase/golden").glob("*.json"):
             golden = json.loads(path.read_text())
-            self.assertEqual(set(golden["scenarios"]), set(BY_ID), path.name)
+            self.assertLessEqual(set(golden["scenarios"]), set(BY_ID), path.name)
+        self.assertEqual(set(GOLDEN), set(BY_ID), "6.0.0.json")
+        self.assertEqual(set(READBACK), set(BY_ID), "the recorded read-backs")
+
+    def test_scenario_rules_need_a_tree_requirement(self) -> None:
+        render = load_script("render_showcase")
+        reqs = render.catalog()
+        errors: list[str] = []
+        rules = render.scenario_compare("x", {"items.test.status": "RPI-STATUS-005", "items.test.nameLength": None},
+                                        {"test"}, reqs, errors)
+        self.assertEqual(errors, [])
+        self.assertEqual(rules["items.test.status"], {"requirement": "RPI-STATUS-005", "level": "SHOULD"})
+        self.assertEqual(rules["items.test.nameLength"]["level"], "INFO")
+        render.scenario_compare("x", {"items.test.nameLength": "RPI-LIMIT-001", "items.other.status": None,
+                                      "item.colour": None}, {"test"}, reqs, errors)
+        self.assertEqual(len(errors), 3, errors)
+        self.assertTrue(any("not verified by tree" in e for e in errors), errors)
 
     def test_golden_is_not_mutated_by_compare(self) -> None:
         before = copy.deepcopy(GOLDEN)
         cs.compare(GOLDEN["failed"], GOLDEN["passed"], POLICY)
         self.assertEqual(before, GOLDEN)
+
+
+class RecordedReadbackTest(unittest.TestCase):
+    """The recorded read-backs reproduce the golden; a changed read-back fails on the right requirement."""
+
+    def test_readbacks_reproduce_the_golden(self) -> None:
+        for sid in READBACK:
+            with self.subTest(sid):
+                self.assertEqual(replay(sid), GOLDEN[sid])
+                self.assertEqual(diffs_of(sid), {})
+
+    def test_parameters_found_by_value_whatever_the_name(self) -> None:
+        def rename(launch, items, logs):
+            for i in items:
+                if i["parameters"]:
+                    i["name"] = f"[{i['parameters'][0]['value']}] word"  # JUnit display name
+        self.assertEqual(diffs_of("parametrized", rename), {})
+
+    def test_parameters_missing_or_renamed(self) -> None:
+        def in_name_only(launch, items, logs):
+            for i in items:
+                if i["parameters"]:
+                    i["name"] = f"test_parametrized[{i['parameters'][0]['value']}]"
+                    i["parameters"] = []
+        found = diffs_of("parametrized", in_name_only)
+        self.assertEqual(found["items.alpha.parameters"]["requirement"], "RPI-ID-004")
+        self.assertEqual(set(found), {"items.alpha.parameters", "items.beta.parameters"})
+
+        def dropped(launch, items, logs):
+            for i in items:
+                i["parameters"] = []
+        found = diffs_of("parametrized", dropped)
+        self.assertEqual({d["requirement"] for d in found.values()}, {"RPI-ID-004"})
+        self.assertIn("items.alpha", found)
+
+        def by_position(launch, items, logs):
+            for i in items:
+                for p in i["parameters"]:
+                    p["key"] = "0"
+        found = diffs_of("parametrized", by_position)
+        self.assertEqual({(k, d["level"]) for k, d in found.items()},
+                         {("items.alpha.parameters.keys", "INFO"), ("items.beta.parameters.keys", "INFO")})
+
+        def blank_key(launch, items, logs):
+            next(i for i in items if i["parameters"])["parameters"][0]["key"] = " "
+        self.assertEqual(diffs_of("parametrized", blank_key)["items.alpha.parameters"]["level"], "SHOULD")
+
+    def test_nested_steps_counted_as_tests(self) -> None:
+        def counted(launch, items, logs):
+            for name in ("step one", "step two"):
+                named(items, name)["hasStats"] = True
+            named(items, "step two")["issue"] = {"issueType": "ti001"}
+            launch["statistics"]["executions"] = {"total": 3, "passed": 1, "failed": 2}
+            launch["statistics"]["defects"] = {"to_investigate": {"total": 2, "ti001": 2}}
+        found = diffs_of("nested-steps", counted)
+        self.assertEqual({d["requirement"] for d in found.values()}, {"RPI-ITEM-004"})
+        self.assertIn("launch.executions", found)
+        self.assertEqual(found["items.one.hasStats"]["level"], "SHOULD")
+
+    def test_nested_steps_flattened_into_logs(self) -> None:
+        def flat(launch, items, logs):
+            for name in ("step one", "step two"):
+                i = named(items, name)
+                logs.setdefault(named(items, "nested steps")["id"], []).extend(logs.pop(i["id"], []))
+                items.remove(i)
+        found = diffs_of("nested-steps", flat)
+        self.assertEqual(set(found), {"items.one", "items.two"})
+        self.assertEqual({d["requirement"] for d in found.values()}, {"RPI-ITEM-004"})
+
+    def test_hook_reported_as_a_step(self) -> None:
+        def as_step(launch, items, logs):
+            named(items, "before each").update(type="STEP", name="before_each")
+        found = diffs_of("hook-failure", as_step)
+        self.assertEqual(found["items.hook.type"]["requirement"], "RPI-ITEM-005")
+
+    def test_hook_found_by_type_and_family(self) -> None:
+        def renamed(launch, items, logs):
+            named(items, "before each").update(type="BEFORE_TEST", name="setUp")
+        found = diffs_of("hook-failure", renamed)
+        self.assertEqual({(k, d["level"]) for k, d in found.items()}, {("items.hook.type", "INFO")})
+
+    def test_hook_failure_shown_on_the_test(self) -> None:
+        # pytest without fixture items: no hook item, the guarded test fails with the setup error
+        def on_test(launch, items, logs):
+            hook = named(items, "before each")
+            items.remove(hook)
+            test = named(items, "guarded")
+            test["status"] = "FAILED"
+            logs[test["id"]] = logs.pop(hook["id"])
+            launch["statistics"]["executions"] = {"total": 1, "failed": 1}
+            launch["statistics"]["defects"] = {"to_investigate": {"total": 1, "ti001": 1}}
+        found = diffs_of("hook-failure", on_test)
+        self.assertTrue(found)
+        self.assertEqual({d["level"] for d in found.values()}, {"INFO"})
+        results = {"hook-failure": {"result": "differ", "differences": list(found.values())}}
+        self.assertEqual(cs.exit_code(results, strict=True), 0)
+
+    def test_hook_failure_that_shows_nowhere(self) -> None:
+        def hidden(launch, items, logs):
+            named(items, "before each")["status"] = "PASSED"
+            named(items, "guarded")["status"] = "PASSED"
+            launch["status"] = "PASSED"
+        found = diffs_of("hook-failure", hidden)
+        self.assertEqual(found["launch.status"]["requirement"], "RPI-ITEM-005")
+        self.assertEqual(found["items.hook.status"]["requirement"], "RPI-ITEM-005")
+
+
+class CaptureTest(unittest.TestCase):
+    def test_new_scenarios_are_not_differences(self) -> None:
+        capture = load_script("capture_showcase")
+        golden = {"scenarios": {"passed": GOLDEN["passed"]}}
+        captured = {"scenarios": {"passed": GOLDEN["passed"], "failed": GOLDEN["failed"]}}
+        self.assertEqual(capture.compare_golden(golden, captured), ({}, ["failed"]))
+        captured["scenarios"]["passed"] = GOLDEN["failed"]
+        diffs, new = capture.compare_golden(golden, captured)
+        self.assertIn("passed", diffs)
+        self.assertEqual(new, ["failed"])
+
+    def test_cut_keeps_characters_whole(self) -> None:
+        capture = load_script("capture_showcase")
+        self.assertEqual(capture.cut("abc", 3), "abc")
+        self.assertEqual(capture.cut("abcdef", 5), "ab...")
+        self.assertEqual(capture.cut("a" + "\U0001F680" * 3, 6), "a\U0001F680...")
+        self.assertEqual(capture.cut("a" + "\U0001F680" * 3, 5), "a...")  # never half a surrogate pair
 
 
 if __name__ == "__main__":

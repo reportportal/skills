@@ -1,0 +1,51 @@
+id: nested-steps
+title: A test with two nested steps, the second one fails
+needs: [nested-steps]
+intent: >-
+  One test "nested steps" runs two named steps inside it. Step "step one"
+  logs "showcase: step one" at level info and passes; step "step two" fails
+  with the message "showcase: step two failed", which fails the test. The
+  reporter reports each step as a child item of the test with hasStats false
+  (RPI-ITEM-004), so that only the test is counted in the statistics, and
+  the failure message as a log of level error.
+reference:
+  items:
+    - key: suite
+      name: nested suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: nested steps
+          type: STEP
+          status: FAILED
+          children:
+            - key: one
+              name: step one
+              type: STEP
+              hasStats: false
+              status: PASSED
+              logs:
+                - {level: info, message: "showcase: step one"}
+            - key: two
+              name: step two
+              type: STEP
+              hasStats: false
+              status: FAILED
+              logs:
+                - {level: error, message: "showcase: step two failed"}
+# Steps sent as ordinary STEP items are counted as tests of their own: the
+# counters and the steps' fields then break RPI-ITEM-004.
+compare:
+  launch.executions: RPI-ITEM-004
+  launch.defects: RPI-ITEM-004
+  items.one.missing: RPI-ITEM-004
+  items.one.hasStats: RPI-ITEM-004
+  items.one.type: RPI-ITEM-004
+  items.one.issue: RPI-ITEM-004
+  items.two.missing: RPI-ITEM-004
+  items.two.hasStats: RPI-ITEM-004
+  items.two.type: RPI-ITEM-004
+  items.two.issue: RPI-ITEM-004
+covers: [RPI-ITEM-004, RPI-STATUS-002, RPI-LOG-006]
+facts: [RPF-ITEM-005, RPF-ITEM-006, RPF-ITEM-007, RPF-STATUS-003]
