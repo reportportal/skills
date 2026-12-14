@@ -94,6 +94,10 @@ PUT /api/v2/{project}/item/{itemUuid}
 
 **Common mistakes**
 
+- Losing the logs of a sub-unit the framework reports only at its end (a
+  subtest that has no start event): buffer the output and, when the end
+  arrives, start and finish the item then, with the previous boundary as its
+  start time, and send the buffered logs to it (RPI-ASYNC-004 for the times).
 - Leaving an item open when its outcome never arrives: `go test -json` emits
   no result for a test cut off by `-timeout` or a panic elsewhere, nor for a
   benchmark (goRP: RPI-ITEM-002, confirmed). Finish such items yourself when

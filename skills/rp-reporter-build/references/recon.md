@@ -20,7 +20,9 @@ of the framework at the version in scope, or a captured event stream.
 3. Run the throwaway suite also with: a timeout that hits a running test, a
    crash or panic inside a test, a failing global setup, a compile or
    collection error, an interrupt (SIGINT) in the middle, and the parallel
-   mode. Record which events stop arriving in each case.
+   mode. Record which events stop arriving in each case. When the framework
+   has no such feature (no timeout, no parallel mode), record "not
+   available" with the evidence (no option in its help or documentation).
 
 Never capture in the user's real project, and never point the throwaway
 listener at a ReportPortal server.

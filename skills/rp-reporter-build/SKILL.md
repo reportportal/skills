@@ -175,8 +175,13 @@ compared and the manifest format. To check a reporter:
    own list, not the catalog capabilities.
 2. Run each scenario as its own launch named
    `skills-showcase-<run id>-<scenario id>` on a **sandbox** project (never
-   one with real data), with the reporter's default settings.
-   The run id is letters and digits only (the script refuses anything else).
+   one with real data), with the reporter's default settings: the runner
+   sets the connection settings, the launch name and, where a scenario asks
+   for them, launch attributes, and clears every other ReportPortal setting
+   from its environment, so a stray value in the user's shell cannot change
+   the defaults. Have it refuse a launch name that does not start with
+   `skills-showcase-`. The run id is letters and digits only (the script
+   refuses anything else).
 3. Check the launches, from the reporter's repository, with the script of
    this skill (`<skill dir>` is the directory of this SKILL.md):
 
