@@ -93,13 +93,15 @@ launch. Observed on service-api 6.0.0, no fact yet: the launch read-back
 (list, by id, by UUID) does not return system attributes, so no tree shows it.
 
 Every compared field is mapped to a requirement whose `verify` includes `tree`,
-or to null. Requirements checked only on the wire (RPI-LIMIT-001, RPI-LIMIT-003,
-RPI-LIMIT-004, RPI-LOG-004) leave their fields informational; when the server
-refuses what a reporter sent, the item or the launch is missing (`item.missing`,
-`launch.missing`), which fails unless the scenario maps it lower. Scenarios
-that judge no requirement yet (long-names, many-attributes, attachments,
-unicode) have `covers: []`: their differences are reported, but they credit
-no requirement in the summary.
+or to null. When the server refuses what a reporter sent, the item or the
+launch is missing (`item.missing`, `launch.missing`); long-names maps that to
+RPI-LIMIT-001 and many-attributes to RPI-LIMIT-003. The stored name length and
+the number of kept attributes stay informational, because reporters may cut
+shorter than the server.
+
+Observed on service-api 5.15.7 and 5.14.0: the attachment read-back has no
+file name (6.0.0 returns it), so on those versions the trees keep
+`file.name: null` and only size, sha256 and content type are compared.
 
 ## New scenarios and older servers
 
