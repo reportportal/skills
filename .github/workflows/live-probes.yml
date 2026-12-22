@@ -63,6 +63,9 @@ jobs:
           # Traefik 2.x (releases up to 25.1) talks Docker API 1.24, which current Docker
           # refuses (minimum 1.40), so the gateway routes nothing. Use the Traefik that 26.x ships.
           sed -i -E 's#image: traefik:v2[^ ]*#image: traefik:v3.7.19#' docker-compose.yml
+          # The probes use only 8080. Some runners already listen on 443, and the gateway of
+          # 26.x then fails to bind it ("address already in use"), so its HTTPS port is not published.
+          sed -i -E '/^ *- "443:443"/d' docker-compose.yml
           docker compose --profile core pull --quiet
           docker compose --profile core up -d   # migrations exits when done, so no --wait; bootstrap polls the API
 
