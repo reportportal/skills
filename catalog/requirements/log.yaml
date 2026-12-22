@@ -450,12 +450,16 @@
       url: https://github.com/reportportal/service-ui/blob/99579507571ad62e55c996c0f6839d2a40b9cc54/app/src/pages/inside/logsPage/logsGrid/logMessageBlock/logMessageBlock.jsx#L48
     - ref: "service-auto-analyzer 6.0.0 text_processing.py (MARKDOWN_MODE_PATTERN removed with the whitespace after it)"
       url: https://github.com/reportportal/service-auto-analyzer/blob/6.0.0/app/utils/text_processing.py#L833
+    - ref: "client-java pull request 325 (retires the marker; open at catalog 0.9.0)"
+      url: https://github.com/reportportal/client-java/pull/325
+    - ref: "client-Python pull request 286 (retires the marker; open at catalog 0.9.0)"
+      url: https://github.com/reportportal/client-Python/pull/286
   divergences:
     - repo: client-java
-      note: "asMarkdown prepends the marker, and so does asCode(language, script), which writes `` ```<language> ``, or a bare `` ``` `` when the language is null. formatDataTable writes aligned text, each row indented with four no-break spaces and with a dashed rule under the header, not a markdown table, and without the marker; asTwoParts joins two texts with a --- rule (MarkdownUtils.java:56, 68-69, 132, 206, 1d8ecda). A pull request pending at catalog 0.9.0 deprecates asMarkdown (returning the text unchanged) and MARKDOWN_MODE, and makes asCode write the fenced block without the marker."
+      note: "asMarkdown prepends the marker, and so does asCode(language, script), which writes `` ```<language> ``, or a bare `` ``` `` when the language is null. formatDataTable writes aligned text, each row indented with four no-break spaces and with a dashed rule under the header, not a markdown table, and without the marker; asTwoParts joins two texts with a --- rule (MarkdownUtils.java:56, 68-69, 132, 206, 1d8ecda). client-java pull request 325 (https://github.com/reportportal/client-java/pull/325, not merged at catalog 0.9.0) deprecates asMarkdown (returning the text unchanged) and MARKDOWN_MODE, and makes asCode write the fenced block without the marker."
       confidence: read-in-source
     - repo: client-Python
-      note: "The same helpers as client-java: as_markdown and as_code prepend the marker; as_code writes the caller's language (`` f\"```{lang}\\n{script}\\n```\" ``), a bare `` ``` `` only when the language is None; format_data_table and format_data_table_dict write aligned text with no-break-space indents; as_two_parts (markdown_helpers.py:19, 28, 112, 163, 174, 50cb676). A pull request pending at catalog 0.9.0 deprecates as_markdown (returning the text unchanged) and MARKDOWN_MODE, and makes as_code write the fenced block without the marker."
+      note: "The same helpers as client-java: as_markdown and as_code prepend the marker; as_code writes the caller's language (`` f\"```{lang}\\n{script}\\n```\" ``), a bare `` ``` `` only when the language is None; format_data_table and format_data_table_dict write aligned text with no-break-space indents; as_two_parts (markdown_helpers.py:19, 28, 112, 163, 174, 50cb676). client-Python pull request 286 (https://github.com/reportportal/client-Python/pull/286, not merged at catalog 0.9.0) deprecates as_markdown (returning the text unchanged) and MARKDOWN_MODE, and makes as_code write the fenced block without the marker."
       confidence: read-in-source
     - repo: agent-java-karate
       note: "Has its own asMarkdownCode, which writes a fenced block without a language."
