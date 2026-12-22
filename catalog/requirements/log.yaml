@@ -425,8 +425,11 @@
     other marker to the message it builds, and SHOULD leave the caller's text unchanged. A helper that
     formats code SHOULD put it in a fenced block whose opening fence names the language whenever the
     caller gives it or the reporter can determine it (`` ```java ``); a bare fence is for text whose
-    language is unknown. A helper that formats a table (test parameters, a data table) SHOULD write
-    aligned plain text, not a markdown table. A reporter without such a helper is not applicable here:
+    language is unknown. The existing table helpers (client-java formatDataTable, client-Python
+    format_data_table and format_data_table_dict) keep writing aligned plain text. A new table helper, in
+    any reporter or as a new function of an existing client, SHOULD write a GFM markdown table whose
+    cells are padded with spaces to the column widths (`| a   | bb |`, `|-----|----|`, `| ccc | d  |`). A
+    reporter without such a helper is not applicable here:
     markdown is plain message text, so a reporter needs no helper to send it (client-javascript and the
     .NET clients have none and will not add one).
   rationale: >-
@@ -436,16 +439,20 @@
     (RPF-LOG-008). service-ui and service-auto-analyzer only remove it, and keep doing so for logs stored
     with it. A helper that adds it therefore changes nothing a user sees and leaves text that every reader
     has to strip. The UI highlights a fenced block by the language of its fence (service-ui pull request
-    6168, not merged at catalog 0.9.0); a block without a language is shown as plain code. Tables stay
-    aligned text on purpose: the log view shows plain text by default, aligned monospace text reads well
-    there and in rendered descriptions, and switching to markdown tables would change how the existing
-    Cucumber and pytest parameters look for every user. Added in catalog 0.9.0.
+    6168, not merged at catalog 0.9.0); a block without a language is shown as plain code. The existing
+    table helpers keep aligned text because the log view shows plain text by default, aligned monospace
+    text reads well there and in rendered descriptions, and changing their format would change how the
+    Cucumber and pytest parameters of every user look. A padded markdown table keeps that: with the "M"
+    button off it reads as aligned text, with it on it renders as a table; an unpadded one is ragged as
+    plain text. Added in catalog 0.9.0.
   how_to_check: >-
     Find the markdown helpers (grep MARKDOWN_MODE, markdown, asCode, as_code). Pass: no marker is added,
     nothing in the caller's text changes, the code helper writes the language it is given or can
-    determine after the opening fence, and a table helper writes aligned text (aligned text is expected).
-    Partial: the helper still prepends the legacy marker, or a code block whose language the reporter
-    could determine has a bare fence, but otherwise passes. Fail: the text escaped or trimmed by the
+    determine after the opening fence, an existing table helper (formatDataTable, format_data_table,
+    format_data_table_dict) writes aligned text, and a new table helper writes a GFM table padded to the
+    column widths. Partial: the helper still prepends the legacy marker, a code block whose language the
+    reporter could determine has a bare fence, or a new table helper writes an unpadded markdown table or
+    aligned text that is not a markdown table, but otherwise passes. Fail: the text escaped or trimmed by the
     helper, or a code helper that drops the language it is given. Not applicable: no markdown helper.
   evidence:
     - ref: "client-java MarkdownUtils (asMarkdown, asCode, formatDataTable)"

@@ -122,9 +122,19 @@ as_code("java", script)    -> "```java\n" + script + "\n```"
   determine it (a keyword, a content type, text that starts with `<` or `{`):
   newer UIs highlight a fenced block by its language; a bare fence is shown as
   plain code. Leave the fence bare only when the language is unknown.
-- Write tables (test parameters, data tables) as aligned plain text, not as
-  markdown tables: the log view shows plain text by default, and the
-  client-java and client-Python table helpers keep aligned text on purpose.
+- Write a table (test parameters, data tables) from a new helper as a GFM
+  markdown table padded with spaces to the column widths. With the log view's
+  "M" button off it reads as aligned text, with it on it renders as a table:
+
+  ```
+  | a   | bb |
+  |-----|----|
+  | ccc | d  |
+  ```
+
+  An unpadded table is ragged as plain text. The existing client-java
+  `formatDataTable` and client-Python `format_data_table` keep their aligned
+  text, so Cucumber and pytest parameters keep their look; don't change them.
 - A reporter needs no markdown helper at all: markdown is plain message text
   (client-javascript and the .NET clients have none).
 - Don't offer an `as_markdown` that only prefixes the marker; if a message
