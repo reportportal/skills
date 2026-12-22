@@ -100,7 +100,7 @@ capability the subject lacks is `not_applicable`, not failed.
 | RPI-LOG-008 | SHOULD → MUST | proposed | client |  | all | wire, static | Check the per-entry results of a multipart log response |
 | RPI-LOG-009 | SHOULD → MUST | proposed | client, cli, agent |  | all | wire, tree | Store attachments with the bytes and the file name the test attached |
 | RPI-LOG-010 | SHOULD → MUST | proposed | client, cli, agent |  | all | tree, static | Deliver the log message unchanged |
-| RPI-LOG-011 | SHOULD → SHOULD | proposed | client, agent |  | all | static | A markdown helper adds the marker and names the code language |
+| RPI-LOG-011 | SHOULD → SHOULD | proposed | client, agent |  | all | static | A markdown helper does not add the legacy marker and names the code language |
 | **LIMIT** | | | | | | | **Server limits and sanitization**: requirements-limit.md |
 | RPI-LIMIT-001 | MUST | server-enforced | client, cli, agent |  | all | wire, static, tree | Cut launch and item names to the server limit before sending |
 | RPI-LIMIT-002 | SHOULD → MUST | proposed | client |  | all | static, wire | Count lengths in UTF-16 code units and never split a character |

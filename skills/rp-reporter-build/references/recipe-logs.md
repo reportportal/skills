@@ -107,21 +107,22 @@ The server stores a message as it arrives: no trimming, escaping or markdown
 handling, line breaks and `<` `>` kept (RPF-LOG-008). Send every message
 unchanged (RPI-LOG-010).
 
-`!!!MARKDOWN_MODE!!!` at the start of a message marks it as markdown. It is a
-convention, not a switch: the log view renders markdown only when the user
-turns on its markdown mode, and removes the marker from the displayed text in
-both modes; the auto-analyzer removes it before comparing logs. If your
-reporter offers a markdown helper, follow the client-java `MarkdownUtils` and
-client-Python `markdown_helpers` shape (RPI-LOG-011):
+Markdown needs no marker. The log view renders every message as markdown
+when the user turns on its markdown mode (the "M" button), and as plain text
+otherwise. `!!!MARKDOWN_MODE!!!` is a legacy prefix that has switched nothing
+since 2018 and is being retired; the UI and the auto-analyzer only remove it
+from logs stored with it. Don't add it (RPI-LOG-011). If your reporter offers
+a markdown helper, it returns the caller's text as given:
 
 ```
-as_markdown(text)          -> "!!!MARKDOWN_MODE!!!" + text
-as_code("java", script)    -> "!!!MARKDOWN_MODE!!!```java\n" + script + "\n```"
+as_code("java", script)    -> "```java\n" + script + "\n```"
 ```
 
 - Name the language in the fence: newer UIs highlight a fenced block by its
   language; a bare fence is shown as plain code.
-- Prepend the marker once and change nothing else in the text.
+- Don't offer an `as_markdown` that only prefixes the marker; if a message
+  already contains the marker (an old helper, the caller's own text), send it
+  unchanged like any other text (RPI-LOG-010).
 - In markdown mode, the UI may show raw HTML in a message as text, not as
   markup (service-ui pull request 6179, not merged yet). Don't build
   formatting on HTML tags.
@@ -131,7 +132,7 @@ as_code("java", script)    -> "!!!MARKDOWN_MODE!!!```java\n" + script + "\n```"
 - Escaping `<` and `>` (or HTML-encoding the whole message) "for safety":
   `expected: <true> but was: <false>` then reads `&lt;true&gt;`.
 - Trimming a message or joining its lines; the stack trace loses its shape.
-- Stripping the marker in the reporter, or adding it to every message.
+- Adding the legacy marker, or stripping it from a message that contains it.
 
 ## The failure log
 
@@ -153,7 +154,7 @@ Fake-server unit tests: every entry has `time` and `launchUuid`; levels on
 the wire are names, with a test per framework level; 25 logs give the
 expected number of batches; the json part is an array also for one entry;
 attachment file names equal `file.name`; a message with `<`, `>`, line
-breaks and the markdown marker reaches the fake server byte for byte; a fake 201 with one entry lacking an
+breaks and a legacy markdown marker reaches the fake server byte for byte; a fake 201 with one entry lacking an
 id makes the reporter surface that entry; a 500 or a dropped connection on a
 log request is not replayed; no log request follows the finish-launch
 request; a failing test produces an error-level log with message and trace on

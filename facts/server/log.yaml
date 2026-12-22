@@ -233,9 +233,9 @@
     - ref: "migrations 6.0.0 1_initialize_schema (log.log_message TEXT NOT NULL; the same in 5.15.6 and 5.14.2)"
       url: https://github.com/reportportal/migrations/blob/6.0.0/migrations/1_initialize_schema.up.sql#L539
   note: >-
-    No code in the log path of service-api refers to `!!!MARKDOWN_MODE!!!`: the prefix is a convention
-    between the client helpers (client-java MarkdownUtils, client-Python markdown_helpers), the UI, which
-    removes it from the displayed text, and service-auto-analyzer, which removes it before analysis (see
-    RPI-LOG-011). The UI renders messages as markdown only when the user switches the log view to markdown
-    mode, whatever the prefix. The message column is TEXT without a length limit; the largest message the
+    No code in the log path of service-api refers to `!!!MARKDOWN_MODE!!!`. The prefix is a legacy marker
+    being retired: since the React UI of 2018 it does not switch a message to markdown; the UI renders
+    every message as markdown only when the user switches the log view to markdown mode, whatever the
+    prefix. The UI removes it from the displayed text and service-auto-analyzer removes it before analysis,
+    for logs stored with it; the client-java and client-Python helpers still add it (see RPI-LOG-011). The message column is TEXT without a length limit; the largest message the
     server accepts in practice (request size limits of the gateway and of Spring) was not traced.
