@@ -2,7 +2,7 @@
 
 The showcase is a set of small scenarios (a test passes, fails, is skipped,
 is retried, ...) that every reporter must reflect the same way in
-ReportPortal. Version: see `VERSION` (0.2.1). Bump the minor version when a
+ReportPortal. Version: see `VERSION` (0.3.0). Bump the minor version when a
 scenario is added or its reference changes, the patch version for wording.
 
 | Path | Role |
@@ -114,6 +114,11 @@ version with `--write`, which keeps the scenarios it already has. The newest
 golden covers every scenario (a unit test checks it), and
 `tests/fixtures/showcase-readback-<service-api>.json` (`--record`) holds the
 read-backs it was made from, which the unit tests replay and mutate.
+The live-probes workflow keeps both for every release in its artifact
+(`showcase-<release>.json`, `showcase-readback-<release>.json`), so a new
+scenario's trees can be taken from the run of its pull request when no
+server of that release is at hand: add only the new scenario to the golden
+and the fixture, unchanged.
 
 ## Where the tests live
 

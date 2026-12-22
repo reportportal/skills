@@ -87,26 +87,27 @@ ways that users notice: retries counted twice, skipped tests that are or
 aren't defects, names cut at different lengths. The reporter skills share
 one list of rules, so a new agent doesn't have to rediscover them.
 
-The [requirement catalog](catalog) has 79 rules, each with an ID such as
+The [requirement catalog](catalog) has 81 rules, each with an ID such as
 `RPI-RETRY-002`, a level (MUST, SHOULD, MAY) and, where we know them, the
 places where today's reporters still differ. A rule is MUST only if the
 server enforces it or every maintained reporter already does it. Where
 reporters disagree, the rule is marked `proposed` and keeps its level until
-a maintainer of each language signs off. The catalog is at version 0.8:
-every rule is still a draft, and 38 of the 79 are proposals.
+a maintainer of each language signs off. The catalog is at version 0.9:
+every rule is still a draft, and 40 of the 81 are proposals.
 
 The [server facts](facts) record what ReportPortal itself does: its limits,
 its error codes, and what each version keeps or drops. Each fact is read in
-the service-api source at a release tag, and 24 of the 62 are also observed
+the service-api source at a release tag, and 24 of the 63 are also observed
 on a running server. Every Monday CI starts ReportPortal 26.1, 26.0 and 25.1
 from their official docker-compose files, repeats those observations and
 fails when one changes. A second weekly job opens a pull request when a new
 ReportPortal or client release changes the source files behind a fact. It
 lists those facts for a person to review and never edits one itself.
 
-The [showcase](showcase) has 14 small scenarios: a test that passes, fails,
+The [showcase](showcase) has 15 small scenarios: a test that passes, fails,
 is skipped, is retried, times out, is interrupted, has parameters, nested
-steps, a failing hook, a very long name, an attachment, non-Latin text.
+steps, a failing hook, a very long name, an attachment, non-Latin text, a
+message written in markdown.
 Their expected results are recorded from the same three servers. The tests themselves belong in each reporter's
 repository, under `conformance/`.
 

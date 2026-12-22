@@ -1,6 +1,6 @@
 # Recipe: logs and attachments
 
-Implements RPI-LOG-001 to RPI-LOG-008. Full text: requirements-log.md.
+Implements RPI-LOG-001 to RPI-LOG-011. Full text: requirements-log.md.
 Server facts: RPF-LOG-*, RPF-HTTP-003, RPF-ASYNC-008 in facts.md.
 
 Request shapes: paths are relative to the endpoint (`https://rp.example.com`)
@@ -101,6 +101,56 @@ the fake server's answers.
 - TRACE or WARNING silently sent as INFO or as an unknown name
   (agent-go-ginkgo, RPI-LOG-002); a CLI level flag sent unvalidated (goRP).
 
+## Markdown messages
+
+The server stores a message as it arrives: no trimming, escaping or markdown
+handling, line breaks and `<` `>` kept (RPF-LOG-008). Send every message
+unchanged (RPI-LOG-010).
+
+Markdown needs no marker. The log view renders every message as markdown
+when the user turns on its markdown mode (the "M" button), and as plain text
+otherwise. `!!!MARKDOWN_MODE!!!` is a legacy prefix that has switched nothing
+since 2018 and is being retired; the UI and the auto-analyzer only remove it
+from logs stored with it. Don't add it (RPI-LOG-011). If your reporter offers
+a markdown helper, it returns the caller's text as given:
+
+```
+as_code("java", script)    -> "```java\n" + script + "\n```"
+```
+
+- Name the language in the fence whenever the caller gives it or you can
+  determine it (a keyword, a content type, text that starts with `<` or `{`):
+  newer UIs highlight a fenced block by its language; a bare fence is shown as
+  plain code. Leave the fence bare only when the language is unknown.
+- Write a table (test parameters, data tables) from a new helper as a GFM
+  markdown table padded with spaces to the column widths. With the log view's
+  "M" button off it reads as aligned text, with it on it renders as a table:
+
+  ```
+  | a   | bb |
+  |-----|----|
+  | ccc | d  |
+  ```
+
+  An unpadded table is ragged as plain text. The existing client-java
+  `formatDataTable` and client-Python `format_data_table` keep their aligned
+  text, so Cucumber and pytest parameters keep their look; don't change them.
+- A reporter needs no markdown helper at all: markdown is plain message text
+  (client-javascript and the .NET clients have none).
+- Don't offer an `as_markdown` that only prefixes the marker; if a message
+  already contains the marker (an old helper, the caller's own text), send it
+  unchanged like any other text (RPI-LOG-010).
+- In markdown mode, the UI may show raw HTML in a message as text, not as
+  markup (service-ui pull request 6179, not merged yet). Don't build
+  formatting on HTML tags.
+
+**Common mistakes**
+
+- Escaping `<` and `>` (or HTML-encoding the whole message) "for safety":
+  `expected: <true> but was: <false>` then reads `&lt;true&gt;`.
+- Trimming a message or joining its lines; the stack trace loses its shape.
+- Adding the legacy marker, or stripping it from a message that contains it.
+
 ## The failure log
 
 When a test fails, send the failure message, and the stack trace when the
@@ -120,11 +170,13 @@ innermost open step (RPI-LOG-006). Send it before the item's finish.
 Fake-server unit tests: every entry has `time` and `launchUuid`; levels on
 the wire are names, with a test per framework level; 25 logs give the
 expected number of batches; the json part is an array also for one entry;
-attachment file names equal `file.name`; a fake 201 with one entry lacking an
+attachment file names equal `file.name`; a message with `<`, `>`, line
+breaks and a legacy markdown marker reaches the fake server byte for byte; a fake 201 with one entry lacking an
 id makes the reporter surface that entry; a 500 or a dropped connection on a
 log request is not replayed; no log request follows the finish-launch
 request; a failing test produces an error-level log with message and trace on
 that item.
 
 Showcase: see "What is compared" in showcase.md; whatever is not listed there needs the unit tests and the audit. At spec 0.1.0 the `failed` scenario checks the error log
-(RPI-LOG-006, `item.logs.error`) and `item.logs` is informational.
+(RPI-LOG-006, `item.logs.error`) and `item.logs` is informational; from spec 0.3.0
+`markdown-log` checks that a markdown message arrives unchanged (RPI-LOG-010).

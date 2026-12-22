@@ -568,6 +568,24 @@ class RecordedReadbackTest(unittest.TestCase):
         self.assertEqual((diffs_of("unicode", name)["items.test"]["requirement"],
                           diffs_of("unicode", name)["items.test"]["level"]), ("RPI-ITEM-007", "SHOULD"))
 
+    def test_markdown_message_changed(self) -> None:
+        def changed(fn):
+            def mutate(launch, items, logs):
+                for entries in logs.values():
+                    for g in entries:
+                        g["message"] = fn(g["message"])
+            return mutate
+        for title, fn in (("marker stripped", lambda m: m.replace("!!!MARKDOWN_MODE!!!", "")),
+                          ("html-escaped", lambda m: m.replace("<", "&lt;").replace(">", "&gt;")),
+                          ("lines joined", lambda m: m.replace("\n", " ")),
+                          ("code fence without language", lambda m: m.replace("```java", "```"))):
+            with self.subTest(title):
+                found = diffs_of("markdown-log", changed(fn))
+                self.assertEqual({(k, d["requirement"], d["level"]) for k, d in found.items()},
+                                 {("items.test.logs", "RPI-LOG-010", "SHOULD")})
+        # text a reporter adds around the message is not judged
+        self.assertEqual(diffs_of("markdown-log", changed(lambda m: "[main] " + m + "\n")), {})
+
     def test_long_name_cut_by_other_reporters(self) -> None:
         def renamed(fn):
             def mutate(launch, items, logs):
@@ -631,9 +649,9 @@ class RecordedReadbackTest(unittest.TestCase):
 
     def test_limit_and_content_scenarios_credit_their_requirements(self) -> None:
         results = {sid: {"result": "match", "differences": []}
-                   for sid in ("long-names", "many-attributes", "attachments", "unicode")}
+                   for sid in ("long-names", "many-attributes", "attachments", "unicode", "markdown-log")}
         self.assertEqual(set(cs.summarise(results, BY_ID, POLICY)),
-                         {"RPI-LIMIT-001", "RPI-LIMIT-003", "RPI-LOG-009", "RPI-ITEM-007"})
+                         {"RPI-LIMIT-001", "RPI-LIMIT-003", "RPI-LOG-009", "RPI-ITEM-007", "RPI-LOG-010"})
 
 
 class CaptureTest(unittest.TestCase):

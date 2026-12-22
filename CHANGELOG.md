@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Markdown in logs. Fact RPF-LOG-008: the server stores a log message as sent (no trimming, escaping or markdown handling; a missing message is stored as "NULL"). Catalog 0.9.0: RPI-LOG-010 (deliver the log message unchanged: angle brackets and line breaks included, and a legacy `!!!MARKDOWN_MODE!!!` marker kept where the given text has it) and RPI-LOG-011 (a markdown helper does not add that marker, which is being retired and switches nothing since the React UI, names the language of a code fence whenever it can be determined, keeps the aligned text of the existing table helpers while a new table helper writes a GFM table padded to the column widths; a reporter without markdown helpers is not applicable), both proposed. Showcase 0.3.0: scenario `markdown-log`, checked under RPI-LOG-010, with eight messages: one that starts with the legacy marker, and seven that follow the groups of service-ui `markdownSupport.json` (text formatting, blocks, links and tables, code in twelve highlighted languages, code without highlighting, applied HTML and HTML shown as text, test output with angle brackets); the live-probes artifact also keeps the raw read-backs (`--record`). `recipe-logs.md` has a section on markdown messages.
+
 ### Changed
 - Catalog 0.8.1: RPI-HTTP-004 no longer calls a replayed start "recognised": it cannot create a second entity (RPF-HTTP-004) but its answer is an error when the first copy was stored. RPI-STATUS-008 exempts container items that stand for an outcome of their own (a BEFORE_SUITE/AFTER_SUITE hook item, a unit that could not run): they are finished with that outcome, with or without children, because the server computes only from the children (RPF-STATUS-005) and RPI-ITEM-005 asks to keep a failed hook visible.
 

@@ -2,9 +2,9 @@
 
 # ReportPortal reporter requirements: index
 
-Catalog version: 0.8.1
+Catalog version: 0.9.0
 
-79 requirements: 30 MUST, 48 SHOULD, 1 MAY.
+81 requirements: 30 MUST, 50 SHOULD, 1 MAY.
 The full text of each area (statement, rationale, how to check, evidence, known divergences)
 is in requirements-<area>.md, for example requirements-cfg.md. Read the area files one
 at a time.
@@ -99,6 +99,8 @@ capability the subject lacks is `not_applicable`, not failed.
 | RPI-LOG-007 | SHOULD → SHOULD | proposed | client |  | all | static | Offer all six built-in log levels |
 | RPI-LOG-008 | SHOULD → MUST | proposed | client |  | all | wire, static | Check the per-entry results of a multipart log response |
 | RPI-LOG-009 | SHOULD → MUST | proposed | client, cli, agent |  | all | wire, tree | Store attachments with the bytes and the file name the test attached |
+| RPI-LOG-010 | SHOULD → MUST | proposed | client, cli, agent |  | all | tree, static | Deliver the log message unchanged |
+| RPI-LOG-011 | SHOULD → SHOULD | proposed | client, agent |  | all | static | A markdown helper does not add the legacy marker and names the code language |
 | **LIMIT** | | | | | | | **Server limits and sanitization**: requirements-limit.md |
 | RPI-LIMIT-001 | MUST | server-enforced | client, cli, agent |  | all | wire, static, tree | Cut launch and item names to the server limit before sending |
 | RPI-LIMIT-002 | SHOULD → MUST | proposed | client |  | all | static, wire | Count lengths in UTF-16 code units and never split a character |
