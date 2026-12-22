@@ -1,19 +1,29 @@
 id: markdown-log
-title: A log message written in markdown
+title: Log messages written in markdown
 needs: []
 intent: >-
-  One test "markdown log" logs, at level info, exactly the message of this
-  scenario's reference (scenarios.json) and passes: the marker
-  !!!MARKDOWN_MODE!!! at its start, a bold first line, a fenced code block
-  whose fence names the language java, a two-column table with a header row
-  and one row, and a line with angle brackets as JUnit and a Java stack frame
-  write them. Lines end with LF and nothing follows the last line. The
-  marker is the legacy prefix that reporters no longer add (RPI-LOG-011); it
-  is part of the given text here, to check that a message containing it is
-  delivered unchanged (RPI-LOG-010). Log the text as given, without a helper
-  that adds a marker. The check looks for the sent message inside the stored
-  one: a removed marker, escaped brackets, a lost line break or a changed
-  table fails it; text added before or after the message is not judged.
+  One test "markdown log" logs, at level info and in this order, exactly the
+  eight messages of this scenario's reference (scenarios.json), and passes.
+  The first starts with the marker !!!MARKDOWN_MODE!!! and has a bold first
+  line, a fenced code block whose fence names the language java, a two-column
+  table and a line with angle brackets as JUnit and a Java stack frame write
+  them. The other seven cover what the log view renders in its markdown mode:
+  text formatting (with a backslash line break, escaped characters and HTML
+  entities), headings, lists, task lists, quotes and a rule, links, a bare URL,
+  an image and an aligned table with a pipe in a cell, fenced code in the
+  languages reporters print (python, js, ts, cs, go, json, xml, sql, sh, yaml,
+  gherkin, diff), code without highlighting (no language, an unknown one, an
+  error block, an indented block), HTML tags the view applies and HTML it
+  shows as text, and test output full of angle brackets. Every message starts
+  with a bold line "showcase: markdown ...". Lines end with LF and nothing
+  follows the last line of a message. The marker is the legacy prefix that
+  reporters no longer add (RPI-LOG-011); it is part of the given text of the
+  first message, to check that a message containing it is delivered unchanged
+  (RPI-LOG-010). Log the texts as given, without a helper that adds a marker
+  or changes them. The check looks for each sent message inside a stored one:
+  a removed marker, escaped or unescaped brackets and entities, a lost line
+  break or indentation, or a changed table fails it; text added before or
+  after a message is not judged.
 reference:
   items:
     - key: suite
@@ -25,6 +35,9 @@ reference:
           name: markdown log
           type: STEP
           status: PASSED
+          # The seven messages after the first follow the groups of service-ui
+          # markdownSupport.json (the list of what the UI renders, highlights or
+          # shows as text); the feature ids are in the comments.
           logs:
             - level: info
               message: |-
@@ -39,6 +52,173 @@ reference:
                 | 1 | 2 |
 
                 expected: <true> but was: <false> at com.example.Repo.<init>(Repo.java:31)
+            # bold, italic, bold-italic, strikethrough, inline-code, line-break, escaping
+            - level: info
+              message: |-
+                **showcase: markdown text**
+
+                Plain, **bold**, *italic*, ***bold italic***, ~~strikethrough~~ and `inline code`.
+                A line break inside a paragraph,
+                and a hard line break after a backslash:\
+                the next line.
+
+                Escaped: \*not italic\*, \`not code\`, \# not a heading. Entities: &amp; &lt;tag&gt; &copy;
+            # headings, unordered-list, ordered-list, task-list, blockquote, horizontal-rule
+            - level: info
+              message: |-
+                **showcase: markdown blocks**
+
+                # Heading 1
+                ## Heading 2
+                ### Heading 3
+
+                - bullet
+                  - nested bullet
+                    - third level
+                - second bullet
+
+                1. first
+                2. second
+                   1. nested number
+
+                - [x] done task
+                - [ ] open task
+
+                > quote
+                >> nested quote
+
+                ---
+            # link, autolink, image, table
+            - level: info
+              message: |-
+                **showcase: markdown links and tables**
+
+                A [link](https://reportportal.io), a bare URL https://github.com/reportportal and an image: ![ReportPortal logo](https://reportportal.io/favicon.ico)
+
+                | Left | Center | Right |
+                |:-----|:------:|------:|
+                | a | b | 1 |
+                | `code` | **bold** | a \| pipe |
+            # code-language, code-language-json, code-language-alias, code-html-inside
+            - level: info
+              message: |-
+                **showcase: markdown code**
+
+                ```python
+                # check the size
+                def test_size(repo):
+                    assert len(repo) == 1, f"got {len(repo)}"
+                ```
+
+                ```js
+                // the same in JavaScript
+                const sizes = [1, 2, 3].map((n) => n * 2);
+                expect(sizes).toEqual([2, 4, 6]);
+                ```
+
+                ```ts
+                interface Item { name: string; retries?: number }
+                const item: Item = { name: "markdown log" };
+                ```
+
+                ```cs
+                [Test] // NUnit
+                public void Size() => Assert.That(repo.Count, Is.EqualTo(1), "size");
+                ```
+
+                ```go
+                func TestSize(t *testing.T) {
+                    if got := len(repo); got != 1 { t.Errorf("got %d", got) }
+                }
+                ```
+
+                ```json
+                {"name": "markdown log", "status": "PASSED", "retries": [1, 2], "skipped": null}
+                ```
+
+                ```xml
+                <!-- a JUnit XML case -->
+                <testcase name="size" classname="com.example.RepoTest" time="0.01"/>
+                ```
+
+                ```sql
+                SELECT name, status FROM test_item WHERE launch_id = 42 AND status <> 'PASSED';
+                ```
+
+                ```sh
+                # run one test
+                mvn -q test -Dtest="RepoTest#size" && echo "done"
+                ```
+
+                ```yaml
+                rp:
+                  endpoint: https://rp.example.com # placeholder
+                  launch: "markdown log"
+                ```
+
+                ```gherkin
+                Feature: Repository
+                  Scenario: Size
+                    Given an empty repository
+                    Then its size is 1
+                ```
+
+                ```diff
+                - expected: 1
+                + actual: 2
+                ```
+            # code-no-language, code-unknown-language, code-error, code-indented
+            - level: info
+              message: |-
+                **showcase: markdown code without highlighting**
+
+                ```
+                a block without a language
+                ```
+
+                ```mylang
+                function x() { return 1; }
+                ```
+
+                ```error
+                java.lang.IllegalStateException: boom
+                    at com.example.Foo.bar(Foo.java:10)
+                ```
+
+                An indented block:
+
+                    indented code line
+                    second line
+            # html-br, html-details, html-kbd, html-sub-sup, then the html-* features shown as text
+            - level: info
+              message: |-
+                **showcase: markdown html**
+
+                Applied: line<br>break, <kbd>Ctrl</kbd>+<kbd>C</kbd>, H<sub>2</sub>O and x<sup>2</sup>.
+
+                <details><summary>Show more</summary>
+
+                Hidden **markdown** text
+
+                </details>
+
+                Shown as text: <span style="color:red">red</span>, <b>bold</b> <i>italic</i> <u>underline</u> <font color="red">font</font>, <a href="https://reportportal.io">a tag</a>, <img src="https://reportportal.io/favicon.ico">, <kbd title="key">kbd with an attribute</kbd>
+
+                <style>body { color: red }</style>
+
+                <table><tr><td>an HTML table</td></tr></table>
+
+                <script>alert(1)</script>
+            # output-selenium, output-junit, output-java-frame, output-xml
+            - level: info
+              message: |-
+                **showcase: markdown test output**
+
+                Element <button class="btn">Save</button> is not clickable at point (10, 20)
+                expected: <[1, 2]> but was: <[2, 1]>
+                Expected <user id="1"><name>John</name></user> but got <user id="2"/>
+                    at com.example.Repo.<init>(Repo.java:31)
+                    at com.example.RepoTest.lambda$size$0(RepoTest.java:12)
 covers: [RPI-LOG-010]
 facts: [RPF-LOG-008]
 compare:

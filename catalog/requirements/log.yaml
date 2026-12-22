@@ -389,9 +389,10 @@
     text, and the reporter does not decide what to drop. Character encoding is RPI-ITEM-007; this entry is about the text's structure. Added in catalog 0.9.0 for the showcase
     scenario markdown-log.
   how_to_check: >-
-    Tree: run the showcase scenario markdown-log; the info log must come back containing the whole
-    message as sent, the legacy marker it starts with, fenced block, table and angle brackets included (the check looks for the
-    sent message inside the stored one, so text a reporter adds around it is not judged here). Static:
+    Tree: run the showcase scenario markdown-log; each of its eight info logs must come back containing the
+    whole message as sent: the legacy marker the first one starts with, fenced blocks, tables, lists, HTML
+    entities, raw HTML, indentation and angle brackets included (the check looks for each sent message
+    inside a stored one, so text a reporter adds around it is not judged here). Static:
     follow the message from the log call to the request: grep for trim, strip, escape, html, replace on
     that path. Pass: unchanged. Partial: unchanged on some entry points (the logger appender) and changed
     on others (the step helper). Fail: escaped, trimmed, markup or a marker in the given text removed,
