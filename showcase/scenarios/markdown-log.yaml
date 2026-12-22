@@ -1,0 +1,44 @@
+id: markdown-log
+title: A log message written in markdown
+needs: []
+intent: >-
+  One test "markdown log" logs, at level info, exactly the message of this
+  scenario's reference (scenarios.json) and passes: the marker
+  !!!MARKDOWN_MODE!!! at its start, a bold first line, a fenced code block
+  whose fence names the language java, a two-column table with a header row
+  and one row, and a line with angle brackets as JUnit and a Java stack frame
+  write them. Lines end with LF and nothing follows the last line. Use the
+  reporter's markdown helper where it has one (it adds the marker); the
+  reporter sends the text unchanged (RPI-LOG-010). The check looks for the
+  sent message inside the stored one: a removed marker, escaped brackets, a
+  lost line break or a changed table fails it; text added before or after
+  the message is not judged.
+reference:
+  items:
+    - key: suite
+      name: markdown log suite
+      type: SUITE
+      wrapper: true
+      children:
+        - key: test
+          name: markdown log
+          type: STEP
+          status: PASSED
+          logs:
+            - level: info
+              message: |-
+                !!!MARKDOWN_MODE!!!**showcase: markdown**
+
+                ```java
+                assertEquals(1, repo.size());
+                ```
+
+                | Expected | Actual |
+                |---|---|
+                | 1 | 2 |
+
+                expected: <true> but was: <false> at com.example.Repo.<init>(Repo.java:31)
+covers: [RPI-LOG-010]
+facts: [RPF-LOG-008]
+compare:
+  items.test.logs: RPI-LOG-010

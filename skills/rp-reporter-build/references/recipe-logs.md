@@ -1,6 +1,6 @@
 # Recipe: logs and attachments
 
-Implements RPI-LOG-001 to RPI-LOG-008. Full text: requirements-log.md.
+Implements RPI-LOG-001 to RPI-LOG-011. Full text: requirements-log.md.
 Server facts: RPF-LOG-*, RPF-HTTP-003, RPF-ASYNC-008 in facts.md.
 
 Request shapes: paths are relative to the endpoint (`https://rp.example.com`)
@@ -101,6 +101,38 @@ the fake server's answers.
 - TRACE or WARNING silently sent as INFO or as an unknown name
   (agent-go-ginkgo, RPI-LOG-002); a CLI level flag sent unvalidated (goRP).
 
+## Markdown messages
+
+The server stores a message as it arrives: no trimming, escaping or markdown
+handling, line breaks and `<` `>` kept (RPF-LOG-008). Send every message
+unchanged (RPI-LOG-010).
+
+`!!!MARKDOWN_MODE!!!` at the start of a message marks it as markdown. It is a
+convention, not a switch: the log view renders markdown only when the user
+turns on its markdown mode, and removes the marker from the displayed text in
+both modes; the auto-analyzer removes it before comparing logs. If your
+reporter offers a markdown helper, follow the client-java `MarkdownUtils` and
+client-Python `markdown_helpers` shape (RPI-LOG-011):
+
+```
+as_markdown(text)          -> "!!!MARKDOWN_MODE!!!" + text
+as_code("java", script)    -> "!!!MARKDOWN_MODE!!!```java\n" + script + "\n```"
+```
+
+- Name the language in the fence: newer UIs highlight a fenced block by its
+  language; a bare fence is shown as plain code.
+- Prepend the marker once and change nothing else in the text.
+- In markdown mode, the UI may show raw HTML in a message as text, not as
+  markup (service-ui pull request 6179, not merged yet). Don't build
+  formatting on HTML tags.
+
+**Common mistakes**
+
+- Escaping `<` and `>` (or HTML-encoding the whole message) "for safety":
+  `expected: <true> but was: <false>` then reads `&lt;true&gt;`.
+- Trimming a message or joining its lines; the stack trace loses its shape.
+- Stripping the marker in the reporter, or adding it to every message.
+
 ## The failure log
 
 When a test fails, send the failure message, and the stack trace when the
@@ -120,11 +152,13 @@ innermost open step (RPI-LOG-006). Send it before the item's finish.
 Fake-server unit tests: every entry has `time` and `launchUuid`; levels on
 the wire are names, with a test per framework level; 25 logs give the
 expected number of batches; the json part is an array also for one entry;
-attachment file names equal `file.name`; a fake 201 with one entry lacking an
+attachment file names equal `file.name`; a message with `<`, `>`, line
+breaks and the markdown marker reaches the fake server byte for byte; a fake 201 with one entry lacking an
 id makes the reporter surface that entry; a 500 or a dropped connection on a
 log request is not replayed; no log request follows the finish-launch
 request; a failing test produces an error-level log with message and trace on
 that item.
 
 Showcase: see "What is compared" in showcase.md; whatever is not listed there needs the unit tests and the audit. At spec 0.1.0 the `failed` scenario checks the error log
-(RPI-LOG-006, `item.logs.error`) and `item.logs` is informational.
+(RPI-LOG-006, `item.logs.error`) and `item.logs` is informational; from spec 0.3.0
+`markdown-log` checks that a markdown message arrives unchanged (RPI-LOG-010).

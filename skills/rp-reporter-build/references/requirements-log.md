@@ -175,3 +175,45 @@ An attachment SHOULD reach the server with the bytes the test attached and under
 - `all reporters` (unverified): Not checked yet; the showcase scenario attachments is the first check.
 
 *Server facts* (facts.md): RPF-LOG-005 Multipart log batch: json_request_part holds a JSON array; files are matched by file name; RPF-LOG-007 An entry whose file is missing is not saved; the batch still answers 201
+
+## RPI-LOG-010
+
+**Deliver the log message unchanged**
+
+**SHOULD** (target MUST) · proposed · applies to client, cli, agent · server all · verify tree, static
+
+A reporter SHOULD send a log message as the test, the framework or the caller produced it: not trimmed, not HTML- or XML-escaped, without markup removed and with its line breaks (converting CRLF to LF is allowed). A message that starts with `!!!MARKDOWN_MODE!!!` keeps that prefix at its start. Cutting a message to a limit the reporter documents is allowed.
+
+*Why:* The server stores the message as it arrives (RPF-LOG-008), so whatever a reporter changes is what people read and what auto-analysis compares. Failure messages are full of angle brackets (`expected: <true> but was: <false>`, a Java frame `com.example.Repo.<init>`, XML in an assertion) and of line breaks that carry the stack trace; an escaped or flattened message shows `&lt;true&gt;` or one long line. The log view shows the message as plain text, or as markdown when the user switches it to markdown mode, and removes the `!!!MARKDOWN_MODE!!!` marker in both modes; service-auto-analyzer removes the marker before it compares logs. A reporter that strips the marker or moves it away from the start loses the information that the message was written as markdown. Character encoding is RPI-ITEM-007; this entry is about the text's structure. Added in catalog 0.9.0 for the showcase scenario markdown-log.
+
+*How to check:* Tree: run the showcase scenario markdown-log; the info log must come back containing the whole message as sent, prefix, fenced block, table and angle brackets included (the check looks for the sent message inside the stored one, so text a reporter adds around it is not judged here). Static: follow the message from the log call to the request: grep for trim, strip, escape, html, replace on that path. Pass: unchanged. Partial: unchanged on some entry points (the logger appender) and changed on others (the step helper). Fail: escaped, trimmed, markup or the prefix removed, line breaks joined.
+
+*Evidence:* [service-api 6.0.0 LogFullBuilder.addSaveLogRq (message stored as sent, RPF-LOG-008)](https://github.com/reportportal/service-api/blob/6.0.0/src/main/java/com/epam/reportportal/base/ws/converter/builders/LogFullBuilder.java#L42); [service-ui logMessageBlock.jsx (marker removed for display; markdown only in markdown mode)](https://github.com/reportportal/service-ui/blob/99579507571ad62e55c996c0f6839d2a40b9cc54/app/src/pages/inside/logsPage/logsGrid/logMessageBlock/logMessageBlock.jsx#L48); [service-auto-analyzer 6.0.0 log_preparation.py (remove_markdown_mode before analysis)](https://github.com/reportportal/service-auto-analyzer/blob/6.0.0/app/utils/log_preparation.py#L33)
+
+*Known divergences:*
+
+- `all reporters` (unverified): Not checked yet; the showcase scenario markdown-log is the first check.
+
+*Server facts* (facts.md): RPF-LOG-008 The log message is stored and returned as sent
+
+## RPI-LOG-011
+
+**A markdown helper adds the marker and names the code language**
+
+**SHOULD** (target SHOULD) · proposed · applies to client, agent · server all · verify static
+
+A reporter that offers a helper for markdown log messages SHOULD start the message it builds with `!!!MARKDOWN_MODE!!!` and leave the rest of the text unchanged. A helper that formats code SHOULD put it in a fenced block whose opening fence names the language the caller gives (`` ```java ``). A reporter without such a helper is not applicable here.
+
+*Why:* The marker is a convention, not a switch: no service-api code reads it (RPF-LOG-008). The log view renders messages as markdown only in its markdown mode and removes the marker from the displayed text in both modes; service-auto-analyzer removes it before analysis. It marks a message as written in markdown for these and for any other reader, so every helper writes the same marker in the same place. The UI highlights a fenced block by the language of its fence (service-ui pull request 6168, not merged at catalog 0.9.0); a block without a language is shown as plain code. Added in catalog 0.9.0.
+
+*How to check:* Find the markdown helpers (grep MARKDOWN_MODE, markdown, asCode, as_code). Pass: the marker is prepended once, nothing else in the text changes, and the code helper writes the caller's language after the opening fence. Fail: another marker or position, the text escaped or trimmed by the helper, or a code helper that drops the language it is given. Not applicable: no markdown helper. Record whether a table helper writes a markdown table or aligned text.
+
+*Evidence:* [client-java MarkdownUtils (asMarkdown, asCode, formatDataTable)](https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/formatting/MarkdownUtils.java#L56); [client-Python markdown_helpers.py (as_markdown, as_code, format_data_table)](https://github.com/reportportal/client-Python/blob/50cb676720430522730eab2f7016ee6372b0f836/reportportal_client/helpers/markdown_helpers.py#L19); [service-ui logMessageBlock.jsx (marker removed for display; markdown only in markdown mode)](https://github.com/reportportal/service-ui/blob/99579507571ad62e55c996c0f6839d2a40b9cc54/app/src/pages/inside/logsPage/logsGrid/logMessageBlock/logMessageBlock.jsx#L48); [service-auto-analyzer 6.0.0 text_processing.py (MARKDOWN_MODE_PATTERN removed with the whitespace after it)](https://github.com/reportportal/service-auto-analyzer/blob/6.0.0/app/utils/text_processing.py#L833)
+
+*Known divergences:*
+
+- `client-java` (read-in-source): asMarkdown prepends the marker; asCode(language, script) writes `` ```<language> ``, or a bare `` ``` `` when the language is null. formatDataTable writes aligned text, each row indented with four no-break spaces and with a dashed rule under the header, not a markdown table, and without the marker; asTwoParts joins two texts with a --- rule (MarkdownUtils.java:56, 68-69, 132, 206, 1d8ecda).
+- `client-Python` (read-in-source): The same helpers as client-java: as_markdown, as_code (a bare `` ``` `` without a language), format_data_table and format_data_table_dict as aligned text with no-break-space indents, as_two_parts (markdown_helpers.py:19, 28, 112, 163, 174, 50cb676).
+- `other reporters` (unverified): No other repository of the reportportal organisation names `!!!MARKDOWN_MODE!!!` (GitHub code search); whether they offer markdown helpers under another name was not checked.
+
+*Server facts* (facts.md): RPF-LOG-008 The log message is stored and returned as sent

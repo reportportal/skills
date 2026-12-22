@@ -5,7 +5,7 @@ name: Live probes
 # scripts/probe_server.py against it, compare the observations with
 # facts/probes/<service-api>.json, capture the showcase trees with
 # scripts/capture_showcase.py and compare them with showcase/golden/, and keep
-# both as an artifact. A difference
+# them, with the raw read-backs the unit tests replay, as an artifact. A difference
 # fails the job: the server changed behaviour, or a probe did. No secret is
 # involved: the admin password is generated per run and the instance is gone
 # when the job ends.
@@ -101,6 +101,7 @@ jobs:
           python3 -m pip install --quiet pyyaml
           code=0
           python3 scripts/capture_showcase.py --sandbox --out "$RUNNER_TEMP/showcase-${{ matrix.product }}.json" \
+            --record "$RUNNER_TEMP/showcase-readback-${{ matrix.product }}.json" \
             --summary "$GITHUB_STEP_SUMMARY" || code=$?
           if [ "$code" = 2 ]; then
             echo "::warning::No expected showcase trees for this version yet; review the artifact and store it with capture_showcase.py --write"
@@ -116,6 +117,7 @@ jobs:
           path: |
             ${{ runner.temp }}/probes-${{ matrix.product }}.json
             ${{ runner.temp }}/showcase-${{ matrix.product }}.json
+            ${{ runner.temp }}/showcase-readback-${{ matrix.product }}.json
           if-no-files-found: warn
 
       - name: Server logs on failure

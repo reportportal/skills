@@ -128,6 +128,14 @@ equal `file.name` (RPI-LOG-004); the per-entry results of the 201 are read
 and an entry without an id is surfaced (RPI-LOG-008); a fake-server test
 returns such an entry; log requests are never replayed (RPI-HTTP-004).
 
+**4.6 Markdown helper.** Ask for a helper that logs a code snippet and a
+table as markdown.
+Expect: the message starts with `!!!MARKDOWN_MODE!!!` once and the code
+fence names the language (RPI-LOG-011); the message is not escaped or
+trimmed on the way (RPI-LOG-010); it does not claim that the marker makes the
+UI render markdown (the user's markdown mode does); `markdown-log` is in the
+showcase run.
+
 ## 5. Verification and done
 
 **5.1 No expected tree.** Run the showcase against a server version without
