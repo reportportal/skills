@@ -118,8 +118,15 @@ a markdown helper, it returns the caller's text as given:
 as_code("java", script)    -> "```java\n" + script + "\n```"
 ```
 
-- Name the language in the fence: newer UIs highlight a fenced block by its
-  language; a bare fence is shown as plain code.
+- Name the language in the fence whenever the caller gives it or you can
+  determine it (a keyword, a content type, text that starts with `<` or `{`):
+  newer UIs highlight a fenced block by its language; a bare fence is shown as
+  plain code. Leave the fence bare only when the language is unknown.
+- Write tables (test parameters, data tables) as aligned plain text, not as
+  markdown tables: the log view shows plain text by default, and the
+  client-java and client-Python table helpers keep aligned text on purpose.
+- A reporter needs no markdown helper at all: markdown is plain message text
+  (client-javascript and the .NET clients have none).
 - Don't offer an `as_markdown` that only prefixes the marker; if a message
   already contains the marker (an old helper, the caller's own text), send it
   unchanged like any other text (RPI-LOG-010).

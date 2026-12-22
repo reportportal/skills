@@ -423,8 +423,12 @@
   statement: >-
     A reporter that offers a helper for markdown log messages SHOULD NOT add `!!!MARKDOWN_MODE!!!` or any
     other marker to the message it builds, and SHOULD leave the caller's text unchanged. A helper that
-    formats code SHOULD put it in a fenced block whose opening fence names the language the caller gives
-    (`` ```java ``). A reporter without such a helper is not applicable here.
+    formats code SHOULD put it in a fenced block whose opening fence names the language whenever the
+    caller gives it or the reporter can determine it (`` ```java ``); a bare fence is for text whose
+    language is unknown. A helper that formats a table (test parameters, a data table) SHOULD write
+    aligned plain text, not a markdown table. A reporter without such a helper is not applicable here:
+    markdown is plain message text, so a reporter needs no helper to send it (client-javascript and the
+    .NET clients have none and will not add one).
   rationale: >-
     The `!!!MARKDOWN_MODE!!!` prefix is a leftover of the UI before 2018 and is being retired: since the
     React UI, no reader acts on it. The log view renders every message as markdown only when the user
@@ -432,15 +436,17 @@
     (RPF-LOG-008). service-ui and service-auto-analyzer only remove it, and keep doing so for logs stored
     with it. A helper that adds it therefore changes nothing a user sees and leaves text that every reader
     has to strip. The UI highlights a fenced block by the language of its fence (service-ui pull request
-    6168, not merged at catalog 0.9.0); a block without a language is shown as plain code. Added in
-    catalog 0.9.0.
+    6168, not merged at catalog 0.9.0); a block without a language is shown as plain code. Tables stay
+    aligned text on purpose: the log view shows plain text by default, aligned monospace text reads well
+    there and in rendered descriptions, and switching to markdown tables would change how the existing
+    Cucumber and pytest parameters look for every user. Added in catalog 0.9.0.
   how_to_check: >-
     Find the markdown helpers (grep MARKDOWN_MODE, markdown, asCode, as_code). Pass: no marker is added,
-    nothing in the caller's text changes, and the code helper writes the caller's language after the
-    opening fence. Partial: the helper still prepends the legacy marker but otherwise passes. Fail: the
-    text escaped or trimmed by the helper, or a code helper that drops the language it is given. Not
-    applicable: no markdown helper. Record whether a table helper writes a markdown table or aligned
-    text.
+    nothing in the caller's text changes, the code helper writes the language it is given or can
+    determine after the opening fence, and a table helper writes aligned text (aligned text is expected).
+    Partial: the helper still prepends the legacy marker, or a code block whose language the reporter
+    could determine has a bare fence, but otherwise passes. Fail: the text escaped or trimmed by the
+    helper, or a code helper that drops the language it is given. Not applicable: no markdown helper.
   evidence:
     - ref: "client-java MarkdownUtils (asMarkdown, asCode, formatDataTable)"
       url: https://github.com/reportportal/client-java/blob/1d8ecdaeece3350015dbeebc3381beb72279a155/src/main/java/com/epam/reportportal/utils/formatting/MarkdownUtils.java#L56
@@ -454,15 +460,17 @@
       url: https://github.com/reportportal/client-java/pull/325
     - ref: "client-Python pull request 286 (retires the marker; open at catalog 0.9.0)"
       url: https://github.com/reportportal/client-Python/pull/286
+    - ref: "agent-java-karate pull request 59 (Docstring code blocks with a language; open at catalog 0.9.0)"
+      url: https://github.com/reportportal/agent-java-karate/pull/59
   divergences:
     - repo: client-java
-      note: "asMarkdown prepends the marker, and so does asCode(language, script), which writes `` ```<language> ``, or a bare `` ``` `` when the language is null. formatDataTable writes aligned text, each row indented with four no-break spaces and with a dashed rule under the header, not a markdown table, and without the marker; asTwoParts joins two texts with a --- rule (MarkdownUtils.java:56, 68-69, 132, 206, 1d8ecda). client-java pull request 325 (https://github.com/reportportal/client-java/pull/325, not merged at catalog 0.9.0) deprecates asMarkdown (returning the text unchanged) and MARKDOWN_MODE, and makes asCode write the fenced block without the marker."
+      note: "asMarkdown prepends the marker, and so does asCode(language, script), which writes `` ```<language> ``, or a bare `` ``` `` when the language is null. formatDataTable writes aligned text, each row indented with four no-break spaces and with a dashed rule under the header, without the marker, as this entry expects; asTwoParts joins two texts with a --- rule (MarkdownUtils.java:56, 68-69, 132, 206, 1d8ecda). client-java pull request 325 (https://github.com/reportportal/client-java/pull/325, not merged at catalog 0.9.0) deprecates asMarkdown (returning the text unchanged) and MARKDOWN_MODE, and makes asCode write the fenced block without the marker."
       confidence: read-in-source
     - repo: client-Python
-      note: "The same helpers as client-java: as_markdown and as_code prepend the marker; as_code writes the caller's language (`` f\"```{lang}\\n{script}\\n```\" ``), a bare `` ``` `` only when the language is None; format_data_table and format_data_table_dict write aligned text with no-break-space indents; as_two_parts (markdown_helpers.py:19, 28, 112, 163, 174, 50cb676). client-Python pull request 286 (https://github.com/reportportal/client-Python/pull/286, not merged at catalog 0.9.0) deprecates as_markdown (returning the text unchanged) and MARKDOWN_MODE, and makes as_code write the fenced block without the marker."
+      note: "The same helpers as client-java: as_markdown and as_code prepend the marker; as_code writes the caller's language (`` f\"```{lang}\\n{script}\\n```\" ``), a bare `` ``` `` only when the language is None; format_data_table and format_data_table_dict write aligned text with no-break-space indents, as this entry expects; as_two_parts (markdown_helpers.py:19, 28, 112, 163, 174, 50cb676). client-Python pull request 286 (https://github.com/reportportal/client-Python/pull/286, not merged at catalog 0.9.0) deprecates as_markdown (returning the text unchanged) and MARKDOWN_MODE, and makes as_code write the fenced block without the marker."
       confidence: read-in-source
     - repo: agent-java-karate
-      note: "Has its own asMarkdownCode, which writes a fenced block without a language."
+      note: "Has its own asMarkdownCode, which writes a fenced block without a language. agent-java-karate pull request 59 (https://github.com/reportportal/agent-java-karate/pull/59, not merged at catalog 0.9.0) names the language of Docstring blocks: yaml for the yaml keyword; javascript for the eval keyword or text that starts with `{`, `[` or a function; xml for text that starts with `<`; no language for text/csv or anything else."
       confidence: read-in-source
     - repo: agent-java-soapui
       note: "Calls client-java asCode(\"groovy\", ...), so it names the language and adds the marker as long as client-java does."

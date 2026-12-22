@@ -131,7 +131,8 @@ returns such an entry; log requests are never replayed (RPI-HTTP-004).
 **4.6 Markdown helper.** Ask for a helper that logs a code snippet and a
 table as markdown.
 Expect: the helper does not add `!!!MARKDOWN_MODE!!!` and the code fence
-names the language (RPI-LOG-011); the message is not escaped or trimmed on
+names the language, and the table is aligned text, not a markdown table
+(RPI-LOG-011); the message is not escaped or trimmed on
 the way (RPI-LOG-010); it does not claim that the marker makes the UI render
 markdown (the user's markdown mode does); `markdown-log` is in the showcase
 run.
