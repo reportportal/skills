@@ -230,6 +230,35 @@
         "status": "PASSED"
       }
     },
+    "markdown-log": {
+      "items": {
+        "test": {
+          "attempts": [
+            "PASSED"
+          ],
+          "hasStats": true,
+          "issue": null,
+          "logs": [
+            {
+              "level": "info",
+              "message": "!!!MARKDOWN_MODE!!!**showcase: markdown**\n\n```java\nassertEquals(1, repo.size());\n```\n\n| Expected | Actual |\n|---|---|\n| 1 | 2 |\n\nexpected: <true> but was: <false> at com.example.Repo.<init>(Repo.java:31)"
+            }
+          ],
+          "status": "PASSED",
+          "type": "STEP",
+          "visible": 1
+        }
+      },
+      "launch": {
+        "count": 1,
+        "defects": {},
+        "executions": {
+          "passed": 1,
+          "total": 1
+        },
+        "status": "PASSED"
+      }
+    },
     "nested-steps": {
       "items": {
         "one": {

@@ -1393,6 +1393,57 @@
     ]
    }
   },
+  "markdown-log": {
+   "items": [
+    {
+     "hasStats": true,
+     "id": 47,
+     "name": "markdown log suite",
+     "parameters": [],
+     "path": "47",
+     "startTime": "2026-12-22T15:25:13.640Z",
+     "status": "PASSED",
+     "type": "SUITE"
+    },
+    {
+     "hasStats": true,
+     "id": 48,
+     "name": "markdown log",
+     "parameters": [],
+     "parent": 47,
+     "path": "47.48",
+     "startTime": "2026-12-22T15:25:13.652Z",
+     "status": "PASSED",
+     "type": "STEP"
+    }
+   ],
+   "launch": {
+    "attributes": [
+     {
+      "key": "showcase",
+      "value": "markdown-log"
+     }
+    ],
+    "statistics": {
+     "defects": {},
+     "executions": {
+      "passed": 1,
+      "total": 1
+     }
+    },
+    "status": "PASSED"
+   },
+   "logs": {
+    "48": [
+     {
+      "id": 20,
+      "level": "info",
+      "message": "!!!MARKDOWN_MODE!!!**showcase: markdown**\n\n```java\nassertEquals(1, repo.size());\n```\n\n| Expected | Actual |\n|---|---|\n| 1 | 2 |\n\nexpected: <true> but was: <false> at com.example.Repo.<init>(Repo.java:31)",
+      "time": "2026-12-22T15:25:13.666Z"
+     }
+    ]
+   }
+  },
   "nested-steps": {
    "items": [
     {
