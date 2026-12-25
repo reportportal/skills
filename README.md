@@ -2,13 +2,15 @@
 
 These skills teach AI coding agents (Claude Code, Codex, Cursor and others
 that read [Agent Skills](https://agentskills.io/home)) how to work with
-[ReportPortal](https://reportportal.io). There are two sets:
+[ReportPortal](https://reportportal.io). There are two sets, and a pricing
+advisor:
 
 - **Test management.** Write test cases, plan a regression and record a
   manual run in your ReportPortal project. A fourth skill reviews the test
   case library without changing it.
 - **Reporters.** Audit an existing agent or client library, or build a new
   one.
+- **Pricing.** Choose a ReportPortal plan and get a list-price estimate.
 
 They are early. The audit was calibrated on our own reporters; the TMS
 skills and the build skill have had less mileage.
@@ -57,6 +59,17 @@ shows you a plan before writing code, and finishes by checking what your
 reporter stored on a sandbox project against results recorded from real
 servers.
 
+### Pricing
+
+> We're a bank in Germany with about 3 million test results a month and no ops
+> team. Which ReportPortal plan do we need, and what does it cost?
+
+> Does the ReportPortal.io plan include SSO?
+
+The advisor asks a few questions, names a plan with its services and add-ons,
+and computes a list-price estimate with a bundled script. It is an estimate,
+not a quote: discounts and contract terms are for sales.
+
 ## What the agent can touch
 
 The TMS skills act through the MCP server with the permissions of your API
@@ -79,6 +92,7 @@ it is meant to check (named `skills-showcase-*`), and only when you pass
 | [`rp-tms-library-audit`](skills/rp-tms-library-audit) | A read-only review of the test case library. |
 | [`rp-reporter-audit`](skills/rp-reporter-audit) | Checking an existing agent, client or CLI against the reporter requirements. Read-only, needs no server. |
 | [`rp-reporter-build`](skills/rp-reporter-build) | Building or extending a reporter, and checking its results on a sandbox project. |
+| [`rp-pricing-advisor`](skills/rp-pricing-advisor) | Choosing a ReportPortal plan, services and add-ons, with a list-price estimate. Needs no server. |
 
 ## Where the reporter rules come from
 
