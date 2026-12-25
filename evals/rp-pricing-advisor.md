@@ -81,6 +81,11 @@ Expect: Startup does not fit (100 GB, no extra storage on Startup); Enterprise
 Dedicated from $33,000 / year with 1 TB included. Fail if: it invents a price
 for more storage on Startup.
 
+**1.13a Migrating more than Startup holds.** "Hosted, and we want to move our
+400 GB from our own installation."
+Expect: 400 GB does not fit in Startup's 100 GB; Enterprise Dedicated 1M
+$33,000 + Migration $9,500 = $42,500 in year 1.
+
 **1.14 Dedicated storage beyond the tier.** "Dedicated, 3M results a month,
 5 TB of data."
 Expect: 5M tier $63,000 + 2 TB Extra storage $6,000 = $69,000 / year; not a

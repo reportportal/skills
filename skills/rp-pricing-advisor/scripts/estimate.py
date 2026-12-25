@@ -221,7 +221,12 @@ class Estimate:
                 "per_year": whole * addon["price_per_tb_year"],
             })
         elif "price_per_year_by_tier" in addon:
-            count = int(arg) if arg else 1
+            try:
+                count = int(arg) if arg else 1
+            except ValueError as exc:
+                raise Invalid(f"cannot read the count {arg!r}: use e.g. production-instance:2") from exc
+            if count < 1:
+                raise Invalid("the count must be 1 or more")
             if self.tier is None:
                 raise Invalid(f"{addon['name']} needs a tiered plan")
             price = addon["price_per_year_by_tier"].get(self.tier["id"])
@@ -239,7 +244,9 @@ class Estimate:
         if service_id not in services:
             raise Invalid(f"unknown service {service_id!r}; services: {', '.join(services)}")
         svc = services[service_id]
-        if self.plan_id == "community" and svc.get("plans") is not None:
+        paid = {pid for pid, plan in self.pricing["plans"].items() if plan.get("price_per_year") != 0}
+        offered = svc.get("plans")
+        if self.plan_id == "community" and offered is not None and paid <= set(offered):
             self.flags.append(
                 f"{svc['name']} with Community: availability is not stated in the price list; sales confirms."
             )
@@ -252,6 +259,17 @@ class Estimate:
             if arg is None:
                 raise Invalid("Migration needs the data size: --service migration:1.2tb")
             size_tb = parse_size_tb(arg)
+            if "storage_gb" in self.plan and size_tb * 1000 > self.plan["storage_gb"]:
+                raise Invalid(
+                    f"{size_tb:g} TB does not fit in the {self.plan['storage_gb']} GB of {self.plan['name']}: "
+                    "look at a plan with more storage"
+                )
+            included = self.tier_storage_tb()
+            if included is not None and size_tb > included:
+                self.notes.append(
+                    f"{size_tb:g} TB is more than the {included:g} TB included in tier {self.tier['id']}: "
+                    "add Extra storage (--storage-tb)."
+                )
             extra_tb = max(0.0, size_tb - svc["included_gb"] / 1000)
             whole = math.ceil(extra_tb - 1e-9)
             price = svc["price"] + whole * svc["price_per_extra_tb"]

@@ -119,6 +119,23 @@ class Combinations(unittest.TestCase):
 
     def test_startup_storage_limit(self):
         self.assertRejected("--plan", "startup", "--storage-tb", "0.3", says="100 GB")
+        self.assertRejected("--plan", "startup", "--service", "migration:400gb", says="100 GB")
+
+    def test_community_services(self):
+        for service in ("premium-support", "managed-service", "air-gapped-installation"):
+            self.assertRejected("--plan", "community", "--service", service, says="available only with")
+        code, res, err = run("--plan", "community", "--service", "engineering-hours:40")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(res["totals"]["one_time"], 7200)
+        self.assertTrue(any("Community" in f for f in res["unconfirmed"]))
+
+    def test_migration_must_fit(self):
+        code, res, _ = run("--plan", "enterprise-dedicated", "--tier", "1m", "--service", "migration:1.2tb")
+        self.assertTrue(any("Extra storage" in n for n in res["notes"]))
+
+    def test_bad_count(self):
+        self.assertRejected("--plan", "enterprise-dedicated", "--addon", "production-instance:abc",
+                            says="cannot read the count")
 
     def test_unknown_ids(self):
         self.assertRejected("--plan", "nope", says="unknown plan")
