@@ -63,7 +63,8 @@ shared cloud in the US. Nothing to install or maintain.
 - **Free trial:** 30 days.
 - **Size:** 100 GB of storage, retention up to 12 months. Startup has a storage
   limit, not a test-results limit. When a customer gets close to 100 GB, we
-  contact them and suggest an upgrade.
+  contact them and suggest an upgrade to Enterprise
+  Dedicated or Enterprise Self-Managed (there is no larger shared plan).
 - Unlimited users and projects, audit log.
 - Reporting, dashboards, ML failure analysis, test management.
 - **Premium features:** Quality Gates, Test Executions, MS Teams notifications.
@@ -164,7 +165,7 @@ licenses for non-production.
 |---|---|---|---|
 | Premium Support | $15,000 / year | A named support engineer. Critical issues answered within 1 hour, 16 hours a day, Monday to Friday. | Enterprise Self-Managed, Enterprise Dedicated (a paid add-on, not included) |
 | Managed Service | $60,000 / year | We operate your installation: upgrades in your windows, monitoring, DR tests, 10 hours a month of a technical account manager. Premium Support included. | Enterprise Self-Managed. Can be combined with Air-Gapped Installation. |
-| Engineering Hours | $180 / hour, or 150 hours for $24,000, valid 12 months | Our engineers do the work: configuration, integrations, custom widgets, troubleshooting. Hours used are invoiced quarterly. | Startup, Enterprise Self-Managed, Enterprise Dedicated |
+| Engineering Hours | $180 / hour, or 150 hours for $24,000 paid in advance, valid 12 months; hours above a pack $225 / hour | Our engineers do the work: configuration, integrations, custom widgets, troubleshooting. Hours used are invoiced quarterly. | Startup, Enterprise Self-Managed, Enterprise Dedicated |
 | Quick Start | $7,500, once | Turnkey launch. On ReportPortal.io: test framework agents, first dashboards and Quality Gates. On Self-Managed and Dedicated: setup, SSO and SCIM, test framework agents, first dashboards and Quality Gates. | Startup, Enterprise Self-Managed, Enterprise Dedicated |
 | Migration | $9,500, once, up to 500 GB; then $3,000 per extra TB | We move your data from a self-hosted installation or another instance to ReportPortal.io or to your dedicated instance; or we move your Self-Managed installation to new servers or Kubernetes, or to a new major version, with all your data. | Startup, Enterprise Self-Managed, Enterprise Dedicated |
 | Air-Gapped Installation | $18,000, once | Delivery and installation in a network with no internet access. | Enterprise Self-Managed |
@@ -246,9 +247,15 @@ higher tier.
    Dedicated 1M: $33,000 / year. Alternative: Enterprise Self-Managed 1M,
    $12,000 / year, if they can run it themselves.
 5. **Migrating 1.2 TB to Enterprise Dedicated 1M.** Migration $9,500 for the
-   first 500 GB plus the extra 0.7 TB. If a part of a TB is billed as a whole
-   TB, that is $3,000 more: $12,500 once, year 1 $45,500. How a partial TB is
-   billed is to be confirmed with sales.
+   first 500 GB plus the extra 0.7 TB, rounded up to 1 TB: $3,000.
+   $12,500 once, year 1 $45,500.
+
+## Billing rules
+
+- **Partial TB.** Migration above 500 GB and Extra storage are billed per whole TB, rounded up (1 TB = 1000 GB).
+- **Engineering Hours.** By the hour at $180, invoiced quarterly; or a pack of 150 hours for $24,000, paid in advance and valid 12 months. Hours above a pack cost $225 each; when many are expected, buy another pack instead.
+- **Services with Community.** Engineering Hours, Quick Start, Migration and Custom development can be bought with Community. Premium Support, Managed Service and Air-Gapped Installation need Enterprise Self-Managed.
+- **Support above 20M results a month.** Terms and the number of support contacts are set in the contract.
 
 ## FAQ
 
@@ -305,8 +312,7 @@ Quote list prices from this document only. Do not offer, imply or estimate:
   customer's own environment;
 - features, plans or dates that are not in this document;
 - that ReportPortal counts or meters test results;
-- how a partial extra TB is billed, how hours beyond one 150-hour pack are
-  billed, or terms for existing customers;
+- terms for existing customers;
 - margins, costs, internal rates, breakdowns of a price into parts, customer
   numbers or names.
 

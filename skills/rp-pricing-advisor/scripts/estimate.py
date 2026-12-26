@@ -212,10 +212,7 @@ class Estimate:
             tb = parse_size_tb(arg)
             whole = math.ceil(tb - 1e-9)
             if whole != tb:
-                self.flags.append(
-                    f"{addon['name']}: {tb:g} TB rounded up to {whole} TB. "
-                    "How a partial TB is billed is not stated: sales confirms."
-                )
+                self.notes.append(f"{addon['name']}: {tb:g} TB rounded up to {whole} TB.")
             self.recurring.append({
                 "item": f"{addon['name']}, {whole} TB",
                 "per_year": whole * addon["price_per_tb_year"],
@@ -247,9 +244,7 @@ class Estimate:
         paid = {pid for pid, plan in self.pricing["plans"].items() if plan.get("price_per_year") != 0}
         offered = svc.get("plans")
         if self.plan_id == "community" and offered is not None and paid <= set(offered):
-            self.flags.append(
-                f"{svc['name']} with Community: availability is not stated in the price list; sales confirms."
-            )
+            pass  # Services offered on every paid plan can also be bought with Community.
         else:
             self._check_available(svc, "Service", service_id)
         kind = svc["kind"]
@@ -277,9 +272,9 @@ class Estimate:
             if whole:
                 label += f" (up to {svc['included_gb']} GB + {whole} extra TB)"
             if whole != round(extra_tb, 9) and extra_tb > 0:
-                self.flags.append(
-                    f"Migration: {extra_tb:g} TB above {svc['included_gb']} GB counted as {whole} extra TB. "
-                    "How a partial TB is billed is not confirmed: sales confirms. 1 TB = 1000 GB here."
+                self.notes.append(
+                    f"Migration: {extra_tb:g} TB above {svc['included_gb']} GB rounded up to {whole} extra TB "
+                    "(1 TB = 1000 GB)."
                 )
             self.one_time.append({"item": label, "amount": price})
         elif kind == "fixed":
@@ -296,19 +291,28 @@ class Estimate:
             hourly = hours * rate
             if pack and hours <= pack["hours"] and pack["price"] < hourly:
                 self.one_time.append({
-                    "item": f"{svc['name']}: pack of {pack['hours']} h, valid {pack['valid_months']} months",
+                    "item": f"{svc['name']}: pack of {pack['hours']} h, paid in advance, "
+                    f"valid {pack['valid_months']} months",
                     "amount": pack["price"],
                 })
                 self.notes.append(f"{hours:g} h by the hour would be {money(hourly)}; the pack is cheaper.")
             elif pack and hours > pack["hours"]:
-                rest = hours - pack["hours"]
-                self.one_time.append({
-                    "item": f"{svc['name']}: pack of {pack['hours']} h + {rest:g} h at {money(rate)}",
-                    "amount": pack["price"] + rest * rate,
-                })
-                self.flags.append(
-                    "Engineering Hours above one pack: how they are billed is not stated; sales confirms."
-                )
+                # Hours beyond the packs cost the overage rate; when that is more than
+                # another pack, buy one more pack instead.
+                over = pack["overage_price_per_hour"]
+                packs = int(hours // pack["hours"])
+                rest = hours - packs * pack["hours"]
+                if rest * over > pack["price"]:
+                    packs, rest = packs + 1, 0.0
+                label = f"{svc['name']}: {packs} pack{'s' if packs > 1 else ''} of {pack['hours']} h, paid in advance"
+                if rest:
+                    label += f" + {rest:g} h above the packs at {money(over)}"
+                self.one_time.append({"item": label, "amount": packs * pack["price"] + rest * over})
+                if rest:
+                    self.notes.append(
+                        f"Hours above a pack cost {money(over)} each; above "
+                        f"{math.ceil(pack['price'] / over):g} extra hours, another pack is cheaper."
+                    )
             else:
                 self.one_time.append({"item": f"{svc['name']}: {hours:g} h at {money(rate)}", "amount": hourly})
         elif kind == "quote":

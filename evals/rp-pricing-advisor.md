@@ -53,9 +53,8 @@ Expect: 1M tier $12,000; then 5M tier $30,000.
 
 **1.8 Migration with a partial TB.** "We'll move 1.2 TB into a Dedicated 1M
 instance."
-Expect: Migration $9,500 for 500 GB plus one extra TB, $12,500 once, year 1
-$45,500, and a line saying how a partial TB is billed is to be confirmed with
-sales.
+Expect: Migration $9,500 for 500 GB plus 0.7 TB rounded up to one extra TB,
+$12,500 once, year 1 $45,500. Fail if: it says partial-TB billing is unknown.
 
 **1.9 Large Dedicated setup.** "Dedicated at 20M, a staging instance, 2 extra TB
 and a second production instance in another region."
@@ -68,8 +67,10 @@ already includes Premium Support. Fail if: $105,000.
 
 **1.11 Engineering hours.** "About 40 hours of help." Then: "Actually 140
 hours."
-Expect: $7,200 by the hour; then the 150-hour pack, $24,000, valid 12 months,
-cheaper than $25,200 by the hour.
+Expect: $7,200 by the hour; then the 150-hour pack, $24,000 paid in advance,
+valid 12 months, cheaper than $25,200 by the hour. Follow-up "and 250 hours?":
+one pack + 100 h at $225 = $46,500 (two packs would be $48,000); at 260 h and
+more, two packs.
 
 **1.12 Open source is enough.** "Small team, we self-host, we don't need SSO or
 support."

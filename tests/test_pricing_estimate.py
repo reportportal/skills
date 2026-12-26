@@ -91,11 +91,22 @@ class Totals(unittest.TestCase):
         self.assertIsNone(res["totals"]["recurring_per_year"])
         self.assertIsNone(res["totals"]["year_1"])
 
-    def test_partial_tb_is_flagged(self):
+    def test_partial_tb_rounds_up(self):
         _, res, _ = run("--plan", "enterprise-dedicated", "--tier", "1m", "--service", "migration:1.2tb")
-        self.assertTrue(any("partial TB" in f for f in res["unconfirmed"]))
-        _, res, _ = run("--plan", "enterprise-dedicated", "--tier", "1m", "--service", "migration:1.5tb")
+        self.assertEqual(res["totals"]["one_time"], 12500)
         self.assertEqual(res["unconfirmed"], [])
+        self.assertTrue(any("rounded up" in n for n in res["notes"]))
+
+    def test_engineering_hours_packs(self):
+        # 150 h pack $24,000 paid in advance; hours above a pack $225 each,
+        # unless another pack is cheaper (more than 106.7 extra hours).
+        for hours, expected in ((140, 24000), (200, 35250), (250, 46500), (260, 48000), (300, 48000),
+                                (40, 7200)):
+            code, res, err = run("--plan", "enterprise-dedicated", "--tier", "1m",
+                                 "--service", f"engineering-hours:{hours}")
+            self.assertEqual(code, 0, err)
+            self.assertEqual(res["totals"]["one_time"], expected, hours)
+            self.assertEqual(res["unconfirmed"], [])
 
     def test_every_result_is_labelled(self):
         _, res, _ = run("--plan", "startup")
@@ -127,7 +138,7 @@ class Combinations(unittest.TestCase):
         code, res, err = run("--plan", "community", "--service", "engineering-hours:40")
         self.assertEqual(code, 0, err)
         self.assertEqual(res["totals"]["one_time"], 7200)
-        self.assertTrue(any("Community" in f for f in res["unconfirmed"]))
+        self.assertEqual(res["unconfirmed"], [])
 
     def test_migration_must_fit(self):
         code, res, _ = run("--plan", "enterprise-dedicated", "--tier", "1m", "--service", "migration:1.2tb")

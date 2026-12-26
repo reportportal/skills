@@ -12,19 +12,26 @@
       "name": "ReportPortal.io",
       "who_runs_it": "ReportPortal",
       "where_data_lives": "Shared cloud, US",
-      "plans": ["startup"]
+      "plans": [
+        "startup"
+      ]
     },
     "self-managed": {
       "name": "Self-Managed",
       "who_runs_it": "The customer",
       "where_data_lives": "The customer's infrastructure",
-      "plans": ["community", "enterprise-self-managed"]
+      "plans": [
+        "community",
+        "enterprise-self-managed"
+      ]
     },
     "dedicated": {
       "name": "Dedicated",
       "who_runs_it": "ReportPortal",
       "where_data_lives": "A single-tenant instance in the AWS region the customer chooses",
-      "plans": ["enterprise-dedicated"]
+      "plans": [
+        "enterprise-dedicated"
+      ]
     }
   },
   "plans": {
@@ -43,11 +50,23 @@
       "storage_gb": 100,
       "retention_months_max": 12,
       "billing": {
-        "quarterly": {"per_month": 599, "invoiced": "quarterly", "label": "billed quarterly"},
-        "yearly": {"per_month": 569, "invoiced": "yearly in advance", "label": "yearly contract paid in advance (5% off)"}
+        "quarterly": {
+          "per_month": 599,
+          "invoiced": "quarterly",
+          "label": "billed quarterly"
+        },
+        "yearly": {
+          "per_month": 569,
+          "invoiced": "yearly in advance",
+          "label": "yearly contract paid in advance (5% off)"
+        }
       },
       "free_trial_days": 30,
-      "premium_features": ["Quality Gates", "Test Executions", "MS Teams notifications"],
+      "premium_features": [
+        "Quality Gates",
+        "Test Executions",
+        "MS Teams notifications"
+      ],
       "support": "Standard support: email, first response within 2 business days, 1 support contact",
       "availability_target": "99.5%"
     },
@@ -55,47 +74,122 @@
       "name": "Enterprise Self-Managed",
       "deployment": "self-managed",
       "sizing": "results",
-      "billing": {"invoiced": "yearly in advance"},
+      "billing": {
+        "invoiced": "yearly in advance"
+      },
       "contract_years": "1-3",
-      "premium_features": ["Quality Gates", "Test Executions", "SCIM provisioning", "SSO", "LDAP", "Organizations", "MS Teams notifications"],
+      "premium_features": [
+        "Quality Gates",
+        "Test Executions",
+        "SCIM provisioning",
+        "SSO",
+        "LDAP",
+        "Organizations",
+        "MS Teams notifications"
+      ],
       "tiers": [
-        {"id": "1m", "max_results_per_month": 1000000, "price_per_year": 12000, "support": "Standard support: first response within 2 business days"},
-        {"id": "5m", "max_results_per_month": 5000000, "price_per_year": 30000, "support": "Priority support: first response within 1 business day, critical issues within 4 business hours"},
-        {"id": "20m", "max_results_per_month": 20000000, "price_per_year": 60000, "support": "Priority support: first response within 1 business day, critical issues within 4 business hours, plus a quarterly review"},
-        {"id": "custom", "max_results_per_month": null, "price_per_year": null, "support": "Priority support, terms tailored to the contract"}
+        {
+          "id": "1m",
+          "max_results_per_month": 1000000,
+          "price_per_year": 12000,
+          "support": "Standard support: first response within 2 business days"
+        },
+        {
+          "id": "5m",
+          "max_results_per_month": 5000000,
+          "price_per_year": 30000,
+          "support": "Priority support: first response within 1 business day, critical issues within 4 business hours"
+        },
+        {
+          "id": "20m",
+          "max_results_per_month": 20000000,
+          "price_per_year": 60000,
+          "support": "Priority support: first response within 1 business day, critical issues within 4 business hours, plus a quarterly review"
+        },
+        {
+          "id": "custom",
+          "max_results_per_month": null,
+          "price_per_year": null,
+          "support": "Priority support, terms tailored to the contract"
+        }
       ]
     },
     "enterprise-dedicated": {
       "name": "Enterprise Dedicated",
       "deployment": "dedicated",
       "sizing": "results",
-      "billing": {"invoiced": "yearly in advance"},
+      "billing": {
+        "invoiced": "yearly in advance"
+      },
       "retention_years_max": 5,
       "availability_target": "99.9%",
-      "premium_features": ["Quality Gates", "Test Executions", "SCIM provisioning", "SSO", "LDAP", "Organizations", "MS Teams notifications"],
+      "premium_features": [
+        "Quality Gates",
+        "Test Executions",
+        "SCIM provisioning",
+        "SSO",
+        "LDAP",
+        "Organizations",
+        "MS Teams notifications"
+      ],
       "tiers": [
-        {"id": "1m", "max_results_per_month": 1000000, "price_per_year": 33000, "storage_tb": 1, "support": "Priority support: first response within 1 business day, critical issues within 4 business hours"},
-        {"id": "5m", "max_results_per_month": 5000000, "price_per_year": 63000, "storage_tb": 3, "support": "Priority support: first response within 1 business day, critical issues within 4 business hours"},
-        {"id": "20m", "max_results_per_month": 20000000, "price_per_year": 117000, "storage_tb": 8, "support": "Priority support: first response within 1 business day, critical issues within 4 business hours, plus a quarterly review"},
-        {"id": "custom", "max_results_per_month": null, "price_per_year": null, "storage_tb": null, "support": "Priority support, terms tailored to the contract"}
+        {
+          "id": "1m",
+          "max_results_per_month": 1000000,
+          "price_per_year": 33000,
+          "storage_tb": 1,
+          "support": "Priority support: first response within 1 business day, critical issues within 4 business hours"
+        },
+        {
+          "id": "5m",
+          "max_results_per_month": 5000000,
+          "price_per_year": 63000,
+          "storage_tb": 3,
+          "support": "Priority support: first response within 1 business day, critical issues within 4 business hours"
+        },
+        {
+          "id": "20m",
+          "max_results_per_month": 20000000,
+          "price_per_year": 117000,
+          "storage_tb": 8,
+          "support": "Priority support: first response within 1 business day, critical issues within 4 business hours, plus a quarterly review"
+        },
+        {
+          "id": "custom",
+          "max_results_per_month": null,
+          "price_per_year": null,
+          "storage_tb": null,
+          "support": "Priority support, terms tailored to the contract"
+        }
       ]
     }
   },
   "addons": {
     "non-production": {
       "name": "Non-production instance",
-      "plans": ["enterprise-dedicated"],
+      "plans": [
+        "enterprise-dedicated"
+      ],
       "price_per_year": 16800
     },
     "extra-storage": {
       "name": "Extra storage",
-      "plans": ["enterprise-dedicated"],
+      "plans": [
+        "enterprise-dedicated"
+      ],
       "price_per_tb_year": 3000
     },
     "production-instance": {
       "name": "Another production instance",
-      "plans": ["enterprise-dedicated"],
-      "price_per_year_by_tier": {"1m": 21000, "5m": 33000, "20m": 57000, "custom": null}
+      "plans": [
+        "enterprise-dedicated"
+      ],
+      "price_per_year_by_tier": {
+        "1m": 21000,
+        "5m": 33000,
+        "20m": 57000,
+        "custom": null
+      }
     }
   },
   "services": {
@@ -103,27 +197,48 @@
       "name": "Premium Support",
       "kind": "yearly",
       "price_per_year": 15000,
-      "plans": ["enterprise-self-managed", "enterprise-dedicated"]
+      "plans": [
+        "enterprise-self-managed",
+        "enterprise-dedicated"
+      ]
     },
     "managed-service": {
       "name": "Managed Service",
       "kind": "yearly",
       "price_per_year": 60000,
-      "plans": ["enterprise-self-managed"],
-      "includes": ["premium-support"]
+      "plans": [
+        "enterprise-self-managed"
+      ],
+      "includes": [
+        "premium-support"
+      ]
     },
     "engineering-hours": {
       "name": "Engineering Hours",
       "kind": "hourly",
       "price_per_hour": 180,
-      "pack": {"hours": 150, "price": 24000, "valid_months": 12},
-      "plans": ["startup", "enterprise-self-managed", "enterprise-dedicated"]
+      "pack": {
+        "hours": 150,
+        "price": 24000,
+        "valid_months": 12,
+        "paid_in_advance": true,
+        "overage_price_per_hour": 225
+      },
+      "plans": [
+        "startup",
+        "enterprise-self-managed",
+        "enterprise-dedicated"
+      ]
     },
     "quick-start": {
       "name": "Quick Start",
       "kind": "fixed",
       "price": 7500,
-      "plans": ["startup", "enterprise-self-managed", "enterprise-dedicated"]
+      "plans": [
+        "startup",
+        "enterprise-self-managed",
+        "enterprise-dedicated"
+      ]
     },
     "migration": {
       "name": "Migration",
@@ -131,25 +246,35 @@
       "price": 9500,
       "included_gb": 500,
       "price_per_extra_tb": 3000,
-      "plans": ["startup", "enterprise-self-managed", "enterprise-dedicated"]
+      "plans": [
+        "startup",
+        "enterprise-self-managed",
+        "enterprise-dedicated"
+      ]
     },
     "air-gapped-installation": {
       "name": "Air-Gapped Installation",
       "kind": "fixed",
       "price": 18000,
-      "plans": ["enterprise-self-managed"]
+      "plans": [
+        "enterprise-self-managed"
+      ]
     },
     "custom-development": {
       "name": "Custom development",
       "kind": "quote",
       "price": null,
-      "plans": ["startup", "enterprise-self-managed", "enterprise-dedicated"]
+      "plans": [
+        "startup",
+        "enterprise-self-managed",
+        "enterprise-dedicated"
+      ]
     }
   },
-  "open_questions": [
-    "Migration and extra storage: how a partial extra TB is billed. The estimate rounds up to a whole TB and flags it.",
-    "Engineering Hours: how hours beyond one 150-hour pack are billed.",
-    "Whether services can be bought with Community.",
-    "Support response times and support contacts for the 20M+ tiers: set in the contract."
-  ]
+  "open_questions": [],
+  "rules": {
+    "partial_tb": "Rounded up to a whole TB (1 TB = 1000 GB) for Migration and Extra storage.",
+    "services_with_community": "Engineering Hours, Quick Start, Migration and Custom development can be bought with Community. Premium Support, Managed Service and Air-Gapped Installation need Enterprise Self-Managed.",
+    "support_above_20m": "Support terms and contacts for 20M+ are set in the contract."
+  }
 }

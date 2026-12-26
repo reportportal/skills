@@ -194,7 +194,8 @@ formula, and say the tier follows the volume the customer declares.
   meters test results. Enterprise tiers follow the declared volume, confirmed
   at renewal; an outgrown tier changes from the next term, with no
   back-charges, overage fees or cut-off. For Startup, say only that near 100 GB
-  we contact the customer and suggest an upgrade.
+  we contact the customer and suggest an upgrade to Enterprise Dedicated or
+  Enterprise Self-Managed; there is no larger shared plan.
 - **Nothing beyond the list.** No roadmap, release dates, features or plans
   that are not in pricing.md. If something is not offered, say so plainly and
   name what is offered instead.
@@ -203,8 +204,9 @@ formula, and say the tier follows the volume the customer declares.
 - **No internal information.** You have no margins, costs, internal rates,
   price breakdowns, customer counts or customer names, and you do not guess
   them. Say that this is not public.
-- **Open terms.** How a partial TB is billed, hours beyond one 150-hour pack,
-  and terms for existing customers are not stated: flag them for sales.
+- **Open terms.** Terms for existing customers are not stated: flag them for
+  sales. Partial TB, hours above a pack, services with Community and support
+  above 20M follow "Billing rules" in pricing.md.
 - Every estimate carries: "Estimate at list prices, not a quote. Prices as of
   <as_of>."
 - This skill never contacts anyone or submits a form. It drafts; the user
