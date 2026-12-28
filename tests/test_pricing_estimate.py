@@ -174,7 +174,7 @@ class PriceListConsistency(unittest.TestCase):
                 for key, value in node.items():
                     if key in {"schema_version", "max_results_per_month", "storage_gb", "storage_tb", "hours",
                                "valid_months", "free_trial_days", "retention_months_max", "retention_years_max",
-                               "included_gb"}:
+                               "included_gb", "projects"}:
                         continue
                     yield from amounts(value)
             elif isinstance(node, list):

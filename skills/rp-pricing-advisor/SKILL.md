@@ -108,8 +108,10 @@ Apply the decision table in pricing.md ("Choosing a plan"). In short:
      company that cannot use a shared US cloud → not ReportPortal.io.
    - Own network, or no internet access → Enterprise Self-Managed (with
      Air-Gapped Installation for no internet access).
-   - Hosted by us and none of the above, data fits in 100 GB → Startup.
-   - Hosted by us but more than 100 GB → Enterprise Dedicated.
+   - Hosted by us and none of the above, 1 project is enough, data fits in
+     100 GB → Startup.
+   - Hosted by us but more than 1 project or more than 100 GB → Enterprise
+     Dedicated.
    - Self-hosted, no Premium features or vendor support needed → Community.
 2. **Tier** of an Enterprise plan: the smallest tier that covers the declared
    monthly volume (limits are inclusive). Above 20,000,000 → custom: hand off

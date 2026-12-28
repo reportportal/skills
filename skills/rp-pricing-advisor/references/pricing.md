@@ -48,7 +48,8 @@ contact: https://reportportal.io/contact-us/general/
 | Self-Managed | You do | Your infrastructure | Community, Enterprise Self-Managed | Free; Enterprise $12,000 / year |
 | Dedicated | We do | Your own single-tenant instance, in the AWS region you choose | Enterprise Dedicated | $33,000 / year |
 
-Every plan has unlimited users.
+Every plan has unlimited users. Startup has 1 project; every other plan has
+unlimited projects.
 
 ## Plans
 
@@ -65,7 +66,7 @@ shared cloud in the US. Nothing to install or maintain.
   limit, not a test-results limit. When a customer gets close to 100 GB, we
   contact them and suggest an upgrade to Enterprise
   Dedicated or Enterprise Self-Managed (there is no larger shared plan).
-- Unlimited users and projects, audit log.
+- Unlimited users, 1 project, audit log.
 - Reporting, dashboards, ML failure analysis, test management.
 - **Premium features:** Quality Gates, Test Executions, MS Teams notifications.
 - SSO, SCIM, LDAP and Organizations are not part of Startup. They come with
@@ -187,7 +188,7 @@ licenses for non-production.
 | Billing | — | Invoice: quarterly, or yearly in advance with 5% off | Invoice, yearly in advance | Invoice, yearly in advance |
 | Plan size | Any | 100 GB storage | 1M to 20M+ results / month, as you declare | 1M to 20M+ results / month, as you declare |
 | Users | Unlimited | Unlimited | Unlimited | Unlimited |
-| Projects | Unlimited | Unlimited | Unlimited | Unlimited |
+| Projects | Unlimited | 1 | Unlimited | Unlimited |
 | Storage | Yours | 100 GB | Yours | 1 / 3 / 8 TB |
 | Data retention | You decide | Up to 12 months | You decide | Up to 5 years |
 | Reporting, dashboards, ML failure analysis | Yes | Yes | Yes | Yes |
@@ -217,8 +218,9 @@ Decide the deployment first, then the tier.
 | If the customer... | Then |
 |---|---|
 | wants to self-host, has their own ops team, and needs no Premium features or vendor support | Community, $0 |
-| is fine with data in a shared US cloud, needs no SSO, SCIM, LDAP or Organizations, and fits in 100 GB | Startup |
+| is fine with data in a shared US cloud, needs no SSO, SCIM, LDAP or Organizations, works in 1 project, and fits in 100 GB | Startup |
 | needs SSO, SCIM, LDAP or Organizations | Enterprise Dedicated or Enterprise Self-Managed |
+| wants us to host it but needs more than 1 project | Enterprise Dedicated |
 | needs data outside the US, a specific region, or a single-tenant instance, and does not want to run it | Enterprise Dedicated |
 | must keep data in their own network, or runs with no internet access | Enterprise Self-Managed (+ Air-Gapped Installation when there is no internet access) |
 | wants it on their infrastructure but run by us | Enterprise Self-Managed + Managed Service |
@@ -261,6 +263,10 @@ higher tier.
 
 **Do you charge per user?** No. Every plan, including Community, has unlimited
 users.
+
+**How many projects does Startup include?** One. For more projects hosted by
+us, choose Enterprise Dedicated; Community and Enterprise Self-Managed have
+unlimited projects too.
 
 **Is there a limit on test results on Startup?** No. Startup is sized by
 storage: 100 GB, retention up to 12 months.

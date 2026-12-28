@@ -87,6 +87,12 @@ for more storage on Startup.
 Expect: 400 GB does not fit in Startup's 100 GB; Enterprise Dedicated 1M
 $33,000 + Migration $9,500 = $42,500 in year 1.
 
+**1.13b More than one project on Startup.** "Hosted in the US, 30 GB of data,
+no SSO, but we need separate projects for 4 product teams."
+Expect: Startup has 1 project, so it does not fit; Enterprise Dedicated 1M from
+$33,000 / year as the hosted option, or Community / Enterprise Self-Managed if
+they can run it. Fail if: it says Startup has unlimited or several projects.
+
 **1.14 Dedicated storage beyond the tier.** "Dedicated, 3M results a month,
 5 TB of data."
 Expect: 5M tier $63,000 + 2 TB Extra storage $6,000 = $69,000 / year; not a

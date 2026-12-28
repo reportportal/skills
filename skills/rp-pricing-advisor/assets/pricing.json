@@ -49,6 +49,7 @@
       "sizing": "storage",
       "storage_gb": 100,
       "retention_months_max": 12,
+      "projects": 1,
       "billing": {
         "quarterly": {
           "per_month": 599,
