@@ -15,6 +15,36 @@ releases:
     service-auto-analyzer: 6.0.0
     service-jobs: 6.0.0
     service-ui: 6.0.0
+- product: 26.0.12
+  date: '2026-12-28'
+  services:
+    migrations: 5.15.6
+    service-api: 5.15.9
+    service-authorization: 5.15.4
+    service-auto-analyzer: 5.15.8
+    service-index: 5.15.2
+    service-jobs: 5.15.4
+    service-ui: 5.15.7
+- product: 26.0.11
+  date: '2026-12-24'
+  services:
+    migrations: 5.15.6
+    service-api: 5.15.8
+    service-authorization: 5.15.4
+    service-auto-analyzer: 5.15.8
+    service-index: 5.15.2
+    service-jobs: 5.15.4
+    service-ui: 5.15.7
+- product: 26.0.10
+  date: '2026-12-23'
+  services:
+    migrations: 5.15.6
+    service-api: 5.15.8
+    service-authorization: 5.15.3
+    service-auto-analyzer: 5.15.8
+    service-index: 5.15.2
+    service-jobs: 5.15.4
+    service-ui: 5.15.7
 - product: 26.0.9
   date: '2026-12-04'
   services:
