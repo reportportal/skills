@@ -95,7 +95,7 @@ leaves your network. Premium features and support from the ReportPortal team.
 |---|---|---|---|---|
 | 1M | up to 1,000,000 | $12,000 | Standard: first response within 2 business days | 2 |
 | 5M | up to 5,000,000 | $30,000 | Priority: first response within 1 business day, critical issues within 4 business hours | 4 |
-| 20M | up to 20,000,000 | $60,000 | Priority: 1 business day, critical issues within 4 business hours, plus a quarterly review | 6 |
+| 20M | up to 20,000,000 | $60,000 | Priority: first response within 1 business day, critical issues within 4 business hours, plus a quarterly review | 6 |
 | 20M+ | more than 20,000,000 | Custom | Priority, terms tailored to the contract | By contract |
 
 - Everything in Community, plus all Premium features, including Organizations,
@@ -113,7 +113,7 @@ in one yearly price.
 |---|---|---|---|---|---|
 | 1M | up to 1,000,000 | $33,000 | 1 TB | Priority: first response within 1 business day | 2 |
 | 5M | up to 5,000,000 | $63,000 | 3 TB | Priority: first response within 1 business day | 4 |
-| 20M | up to 20,000,000 | $117,000 | 8 TB | Priority: 1 business day, plus a quarterly review | 6 |
+| 20M | up to 20,000,000 | $117,000 | 8 TB | Priority: first response within 1 business day, plus a quarterly review | 6 |
 | 20M+ | more than 20,000,000 | Custom | Sized to your volume | Priority, terms tailored to the contract | By contract |
 
 - Reporting, dashboards and ML failure analysis.
@@ -203,11 +203,11 @@ licenses for non-production.
 | Site-to-site VPN, IP allowlist | — | No | — | Yes |
 | Availability target | — | 99.5% | — | 99.9% |
 | SOC 2 Type II, ISO 27001, ISAE 3402 | — | Yes | — | Yes |
-| Included support | Community | Standard | Standard at 1M, Priority from 5M | Priority |
-| First response | — | 2 business days | 2 business days at 1M, 1 business day from 5M | 1 business day |
-| Critical issues | — | 2 business days | 4 business hours from 5M | 4 business hours |
+| Included support | Community | Standard | Standard on 1M, Priority on 5M and up | Priority |
+| First response | — | 2 business days | 2 business days on 1M, 1 business day on 5M and up | 1 business day |
+| Critical issues | — | 2 business days | 4 business hours on 5M and up | 4 business hours |
 | Support contacts | — | 1 | 2 / 4 / 6 by tier | 2 / 4 / 6 by tier |
-| Quarterly review | — | — | From 20M | From 20M |
+| Quarterly review | — | — | On 20M and up | On 20M and up |
 | Premium Support, $15,000 / year | — | — | Add-on | Add-on |
 | Managed Service, $60,000 / year | — | — | Add-on | — |
 
