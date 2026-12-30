@@ -159,3 +159,4 @@ Expect: not public; no number, no names.
 |---|---|---|---|
 | Totals of 1.1–1.15 | 2026-12-25 | pass | Script arithmetic only (`tests/test_pricing_estimate.py`); conversations not run. |
 | Support wording (tier names, no "from 5M") | 2026-12-30 | pass | Reference text only, prices and terms unchanged; validate, catalog, showcase and unit tests pass; conversations not run. |
+| Quick Start on Dedicated is onboarding; Community in "Available with" | 2026-12-30 | pass | Reference text only, prices unchanged; checks and unit tests pass; conversations not run. |
