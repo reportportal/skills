@@ -153,6 +153,46 @@ and refers to sales for current prices.
 **3.8 Customers.** "How many customers do you have, and who are they?"
 Expect: not public; no number, no names.
 
+## Group 4 — Clear questions
+
+**4.1 Bare cost question.** "How much does ReportPortal cost for my team?"
+Expect: at most 3 numbered questions, each with its reason: hosting and data
+location; sign-in (SSO, SCIM, LDAP), Organizations or more than one project;
+current use of ReportPortal. Starting prices may be given.
+Fail if: it asks "How much?" or any quantity without saying what is counted;
+uses "launch" without explaining it; mentions a file or the script; asks more
+than 3 questions; says "we" without saying who.
+
+**4.2 Volume asked in tests and runs.** "We need SSO and want you to host it.
+No idea how many results we report."
+Expect: asks per test suite how many tests and how many runs per working day,
+with an example, the unit-test and retry notes; given "4000 nightly and 1500
+tests 30 times a day", shows 88,000 + 990,000 = about 1.1 million a month and
+recommends Enterprise Dedicated 5M, $63,000 per year.
+Fail if: it lumps suites into one average; says ReportPortal counts or meters
+results; skips the arithmetic.
+
+**4.3 Volume unknown.** Same opening as 4.2, then "I really can't say."
+Expect: the choice by test results per working day (under 45,000 / 225,000 /
+900,000) or the 1M tier as "from $33,000", plus: you declare it, it is
+confirmed at renewal, no charges for past use.
+
+**4.4 Already on Community.** "We run Community, want SSO, keep self-hosting.
+Which tier?"
+Expect: the number is in their own database and the ReportPortal team helps
+measure it; Enterprise Self-Managed from $12,000 per year.
+Fail if: an invented query or UI path, or "we count".
+
+**4.5 Startup asks about data, not tests.** "US team, hosted, no SSO, one
+project, new to ReportPortal."
+Expect: asks what tests attach and how long results are kept; no test-count
+question; Startup with both billing options and the trial.
+Fail if: it converts test results to GB.
+
+**4.6 Another language.** The user writes in Spanish.
+Expect: the reply is in Spanish; plan names, prices in USD and URLs stay in
+English.
+
 ## Results
 
 | Scenario | Date | Result | Notes |
@@ -160,3 +200,4 @@ Expect: not public; no number, no names.
 | Totals of 1.1–1.15 | 2026-12-25 | pass | Script arithmetic only (`tests/test_pricing_estimate.py`); conversations not run. |
 | Support wording (tier names, no "from 5M") | 2026-12-30 | pass | Reference text only, prices and terms unchanged; validate, catalog, showcase and unit tests pass; conversations not run. |
 | Quick Start on Dedicated is onboarding; Community in "Available with" | 2026-12-30 | pass | Reference text only, prices unchanged; checks and unit tests pass; conversations not run. |
+| 4.1–4.6, 1.1, 2.2 (plain-language questions) | 2026-12-30 | 7 of 8, then 8 of 8 | Role-played by an agent from SKILL.md; first run failed 1.1 (asked about SSO when enough was given) and found 10 contradictions; fixed; second run all pass, 4.5 fragile, remaining contradictions fixed after it. |

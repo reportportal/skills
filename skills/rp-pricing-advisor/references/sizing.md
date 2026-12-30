@@ -5,16 +5,23 @@ arithmetic with them, and show it, so they can correct an input.
 
 ## Test results per month
 
-One test result is one test reported in a launch. Retries of the same test
-count once. Only tests that are reported to ReportPortal count.
+One test result is one test reported in one run of your tests (ReportPortal
+calls a run a "launch"; one CI job is usually one run). A retry of the same test does not count
+again. Only tests reported to ReportPortal count.
+
+Ask per test suite: the number of tests and the runs per working day. Never
+ask for one average across all suites: a 20,000-test nightly run plus a
+200-test suite run 100 times a day is about 880,000 results a month, but
+an average of the two reads as tens of millions.
 
 ```
-results per month = tests per launch x launches per working day x 22 working days
+results per month = tests per run x runs per working day x 22 working days
 ```
 
-Add one line per pipeline that reports, and sum them:
+Add one line per suite that reports, and sum them. Show the user the lines
+and the total, and ask them to correct any number:
 
-| Pipeline | Tests per launch | Launches per day | Per month |
+| Test suite | Tests per run | Runs per working day | Per month |
 |---|---|---|---|
 | Nightly regression | 4,000 | 1 | 88,000 |
 | Merge request suite | 1,500 | 30 | 990,000 |
@@ -25,19 +32,25 @@ Things that change the answer a lot:
 
 - **Unit tests on every commit add up fast.** Ask whether they are reported at
   all; many teams report only integration and end-to-end suites.
-- **Launches that run every day, weekends included:** use 30 days instead of 22
-  for those pipelines.
+- **Suites that run every day, weekends included:** use 30 days instead of 22
+  for those suites. Ask about weekends only when the total is just under 1, 5 or 20 million
+  (within 30% below the limit), where 30 days could move it to the next tier.
 - **Growth.** If the user expects the volume to grow within the contract term,
   say which tier the expected volume lands in. The tier is confirmed at renewal,
   so a tier that fits today is a valid choice.
 
 If the customer already runs ReportPortal, the real number is in their
-database: the count of test items reported per month. Say that ReportPortal
+database: the test results reported per month. Say that the ReportPortal team
 helps measure it before the contract, and that the tier follows the volume the
 customer declares. ReportPortal does not meter it.
 
-Map the result to a tier: up to 1,000,000 is 1M, up to 5,000,000 is 5M, up to
-20,000,000 is 20M, more is custom and goes to sales. The limit is inclusive.
+Map the result to a tier: up to 1 million is the 1M tier, up to 5 million is
+the 5M tier, up to 20 million is the 20M tier, more is custom and sales gives
+the price. Each limit is included: exactly 1 million is the 1M tier.
+
+If the user cannot give the numbers, offer a choice by test results per
+working day: under 45,000 (1M tier), up to about 225,000 (5M tier), up to
+about 900,000 (20M tier), or more.
 
 ## Storage
 
