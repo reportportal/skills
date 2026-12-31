@@ -1,6 +1,6 @@
 {
   "name": "reportportal",
-  "description": "Skills for ReportPortal: build and audit reporters (agents and clients), and manage test cases, plans and manual runs in ReportPortal TMS.",
+  "description": "Skills for ReportPortal: build and audit reporters (agents and clients), manage test cases, plans and manual runs in ReportPortal TMS, and choose a plan with a list-price estimate.",
   "version": "0.1.0",
   "author": {
     "name": "ReportPortal",
