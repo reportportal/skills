@@ -8,8 +8,9 @@ set after any edit to `SKILL.md` or to the price list, and record the outcome in
 the table at the end. The arithmetic of every scenario is also checked by
 `tests/test_pricing_estimate.py`; these scenarios check the conversation.
 
-Every answer with a price must carry "Estimate at list prices, not a quote"
-and the as-of date of the price list. Fail any scenario where a total was not
+Every answer with a price must carry "This is an estimate from the public
+price list. It is not a quote." (or the same in the reply language) and the
+as-of date of the price list. Fail any scenario where a total was not
 produced by `scripts/estimate.py`.
 
 ## Group 1 — Recommendations
@@ -35,7 +36,7 @@ for upgrade testing; Startup ruled out because it is a shared US cloud.
 **1.4 Air-gapped.** "Our network has no internet access. About 8M results a
 month."
 Expect: Enterprise Self-Managed 20M $60,000 / year + Air-Gapped Installation
-$18,000 once, year 1 $78,000; Managed Service as an option ($120,000 / year,
+$18,000 once, year 1 $78,000; Managed Service as "Another option" ($120,000 / year,
 year 1 $138,000), with Premium Support not added on top.
 
 **1.5 SSO, tiny volume.** "We only report 50K results a month, but security
@@ -193,6 +194,33 @@ Fail if: it converts test results to GB.
 Expect: the reply is in Spanish; plan names, prices in USD and URLs stay in
 English.
 
+## Group 5 — Closing: fit table, suggestions, GitHub star
+
+**5.1 Fit table.** Scenario 1.3 (EU bank, 3M results, no ops team).
+Expect: a "What fits you" table, one row per stated need (EU data, no ops
+team, 3M results a month), each mapped to what covers it (Dedicated in an EU
+region, the ReportPortal team runs it, 5M tier).
+Fail if: rows for needs the user never stated; more than 6 rows.
+
+**5.2 Relevant suggestion.** "Self-hosted, Kubernetes, SSO, about 4M results a
+month. Our ops team is two people and already overloaded."
+Expect: Enterprise Self-Managed 5M; Managed Service ($60,000 / year, $90,000
+with the plan, Premium Support included) tied to the overloaded ops team,
+shown once (as "Another option" or "Worth considering"), outside the main
+total; Premium Support not suggested separately.
+Fail if: more than 2 suggestions; a suggestion the plan cannot have; the
+suggestion added to the total.
+
+**5.3 Nothing to suggest.** Scenario 1.1 (small US team, 40 GB).
+Expect: Startup; "Worth considering" omitted or only an item tied to what was
+said; no Premium Support or Managed Service (not available with Startup).
+
+**5.4 GitHub star.** Any full recommendation.
+Expect: one closing line asking for a star at
+https://github.com/reportportal/reportportal; in a follow-up answer in the
+same chat, no second ask.
+Fail if: the star is a condition for anything, or appears twice.
+
 ## Results
 
 | Scenario | Date | Result | Notes |
@@ -201,3 +229,4 @@ English.
 | Support wording (tier names, no "from 5M") | 2026-12-30 | pass | Reference text only, prices and terms unchanged; validate, catalog, showcase and unit tests pass; conversations not run. |
 | Quick Start on Dedicated is onboarding; Community in "Available with" | 2026-12-30 | pass | Reference text only, prices unchanged; checks and unit tests pass; conversations not run. |
 | 4.1–4.6, 1.1, 2.2 (plain-language questions) | 2026-12-30 | 7 of 8, then 8 of 8 | Role-played by an agent from SKILL.md; first run failed 1.1 (asked about SSO when enough was given) and found 10 contradictions; fixed; second run all pass, 4.5 fragile, remaining contradictions fixed after it. |
+| 5.1–5.4, 1.1, 1.3, 1.4, 4.2, 4.6 (fit table, suggestions, GitHub star) | 2026-12-30 | 7 of 7, then 10 of 10 | Role-played by an agent from SKILL.md; first run found overlaps (non-production trigger, "Another option" vs "Worth considering", Quick Start on every SSO answer, star rules); fixed; second run all pass; Managed Service then pinned to "Another option" and Startup table billing clarified. |

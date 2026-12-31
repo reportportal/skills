@@ -88,7 +88,7 @@ Follow the workflow below.
 ```
 - [ ] 1. Collect what the user already said
 - [ ] 2. Ask what is missing (first message at most 3, one follow-up round, at most 6 in total)
-- [ ] 3. Choose the deployment, then the tier, then services and add-ons
+- [ ] 3. Choose the deployment, then the tier, then services and add-ons, then what is worth considering
 - [ ] 4. Compute with scripts/estimate.py
 - [ ] 5. Answer with the template
 ```
@@ -205,9 +205,31 @@ Apply the decision table in pricing.md ("Choosing a plan"). In short:
    - Non-production instance, Extra storage, Another production instance:
      Enterprise Dedicated only. Self-Managed includes free non-production
      licenses.
-   - A staging environment on Dedicated, upgrade testing or UAT → suggest the
-     non-production instance as an option, outside the main total unless they
-     asked for it.
+   - The non-production instance is suggested through step 4, not here,
+     unless the user asked for it.
+4. **Worth considering.** Pick at most 2 add-ons or services that match
+   something the user said, using the table below. They stay outside the
+   main total unless the user asked for them. Skip the section when nothing
+   matches: never pad it, and never suggest something the plan cannot have
+   (see "Available with" in pricing.md). Run the script with the item added
+   and give the total with it. Never show an item here that "Another option"
+   already shows.
+
+   "Another option" is a different plan or deployment, or the recommended
+   plan run by the ReportPortal team (Managed Service: suggest it there when
+   the user has no one to run Self-Managed or a small, overloaded ops team;
+   never under "Worth considering"). Omit it when there is
+   no real alternative; do not invent one.
+
+   | The user said | Suggest | Why, in one line |
+   |---|---|---|
+      | Business-critical, release gates depend on it, needs fast answers (Enterprise, no Managed Service) | Premium Support | A named engineer, critical issues answered within 1 hour |
+   | New to ReportPortal and wants help setting up, or several teams or test frameworks to onboard at once | Quick Start | Agents, first dashboards and Quality Gates set up for them |
+   | Existing ReportPortal data to keep, moving hosts or a major version | Migration | Their data moves with them |
+   | Custom integrations, widgets, troubleshooting, Community user who wants help | Engineering Hours | ReportPortal engineers do the work by the hour or in a pack |
+   | Staging, UAT, upgrade testing, or a regulated or business-critical company (Dedicated) | Non-production instance | Try upgrades and integrations before production |
+   | Long retention, large attachments, near the included storage (Dedicated) | Extra storage | More storage without a bigger tier |
+   | Second region or separate business unit (Dedicated) | Another production instance | Same tier, separate instance |
 
 ### 4. Compute
 
@@ -235,7 +257,8 @@ your answer under "To confirm with sales": those are terms sales has to
 confirm. Take the numbers from the script, but write the labels in plain
 words ("5M tier", "per month", "one time"), not the script's ids.
 
-Run it once per option you present (the recommendation and the alternative).
+Run it once per option you present (the recommendation, the alternative and
+each item under "Worth considering").
 
 ### 5. Answer
 
@@ -257,13 +280,46 @@ Total for year 1 (per year plus one time): <year_1>
 
 **To confirm with sales:** <Unconfirmed lines from the script, if any>
 
-**Another option:** <one other option, its total, and when it is better>
+**Another option:** <one other option, its total, and when it is better; omit
+if there is no real alternative>
+
+**Worth considering:** <at most 2 items from step 3.4: name, list price,
+the total with it, one line tied to what the user said; omit the section if
+nothing matches>
+
+**What fits you**
+| You need | Covered by |
+|---|---|
+| <each need the user stated: hosting, sign-in, volume, support, ...> | <plan, tier, add-on or service that covers it> |
 
 **What to do next:** contact sales at https://reportportal.io/contact-us/general/
 <for Startup: or start the 30-day free trial>
+
+If ReportPortal helps your team, a star on GitHub helps other teams find it:
+https://github.com/reportportal/reportportal
 ```
 
-For Startup always give both billing options: "$599 per month, billed every
+"What fits you" lists only needs the user stated, in short plain words, one
+row each, and maps each to what covers it. Include it in every answer that
+recommends a plan. A need nothing covers gets "Not
+offered" and the alternative, never a stretch. Keep it to 6 rows or fewer.
+
+Tone for "Worth considering": helpful, not pushy. State what it does for
+them and the price, once. If the user declines, do not bring it up again.
+
+The GitHub star line goes once per conversation, at the end of the first
+answer that recommends a plan with a cost estimate. Never in a message that
+only asks questions, never again in later answers, never when the user is
+unhappy or complaining, and never as a condition for anything. Translate the
+sentence into the reply language; keep the URL.
+
+Follow-up questions in the same chat ("what if we drop X?") get a short answer
+with the new numbers from the script and the estimate line. Use the full
+template again only when the recommended plan changes.
+
+For Startup the table and the year 1 line use quarterly billing; add one line
+with the yearly option and its year 1 total. For Startup always give both
+billing options: "$599 per month, billed every
 quarter, or $569 per month with a yearly contract paid in advance."
 
 When the volume is unknown, show the lowest tier as "from" and the sizing
